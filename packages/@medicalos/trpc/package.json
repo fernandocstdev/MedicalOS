@@ -1,0 +1,9 @@
+{
+  "name": "@medicalos/trpc",
+  "private": true,
+  "version": "0.0.0",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

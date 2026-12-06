@@ -1,0 +1,206 @@
+// Schema de dominio de cada clínica (schema-per-tenant).
+// Las migraciones se generan contra el schema `tenant_template` (TENANT_DATABASE_URL)
+// y se aplican a cada schema de tenant con `prisma migrate deploy`.
+// Alcance MVP: usuarios, doctores, horarios, pacientes, citas, pagos y auditoría.
+// Expediente SOAP, adjuntos y solicitudes ARCO quedan para v2.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("TENANT_DATABASE_URL")
+}
+
+enum UserRole {
+  CLINIC_ADMIN
+  DOCTOR
+  RECEPTIONIST
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+}
+
+enum Sex {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model User {
+  id        String    @id @default(uuid()) @db.Uuid
+  /// Vínculo con Clerk (autenticación delegada)
+  clerkId   String    @unique @map("clerk_id")
+  email     String    @unique @db.VarChar(320)
+  firstName String    @map("first_name") @db.VarChar(100)
+  lastName  String    @map("last_name") @db.VarChar(100)
+  role      UserRole
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  provider  Provider?
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+/// Extensión clínica de un User con rol DOCTOR
+model Provider {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @unique @map("user_id") @db.Uuid
+  specialty       String   @db.VarChar(100)
+  /// Cédula profesional
+  licenseNumber   String   @unique @map("license_number") @db.VarChar(20)
+  /// Duración estándar de consulta en minutos
+  defaultDuration Int      @default(30) @map("default_duration")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  schedules      Schedule[]
+  scheduleBlocks ScheduleBlock[]
+  appointments   Appointment[]
+
+  @@map("providers")
+}
+
+/// Disponibilidad recurrente semanal. Horas locales del tenant ("HH:mm").
+model Schedule {
+  id         String   @id @default(uuid()) @db.Uuid
+  providerId String   @map("provider_id") @db.Uuid
+  /// 0 = domingo … 6 = sábado
+  dayOfWeek  Int      @map("day_of_week") @db.SmallInt
+  startTime  String   @map("start_time") @db.Char(5)
+  endTime    String   @map("end_time") @db.Char(5)
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId, dayOfWeek])
+  @@map("schedules")
+}
+
+/// Bloqueo manual de agenda (vacaciones, juntas, etc.)
+model ScheduleBlock {
+  id         String   @id @default(uuid()) @db.Uuid
+  providerId String   @map("provider_id") @db.Uuid
+  startsAt   DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt     DateTime @map("ends_at") @db.Timestamptz(3)
+  reason     String?  @db.VarChar(200)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId, startsAt])
+  @@map("schedule_blocks")
+}
+
+model Patient {
+  id             String    @id @default(uuid()) @db.Uuid
+  firstName      String    @map("first_name") @db.VarChar(100)
+  lastName       String    @map("last_name") @db.VarChar(100)
+  dateOfBirth    DateTime  @map("date_of_birth") @db.Date
+  sex            Sex
+  curp           String?   @unique @db.Char(18)
+  phone          String    @db.VarChar(20)
+  email          String?   @db.VarChar(320)
+  /// Consentimiento de aviso de privacidad (LFPDPPP)
+  consentGivenAt DateTime? @map("consent_given_at") @db.Timestamptz(3)
+  /// Borrado lógico (cancelación ARCO / retención NOM-004)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  appointments Appointment[]
+  payments     Payment[]
+
+  @@index([lastName, firstName])
+  @@index([phone])
+  @@map("patients")
+}
+
+model Appointment {
+  id                 String            @id @default(uuid()) @db.Uuid
+  providerId         String            @map("provider_id") @db.Uuid
+  patientId          String            @map("patient_id") @db.Uuid
+  startsAt           DateTime          @map("starts_at") @db.Timestamptz(3)
+  endsAt             DateTime          @map("ends_at") @db.Timestamptz(3)
+  status             AppointmentStatus @default(PENDING)
+  reason             String?           @db.VarChar(500)
+  cancelledAt        DateTime?         @map("cancelled_at") @db.Timestamptz(3)
+  cancellationReason String?           @map("cancellation_reason") @db.VarChar(500)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  provider Provider  @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  patient  Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  payments Payment[]
+
+  @@index([providerId, startsAt])
+  @@index([patientId, startsAt])
+  @@index([status])
+  @@map("appointments")
+}
+
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  patientId     String        @map("patient_id") @db.Uuid
+  appointmentId String?       @map("appointment_id") @db.Uuid
+  amount        Decimal       @db.Decimal(10, 2)
+  currency      String        @default("MXN") @db.Char(3)
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  paidAt        DateTime?     @map("paid_at") @db.Timestamptz(3)
+  notes         String?       @db.VarChar(500)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@index([appointmentId])
+  @@index([status, paidAt])
+  @@map("payments")
+}
+
+/// Bitácora append-only: quién hizo qué sobre qué entidad.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  action     String   @db.VarChar(50)
+  entityType String   @map("entity_type") @db.VarChar(50)
+  entityId   String   @map("entity_id") @db.Uuid
+  /// Diferencia antes/después; nunca guardar datos clínicos en claro aquí
+  changes    Json?
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([userId, createdAt])
+  @@map("audit_logs")
+}

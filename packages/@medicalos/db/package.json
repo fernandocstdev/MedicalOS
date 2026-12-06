@@ -1,0 +1,28 @@
+{
+  "name": "@medicalos/db",
+  "private": true,
+  "version": "0.0.0",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "db:generate": "prisma generate --schema prisma/public/schema.prisma && prisma generate --schema prisma/tenant/schema.prisma",
+    "db:migrate": "pnpm db:migrate:public && pnpm db:migrate:tenant",
+    "db:migrate:public": "dotenv -e ../../../.env -- prisma migrate dev --schema prisma/public/schema.prisma",
+    "db:migrate:tenant": "dotenv -e ../../../.env -- prisma migrate dev --schema prisma/tenant/schema.prisma",
+    "db:studio": "dotenv -e ../../../.env -- prisma studio --schema prisma/tenant/schema.prisma",
+    "postinstall": "pnpm db:generate",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.14.0"
+  },
+  "devDependencies": {
+    "prisma": "^5.14.0",
+    "dotenv-cli": "^11.1.0",
+    "@types/node": "^22.0.0",
+    "config-typescript": "workspace:*",
+    "typescript": "^5.4.0"
+  }
+}

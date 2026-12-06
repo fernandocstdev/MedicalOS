@@ -1,0 +1,79 @@
+// Enums del dominio
+export enum UserRole {
+  CLINIC_ADMIN  = 'CLINIC_ADMIN',
+  DOCTOR        = 'DOCTOR',
+  RECEPTIONIST  = 'RECEPTIONIST',
+}
+
+export enum AppointmentStatus {
+  PENDING     = 'PENDING',
+  CONFIRMED   = 'CONFIRMED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED   = 'COMPLETED',
+  CANCELLED   = 'CANCELLED',
+  NO_SHOW     = 'NO_SHOW',
+}
+
+export enum PaymentMethod {
+  CASH     = 'CASH',
+  TRANSFER = 'TRANSFER',
+  CARD     = 'CARD',
+}
+
+export enum PaymentStatus {
+  PENDING  = 'PENDING',
+  PAID     = 'PAID',
+  REFUNDED = 'REFUNDED',
+}
+
+export enum TenantStatus {
+  TRIALING  = 'TRIALING',
+  ACTIVE    = 'ACTIVE',
+  PAST_DUE  = 'PAST_DUE',
+  SUSPENDED = 'SUSPENDED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum PlanType {
+  STARTER = 'STARTER',
+  CLINICA = 'CLINICA',
+  PRO     = 'PRO',
+}
+
+// Interfaces del dominio
+export interface Patient {
+  id:              string;
+  firstName:       string;
+  lastName:        string;
+  dateOfBirth:     Date;
+  sex:             'MALE' | 'FEMALE' | 'OTHER';
+  curp?:           string;
+  phone:           string;
+  email?:          string;
+  consentGivenAt?: Date;
+}
+
+export interface Appointment {
+  id:         string;
+  providerId: string;
+  patientId:  string;
+  startsAt:   Date;
+  endsAt:     Date;
+  status:     AppointmentStatus;
+  reason?:    string;
+}
+
+export interface Provider {
+  id:              string;
+  userId:          string;
+  specialty:       string;
+  licenseNumber:   string;
+  defaultDuration: number;
+}
+
+// Límites por plan — fuente de verdad compartida
+export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxPatients: number }> = {
+  [PlanType.STARTER]: { maxDoctors: 1,  maxPatients: 200        },
+  [PlanType.CLINICA]: { maxDoctors: 3,  maxPatients: 800        },
+  [PlanType.PRO]:     { maxDoctors: 10, maxPatients: Infinity   },
+};
