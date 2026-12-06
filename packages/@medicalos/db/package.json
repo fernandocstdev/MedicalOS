@@ -22,17 +22,20 @@
     "postinstall": "pnpm db:generate",
     "typecheck": "tsc --noEmit",
     "build": "pnpm db:generate && tsup src/index.ts --format cjs --dts --clean --external ../generated/public-client",
-    "dev": "tsup src/index.ts --format cjs --dts --clean --external ../generated/public-client --watch"
+    "dev": "tsup src/index.ts --format cjs --dts --external ../generated/public-client --watch",
+    "db:tenant:provision": "dotenv -e ../../../.env -- tsx scripts/provision-tenant.ts"
   },
   "dependencies": {
+    "@medicalos/types": "workspace:*",
     "@prisma/client": "^5.14.0"
   },
   "devDependencies": {
-    "prisma": "^5.14.0",
-    "dotenv-cli": "^11.1.0",
     "@types/node": "^22.0.0",
     "config-typescript": "workspace:*",
-    "typescript": "^5.4.0",
-    "tsup": "^8.5.1"
+    "dotenv-cli": "^11.1.0",
+    "prisma": "^5.14.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.4.0"
   }
 }

@@ -6,7 +6,7 @@ Monorepo con Turborepo + pnpm:
 
 | Ruta | Contenido |
 |---|---|
-| `apps/web` | Portal del personal clínico (Next.js 14, puerto 3000) |
+| `apps/web` | Portal del personal clínico (Next.js 16 + Clerk, puerto 3000) |
 | `apps/api` | API (NestJS 10, puerto 3001) |
 | `packages/@medicalos/db` | Prisma: schema `public` (tenants) y schema de dominio por tenant |
 | `packages/@medicalos/types` | Enums, interfaces y límites por plan compartidos |
@@ -23,6 +23,20 @@ pnpm install                  # también genera los clientes de Prisma
 pnpm db:up                    # Postgres 16 + Redis 7
 pnpm db:migrate               # aplica migraciones de public y tenant_template
 pnpm dev                      # web en :3000, api en :3001 (GET /health)
+```
+
+Las apps leen el `.env` de la raíz (vía `dotenv-cli`). No pongas `NODE_ENV` ahí: Next y Nest lo manejan.
+
+### Dar de alta una clínica
+
+Cada clínica es una organización de Clerk. Crea la organización y tu usuario en el dashboard de Clerk y luego:
+
+```sh
+pnpm db:tenant:provision --slug clinicaabc --name "Clínica ABC" --org org_xxx \
+  --admin-clerk-id user_xxx --admin-email tu@correo.mx --admin-first-name Ana --admin-last-name Pérez
+```
+
+En local abre `http://clinicaabc.localhost:3000`: el subdominio selecciona la clínica.
 ```
 
 ## Paquetes compartidos
