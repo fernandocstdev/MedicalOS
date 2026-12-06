@@ -1,0 +1,91 @@
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+  type CanActivate,
+  type ExecutionContext,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { Tenant } from '@medicalos/db';
+import { API_CONFIG, type ApiConfig } from '../config/api-config';
+import { TenantDirectoryService } from '../tenancy/tenant-directory.service';
+import { TenantPrismaService } from '../tenancy/tenant-prisma.service';
+import { resolveTenantSlug, TENANT_SLUG_HEADER } from '../tenancy/tenant-slug';
+import { SessionTokenVerifier } from './clerk-token.verifier';
+import { IS_PUBLIC_KEY } from './public.decorator';
+import type { RequestWithContext } from './request-context';
+
+const BLOCKED_TENANT_STATUSES = new Set<Tenant['status']>(['SUSPENDED', 'CANCELLED']);
+
+/**
+ * Guard global: resuelve el tenant, valida la sesión de Clerk, verifica que la organización
+ * del token sea la del tenant y carga el usuario desde el schema del tenant.
+ */
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(
+    private readonly reflector:       Reflector,
+    private readonly tokenVerifier:   SessionTokenVerifier,
+    private readonly tenantDirectory: TenantDirectoryService,
+    private readonly tenantPrisma:    TenantPrismaService,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (this.isPublic(context)) return true;
+
+    const request = context.switchToHttp().getRequest<RequestWithContext>();
+    const tenant  = await this.resolveTenant(request);
+    const session = await this.verifySession(request);
+
+    if (!tenant.clerkOrganizationId || session.orgId !== tenant.clerkOrganizationId) {
+      throw new ForbiddenException('Session does not belong to this tenant');
+    }
+
+    const db   = this.tenantPrisma.forSchema(tenant.schemaName);
+    const user = await db.user.findUnique({ where: { clerkId: session.clerkUserId } });
+    if (!user || !user.isActive) {
+      throw new ForbiddenException('User is not active in this tenant');
+    }
+
+    request.context = { tenant, user, db };
+    return true;
+  }
+
+  private isPublic(context: ExecutionContext): boolean {
+    return this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]) === true;
+  }
+
+  private async resolveTenant(request: RequestWithContext): Promise<Tenant> {
+    const slug = resolveTenantSlug(
+      request.headers[TENANT_SLUG_HEADER],
+      request.headers.host as string | undefined,
+      this.config.tenantBaseDomain,
+    );
+    if (!slug) throw new NotFoundException('Tenant not specified');
+
+    const tenant = await this.tenantDirectory.findBySlug(slug);
+    // Mismo mensaje para inexistente y bloqueado: no revelar qué clínicas existen
+    if (!tenant) throw new NotFoundException('Tenant not found');
+    if (BLOCKED_TENANT_STATUSES.has(tenant.status)) {
+      throw new ForbiddenException('Tenant is not active');
+    }
+    return tenant;
+  }
+
+  private async verifySession(request: RequestWithContext) {
+    const header = request.headers.authorization;
+    const value  = Array.isArray(header) ? header[0] : header;
+    const token  = value?.startsWith('Bearer ') ? value.slice('Bearer '.length).trim() : null;
+    if (!token) throw new UnauthorizedException();
+
+    const session = await this.tokenVerifier.verify(token);
+    if (!session) throw new UnauthorizedException();
+    return session;
+  }
+}

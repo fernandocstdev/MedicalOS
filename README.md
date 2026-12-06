@@ -38,3 +38,18 @@ pnpm dev                      # web en :3000, api en :3001 (GET /health)
 - `prisma/tenant/schema.prisma`: tablas del dominio. Las migraciones se generan contra el schema
   `tenant_template` y su SQL no está calificado por schema, así que se aplica igual a cada
   `tenant_<slug>` con `prisma migrate deploy` apuntando `?schema=` a ese tenant.
+
+## Autenticación y tenant en la API
+
+Todo endpoint es privado salvo los marcados con `@Public()`. El `AuthGuard` global:
+
+1. Resuelve el slug de la clínica desde el header `X-Tenant-Slug` (lo manda el web) o el subdominio
+   del host bajo `TENANT_BASE_DOMAIN`, y la busca en `public.tenants` (bloquea `SUSPENDED`/`CANCELLED`).
+2. Verifica el token de Clerk (`Authorization: Bearer …`).
+3. Exige que la organización activa del token sea `tenants.clerk_organization_id`; el slug solo
+   selecciona, la autorización la da Clerk.
+4. Carga el usuario de `users` en el schema del tenant y adjunta `{ tenant, user, db }` al request
+   (`@CurrentContext()`); `db` es un PrismaClient ya apuntando al schema del tenant.
+
+`@Roles('CLINIC_ADMIN', …)` restringe por `users.role`. No se usa `SET search_path`: con el pool de
+Prisma el schema podría filtrarse entre requests; en su lugar hay un cliente por schema (LRU acotado).
