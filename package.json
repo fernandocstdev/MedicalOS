@@ -12,7 +12,7 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "typecheck": "turbo run typecheck",
-    "db:tenant:provision": "pnpm --filter @medicalos/db db:tenant:provision"
+    "db:tenant:provision": "turbo run build --filter=@medicalos/db^... --output-logs=errors-only && pnpm --filter @medicalos/db db:tenant:provision"
   },
   "devDependencies": {
     "turbo": "^2.0.0",
