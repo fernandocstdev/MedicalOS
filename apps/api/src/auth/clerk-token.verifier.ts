@@ -1,6 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { verifyToken } from '@clerk/backend';
 import { API_CONFIG, type ApiConfig } from '../config/api-config';
+
+type VerifiedPayload = { sub: string; v?: number; o?: { id?: string }; org_id?: string };
 
 export interface VerifiedSession {
   clerkUserId: string;
@@ -15,6 +17,8 @@ export abstract class SessionTokenVerifier {
 
 @Injectable()
 export class ClerkSessionTokenVerifier extends SessionTokenVerifier {
+  private readonly logger = new Logger(ClerkSessionTokenVerifier.name);
+
   constructor(@Inject(API_CONFIG) private readonly config: ApiConfig) {
     super();
   }
@@ -28,15 +32,27 @@ export class ClerkSessionTokenVerifier extends SessionTokenVerifier {
     return { clerkUserId: data.sub, orgId: orgId ?? null };
   }
 
-  /** verifyToken devuelve `errors` para tokens vencidos o mal firmados, pero lanza con JWT malformados. */
+  /**
+   * En runtime @clerk/backend 3.x devuelve el payload directo y lanza si el token no es válido,
+   * aunque sus tipos declaran `{ data, errors }`. Se aceptan ambas formas.
+   */
   private async verifyOrNull(token: string) {
     try {
-      const { data, errors } = await verifyToken(token, {
+      const result = (await verifyToken(token, {
         secretKey:         this.config.clerkSecretKey,
         authorizedParties: this.config.authorizedParties,
-      });
-      return errors ? null : data;
-    } catch {
+      })) as unknown as Record<string, unknown>;
+      if ('errors' in result || 'data' in result) {
+        const { data, errors } = result as { data?: VerifiedPayload; errors?: Error[] };
+        if (errors?.length) {
+          this.logger.warn(`Token rechazado: ${errors.map((e) => e.message).join('; ')}`);
+          return null;
+        }
+        return data ?? null;
+      }
+      return result as VerifiedPayload;
+    } catch (error) {
+      this.logger.warn(`Token rechazado: ${(error as Error).message}`);
       return null;
     }
   }
