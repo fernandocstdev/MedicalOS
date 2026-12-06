@@ -1,3 +1,4 @@
+import { ClerkProvider } from '@clerk/nextjs';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -8,8 +9,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es-MX">
-      <body>{children}</body>
-    </html>
+    <ClerkProvider>
+      <html lang="es-MX">
+        <body>{children}</body>
+      </html>
+    </ClerkProvider>
   );
 }

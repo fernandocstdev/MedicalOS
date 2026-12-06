@@ -12,7 +12,7 @@ import type { Tenant } from '@medicalos/db';
 import { API_CONFIG, type ApiConfig } from '../config/api-config';
 import { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 import { TenantPrismaService } from '../tenancy/tenant-prisma.service';
-import { resolveTenantSlug, TENANT_SLUG_HEADER } from '../tenancy/tenant-slug';
+import { resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
 import { SessionTokenVerifier } from './clerk-token.verifier';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import type { RequestWithContext } from './request-context';

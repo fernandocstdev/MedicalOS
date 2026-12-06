@@ -11,7 +11,8 @@
     "db:generate": "turbo run db:generate --filter=@medicalos/db",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "db:tenant:provision": "pnpm --filter @medicalos/db db:tenant:provision"
   },
   "devDependencies": {
     "turbo": "^2.0.0",

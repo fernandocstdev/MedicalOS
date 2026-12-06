@@ -77,3 +77,5 @@ export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxPatients: nu
   [PlanType.CLINICA]: { maxDoctors: 3,  maxPatients: 800        },
   [PlanType.PRO]:     { maxDoctors: 10, maxPatients: Infinity   },
 };
+// Resolución del tenant (compartida por web y API)
+export * from './tenant-slug';

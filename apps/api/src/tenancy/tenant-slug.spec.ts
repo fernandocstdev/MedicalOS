@@ -1,5 +1,5 @@
 import { buildTenantDatabaseUrl, isValidTenantSchemaName } from '@medicalos/db';
-import { resolveTenantSlug, slugFromHost } from './tenant-slug';
+import { resolveTenantSlug, slugFromHost } from '@medicalos/types';
 
 describe('slugFromHost', () => {
   it('extrae el subdominio inmediato', () => {
