@@ -10,7 +10,8 @@
     "db:studio": "turbo run db:studio --filter=@medicalos/db",
     "db:generate": "turbo run db:generate --filter=@medicalos/db",
     "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
     "turbo": "^2.0.0",

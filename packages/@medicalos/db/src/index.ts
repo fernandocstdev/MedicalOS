@@ -21,5 +21,6 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 export * from '@prisma/client';
+export * from './tenant-client';
 export { PublicPrismaClient };
 export type { Tenant, TenantStatus as DbTenantStatus, PlanType as DbPlanType } from '../generated/public-client';

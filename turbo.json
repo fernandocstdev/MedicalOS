@@ -7,7 +7,9 @@
     "CLERK_SECRET_KEY",
     "STRIPE_SECRET_KEY",
     "STRIPE_WEBHOOK_SECRET",
-    "REDIS_URL"
+    "REDIS_URL",
+    "CLERK_AUTHORIZED_PARTIES",
+    "TENANT_BASE_DOMAIN"
   ],
   "tasks": {
     "build": {
@@ -20,6 +22,9 @@
       ]
     },
     "dev": {
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false,
       "persistent": true
     },
@@ -42,6 +47,11 @@
     },
     "db:generate": {
       "cache": false
+    },
+    "typecheck": {
+      "dependsOn": [
+        "^build"
+      ]
     }
   }
 }
