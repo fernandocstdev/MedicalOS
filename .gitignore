@@ -36,3 +36,11 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+.env
+.env.local
+node_modules/
+.turbo/
+dist/
+.next/
+*.tsbuildinfo
