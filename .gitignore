@@ -44,3 +44,7 @@ node_modules/
 dist/
 .next/
 *.tsbuildinfo
+
+# Prisma clients generados
+packages/@medicalos/db/generated/
+

@@ -1,0 +1,50 @@
+// Schema `public`: registro global de clínicas (tenants).
+// Es el único schema compartido; cada tenant tiene su propio schema de dominio
+// (ver ../tenant/schema.prisma).
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../generated/public-client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum TenantStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  SUSPENDED
+  CANCELLED
+}
+
+enum PlanType {
+  STARTER
+  CLINICA
+  PRO
+}
+
+model Tenant {
+  id                   String       @id @default(uuid()) @db.Uuid
+  /// Subdominio de la clínica (clinicaabc.medicalos.mx)
+  slug                 String       @unique @db.VarChar(63)
+  name                 String       @db.VarChar(200)
+  /// Nombre del schema Postgres del tenant (p. ej. tenant_clinicaabc)
+  schemaName           String       @unique @map("schema_name") @db.VarChar(63)
+  status               TenantStatus @default(TRIALING)
+  plan                 PlanType     @default(STARTER)
+  /// Zona horaria IANA; las fechas se guardan en UTC y se convierten al presentar
+  timezone             String       @default("America/Mexico_City") @db.VarChar(64)
+  trialEndsAt          DateTime?    @map("trial_ends_at") @db.Timestamptz(3)
+  clerkOrganizationId  String?      @unique @map("clerk_organization_id")
+  stripeCustomerId     String?      @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?      @unique @map("stripe_subscription_id")
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status])
+  @@map("tenants")
+}
