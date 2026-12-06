@@ -2,8 +2,27 @@
   "name": "@medicalos/trpc",
   "private": true,
   "version": "0.0.0",
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
+    "dev": "tsup src/index.ts --format cjs,esm --dts --clean --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "config-typescript": "workspace:*",
+    "tsup": "^8.5.1",
+    "typescript": "^5.4.0"
   }
 }

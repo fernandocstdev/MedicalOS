@@ -2,10 +2,17 @@
   "name": "@medicalos/db",
   "private": true,
   "version": "0.0.0",
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "db:generate": "prisma generate --schema prisma/public/schema.prisma && prisma generate --schema prisma/tenant/schema.prisma",
     "db:migrate": "pnpm db:migrate:public && pnpm db:migrate:tenant",
@@ -13,7 +20,9 @@
     "db:migrate:tenant": "dotenv -e ../../../.env -- prisma migrate dev --schema prisma/tenant/schema.prisma",
     "db:studio": "dotenv -e ../../../.env -- prisma studio --schema prisma/tenant/schema.prisma",
     "postinstall": "pnpm db:generate",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "pnpm db:generate && tsup src/index.ts --format cjs --dts --clean --external ../generated/public-client",
+    "dev": "tsup src/index.ts --format cjs --dts --clean --external ../generated/public-client --watch"
   },
   "dependencies": {
     "@prisma/client": "^5.14.0"
@@ -23,6 +32,7 @@
     "dotenv-cli": "^11.1.0",
     "@types/node": "^22.0.0",
     "config-typescript": "workspace:*",
-    "typescript": "^5.4.0"
+    "typescript": "^5.4.0",
+    "tsup": "^8.5.1"
   }
 }

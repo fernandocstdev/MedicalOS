@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Los paquetes del workspace se publican como TypeScript fuente
-  transpilePackages: ['@medicalos/types', '@medicalos/ui'],
+  // @medicalos/ui se consume como TypeScript fuente (solo lo usa Next); el resto se compila con tsup
+  transpilePackages: ['@medicalos/ui'],
   poweredByHeader: false,
 };
 

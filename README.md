@@ -25,6 +25,13 @@ pnpm db:migrate               # aplica migraciones de public y tenant_template
 pnpm dev                      # web en :3000, api en :3001 (GET /health)
 ```
 
+## Paquetes compartidos
+
+`types`, `db`, `validations` y `trpc` se compilan con `tsup` a `dist/` (CJS para Nest, ESM para Next;
+`db` solo CJS porque el cliente Prisma generado es CJS). Turbo los construye antes que las apps
+(`dependsOn: ["^build"]`) y en `pnpm dev` corren en `--watch`. `ui` se consume como fuente vía
+`transpilePackages` porque solo lo usa Next.
+
 ## Multi-tenancy (schema por tenant)
 
 - `prisma/public/schema.prisma`: solo la tabla `tenants` en el schema `public`.
