@@ -50,6 +50,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://medicalos:medicalos@localhost:5432/medicalos_ci?schema=public
+      DIRECT_URL: postgresql://medicalos:medicalos@localhost:5432/medicalos_ci?schema=public
       TENANT_DATABASE_URL: postgresql://medicalos:medicalos@localhost:5432/medicalos_ci?schema=tenant_template
     steps:
       - uses: actions/checkout@v4
