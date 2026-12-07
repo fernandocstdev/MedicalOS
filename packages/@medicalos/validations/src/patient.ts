@@ -1,0 +1,61 @@
+import { z } from 'zod';
+
+/** CURP: 4 letras, fecha AAMMDD, sexo H/M/X, entidad (2), 3 consonantes, homoclave y dígito. */
+export const CURP_PATTERN = /^[A-Z]{4}\d{6}[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z\d]\d$/;
+
+const trimmed = (max: number) => z.string().trim().min(1, 'Requerido').max(max);
+
+/** Teléfono mexicano: se aceptan espacios, guiones y +52; se guarda como 10 dígitos. */
+export const phoneSchema = z
+  .string()
+  .transform((value) => value.replace(/[\s\-().]/g, '').replace(/^\+?52/, ''))
+  .pipe(z.string().regex(/^\d{10}$/, 'Teléfono de 10 dígitos'));
+
+/** Fecha de calendario `AAAA-MM-DD`, no futura ni anterior a 1900. */
+export const dateOfBirthSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato AAAA-MM-DD')
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+  }, 'Fecha inválida')
+  .refine((value) => value >= '1900-01-01', 'Fecha anterior a 1900')
+  .refine((value) => value <= new Date().toISOString().slice(0, 10), 'La fecha no puede ser futura');
+
+export const sexSchema = z.enum(['MALE', 'FEMALE', 'OTHER']);
+
+const optionalEmpty = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((value) => (value === '' ? null : value), schema.nullable().optional());
+
+const patientFields = {
+  firstName:   trimmed(100),
+  lastName:    trimmed(100),
+  dateOfBirth: dateOfBirthSchema,
+  sex:         sexSchema,
+  curp:        optionalEmpty(
+    z.string().trim().toUpperCase().regex(CURP_PATTERN, 'CURP inválida'),
+  ),
+  phone:       phoneSchema,
+  email:       optionalEmpty(z.string().trim().toLowerCase().email('Correo inválido').max(320)),
+};
+
+export const createPatientSchema = z.object({
+  ...patientFields,
+  /** Aviso de privacidad (LFPDPPP): sin consentimiento no se registra al paciente. */
+  privacyConsent: z.literal(true, {
+    errorMap: () => ({ message: 'Se requiere el consentimiento del aviso de privacidad' }),
+  }),
+}).strict();
+
+export const updatePatientSchema = z.object(patientFields).partial().strict()
+  .refine((value) => Object.keys(value).length > 0, 'Sin cambios');
+
+export const listPatientsQuerySchema = z.object({
+  q:        z.string().trim().max(100).optional(),
+  page:     z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export type CreatePatientInput = z.infer<typeof createPatientSchema>;
+export type UpdatePatientInput = z.infer<typeof updatePatientSchema>;
+export type ListPatientsQuery  = z.infer<typeof listPatientsQuerySchema>;
