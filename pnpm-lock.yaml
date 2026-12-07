@@ -90,6 +90,9 @@ importers:
       '@medicalos/ui':
         specifier: workspace:*
         version: link:../../packages/@medicalos/ui
+      '@medicalos/validations':
+        specifier: workspace:*
+        version: link:../../packages/@medicalos/validations
       next:
         specifier: 16.5.0
         version: 16.5.0(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

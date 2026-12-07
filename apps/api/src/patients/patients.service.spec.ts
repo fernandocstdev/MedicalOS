@@ -28,17 +28,39 @@ function mockDb() {
 const service = new PatientsService();
 
 describe('PatientsService', () => {
-  it('lista solo activos, pagina y busca cada palabra en nombre/apellido/teléfono', async () => {
+  it('lista solo activos, pagina y busca palabras sin acentos', async () => {
     const { db, patient } = mockDb();
-    const page = await service.list(db, { q: 'ana 5512', page: 2, pageSize: 10 });
+    const page = await service.list(db, { q: 'Gómez  ANA', page: 2, pageSize: 10 });
 
     const args = patient.findMany.mock.calls[0][0];
     expect(args.skip).toBe(10);
     expect(args.where.deletedAt).toBeNull();
-    expect(args.where.AND).toHaveLength(2);
-    expect(args.where.AND[1].OR).toContainEqual({ phone: { startsWith: '5512' } });
+    expect(args.where.AND).toEqual([
+      { OR: [{ searchName: { contains: 'gomez' } }] },
+      { OR: [{ searchName: { contains: 'ana' } }] },
+    ]);
     expect(args.select).not.toHaveProperty('curp');
     expect(page.items[0].dateOfBirth).toBe('1990-05-17');
+  });
+
+  it.each([['55 1234', '551234'], ['+52 55-1234-5678', '5512345678'], ['5678', '5678']])(
+    'busca "%s" como teléfono', async (q, digits) => {
+      const { db, patient } = mockDb();
+      await service.list(db, { q, page: 1, pageSize: 20 });
+      expect(patient.findMany.mock.calls[0][0].where.AND).toEqual([{ phone: { contains: digits } }]);
+    },
+  );
+
+  it('guarda y actualiza el nombre de búsqueda normalizado', async () => {
+    const { db, patient } = mockDb();
+    await service.create(db, PlanType.PRO, { ...input, firstName: 'José Ángel', lastName: 'Núñez' });
+    expect(patient.create.mock.calls[0][0].data.searchName).toBe('jose angel nunez');
+
+    await service.update(db, ID, { lastName: 'Muñoz' });
+    expect(patient.update.mock.calls[0][0].data.searchName).toBe('ana munoz');
+
+    await service.update(db, ID, { phone: '5500000000' });
+    expect(patient.update.mock.calls[1][0].data).not.toHaveProperty('searchName');
   });
 
   it('responde 404 para pacientes inexistentes o dados de baja', async () => {

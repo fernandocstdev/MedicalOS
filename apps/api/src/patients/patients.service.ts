@@ -65,17 +65,29 @@ export class PatientsService {
 
     const { privacyConsent: _consent, dateOfBirth, ...fields } = input;
     const patient = await withConflictCheck(() => db.patient.create({
-      data: { ...fields, dateOfBirth: toDate(dateOfBirth), consentGivenAt: new Date() },
+      data: {
+        ...fields,
+        dateOfBirth:    toDate(dateOfBirth),
+        consentGivenAt: new Date(),
+        searchName:     searchNameOf(fields.firstName, fields.lastName),
+      },
     }));
     return toDto(patient);
   }
 
   async update(db: PrismaClient, id: string, input: UpdatePatientInput): Promise<PatientDto> {
-    await this.get(db, id);
+    const current = await this.get(db, id);
     const { dateOfBirth, ...fields } = input;
+    const nameChanged = fields.firstName !== undefined || fields.lastName !== undefined;
     const patient = await withConflictCheck(() => db.patient.update({
       where: { id },
-      data:  { ...fields, ...(dateOfBirth ? { dateOfBirth: toDate(dateOfBirth) } : {}) },
+      data:  {
+        ...fields,
+        ...(dateOfBirth ? { dateOfBirth: toDate(dateOfBirth) } : {}),
+        ...(nameChanged
+          ? { searchName: searchNameOf(fields.firstName ?? current.firstName, fields.lastName ?? current.lastName) }
+          : {}),
+      },
     }));
     return toDto(patient);
   }
@@ -88,18 +100,26 @@ export class PatientsService {
   }
 }
 
-/** Cada palabra debe coincidir con nombre, apellido, inicio del teléfono o la CURP completa. */
+/** Minúsculas y sin acentos: misma normalización que la migración `patients_search_name`. */
+export function normalizeSearch(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+const searchNameOf = (firstName: string, lastName: string) => normalizeSearch(`${firstName} ${lastName}`).slice(0, 201);
+
+/**
+ * - Si la búsqueda parece teléfono ("55 1234", "+52 55-1234"), busca esos dígitos en el teléfono.
+ * - Si no, cada palabra debe aparecer en el nombre completo sin acentos ("gomez" → "Gómez"),
+ *   o ser la CURP completa.
+ */
 function searchFilters(q: string | undefined): Prisma.PatientWhereInput[] {
   if (!q) return [];
-  return q.split(/\s+/).filter(Boolean).slice(0, 5).map((token) => {
-    const digits = token.replace(/\D/g, '');
-    const or: Prisma.PatientWhereInput[] = [
-      { firstName: { contains: token, mode: 'insensitive' } },
-      { lastName:  { contains: token, mode: 'insensitive' } },
-    ];
-    if (digits.length >= 3 && digits.length === token.replace(/[\s\-+()]/g, '').length) {
-      or.push({ phone: { startsWith: digits } });
-    }
+  if (/^[\d\s\-+().]+$/.test(q)) {
+    const digits = q.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
+    return digits.length >= 3 ? [{ phone: { contains: digits } }] : [];
+  }
+  return normalizeSearch(q).split(' ').filter(Boolean).slice(0, 5).map((token) => {
+    const or: Prisma.PatientWhereInput[] = [{ searchName: { contains: token } }];
     if (token.length === 18) or.push({ curp: token.toUpperCase() });
     return { OR: or };
   });

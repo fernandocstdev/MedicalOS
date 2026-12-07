@@ -1,0 +1,11 @@
+import 'server-only';
+import { cache } from 'react';
+import { apiFetch } from './api-client';
+
+export interface Me {
+  user:   { id: string; email: string; firstName: string; lastName: string; role: 'CLINIC_ADMIN' | 'DOCTOR' | 'RECEPTIONIST' };
+  tenant: { slug: string; name: string; status: string; plan: string; timezone: string };
+}
+
+/** Usuario y clínica del request; memoizado para que layout y páginas no repitan la llamada. */
+export const getMe = cache(() => apiFetch<Me>('/me'));

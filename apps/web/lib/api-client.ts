@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
 
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly body?: unknown) {
     super(message);
   }
 }
@@ -15,9 +15,16 @@ function apiBaseUrl(): string {
   return url;
 }
 
-/** El slug de la clínica sale del subdominio con el que se abrió el portal. */
+/**
+ * El slug de la clínica sale del subdominio con el que se abrió el portal.
+ * Se prefiere `x-forwarded-host`: al renderizar el destino de un `redirect()` dentro de un
+ * Server Action, Next reescribe `host` sin subdominio y conserva el original en ese header
+ * (también es el host real detrás de un proxy). Falsificarlo no da acceso: la API autoriza
+ * con la organización del token de Clerk, el slug solo selecciona el tenant.
+ */
 async function currentTenantSlug(): Promise<string | null> {
-  const host = (await headers()).get('host') ?? undefined;
+  const h    = await headers();
+  const host = h.get('x-forwarded-host')?.split(',')[0]?.trim() || h.get('host') || undefined;
   return resolveTenantSlug(undefined, host, process.env.TENANT_BASE_DOMAIN ?? 'localhost');
 }
 
@@ -37,6 +44,18 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       [TENANT_SLUG_HEADER]: tenantSlug,
     },
   });
-  if (!response.ok) throw new ApiError(response.status, `API ${path} responded ${response.status}`);
+  if (!response.ok) {
+    const body = await response.json().catch(() => undefined);
+    throw new ApiError(response.status, `API ${path} responded ${response.status}`, body);
+  }
   return response.json() as Promise<T>;
+}
+
+/** Atajo para enviar JSON (POST/PATCH/DELETE). */
+export function apiSend<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  return apiFetch<T>(path, {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body:    body === undefined ? undefined : JSON.stringify(body),
+  });
 }

@@ -126,6 +126,8 @@ model Patient {
   curp           String?   @unique @db.Char(18)
   phone          String    @db.VarChar(20)
   email          String?   @db.VarChar(320)
+  /// Nombre y apellidos en minúsculas y sin acentos, para buscar "gomez" → "Gómez". Lo mantiene la API.
+  searchName     String    @default("") @map("search_name") @db.VarChar(201)
   /// Consentimiento de aviso de privacidad (LFPDPPP)
   consentGivenAt DateTime? @map("consent_given_at") @db.Timestamptz(3)
   /// Borrado lógico (cancelación ARCO / retención NOM-004)
@@ -138,6 +140,7 @@ model Patient {
 
   @@index([lastName, firstName])
   @@index([phone])
+  @@index([searchName])
   @@map("patients")
 }
 
