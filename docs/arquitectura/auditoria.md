@@ -1,0 +1,58 @@
+# Auditoría
+
+Toda lectura o modificación de datos de pacientes queda registrada en `audit_logs`, dentro del schema
+de la clínica. Responde a la NOM-024 (ver [normativa](../cumplimiento/normativa.md)) y a la
+"trazabilidad de cambios" del alcance. Decisión: [ADR 0004](../adr/0004-bitacora-append-only.md).
+
+## Qué se registra
+
+| Columna | Contenido |
+|---|---|
+| `user_id` | Usuario que hizo la acción |
+| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete` |
+| `entity_type` / `entity_id` | Entidad afectada (`Patient`, UUID) |
+| `changes` | `{ "fields": ["firstName", "phone"] }`: **solo los nombres** de los campos enviados |
+| `ip_address` | IP del request |
+| `created_at` | Momento del registro |
+
+Nunca se guardan valores: la bitácora no debe convertirse en una segunda copia de datos clínicos.
+Para que `changes` sea exacto, el web envía en `PATCH` solo los campos que cambiaron.
+
+`GET /patients` (lista) no se audita; `GET /patients/:id` (ficha completa) sí.
+
+## Garantías
+
+- **Si no se puede auditar, no se responde.** El
+  [`AuditInterceptor`](../../apps/api/src/audit/audit.interceptor.ts) escribe después de que el
+  handler termina y antes de devolver la respuesta. Si la escritura falla, el request falla.
+- **Append-only en la base.** Un trigger
+  ([migración](../../packages/@medicalos/db/prisma/tenant/migrations/20261206220000_audit_logs_append_only/migration.sql))
+  rechaza `UPDATE` y `DELETE` sobre `audit_logs`. La única excepción es el `ON DELETE SET NULL` de
+  `user_id` cuando se borra un usuario.
+- **Solo éxitos.** Un request que falla (404, 403, 400) no genera registro.
+
+## Auditar un endpoint nuevo
+
+```ts
+@Get(':id')
+@Audit({ action: 'appointment.read', entityType: 'Appointment' })               // id de params.id
+@Post()
+@Audit({ action: 'appointment.create', entityType: 'Appointment', entityId: 'response.id' })
+```
+
+Reglas:
+
+- `action` con la forma `<entidad>.<verbo>`, en inglés y minúsculas, como las existentes.
+- El id de la entidad debe ser UUID: viene de `params.id` o, con `entityId: 'response.id'`, del
+  `id` de la respuesta.
+- `@Audit` en un endpoint `@Public()` es un error de programación y hace fallar el request.
+- Para casos que no encajan en el decorador, inyecta `AuditService` (el módulo es global) y llama a
+  `record(db, entry)`.
+
+Audita todo endpoint que lea o modifique información de un paciente identificable: citas, pagos,
+notas, recetas, estudios, archivos.
+
+## Pendiente
+
+- Pantalla para consultar la bitácora (por paciente y por usuario), con su propio registro de acceso.
+- Política de retención y respaldo de `audit_logs`.

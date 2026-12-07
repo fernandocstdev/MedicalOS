@@ -1,0 +1,103 @@
+# Modelo de datos
+
+Fuente de verdad: los `schema.prisma` de [`packages/@medicalos/db/prisma`](../../packages/@medicalos/db/prisma).
+Este documento explica el porqué de cada tabla; si algo no coincide, manda el schema.
+
+## Convenciones
+
+- Ids `uuid` generados por la base.
+- Tablas y columnas en `snake_case` (`@@map`/`@map`), modelos y campos en `camelCase` en TypeScript.
+- Fechas `timestamptz(3)` en UTC; se convierten a la zona de la clínica (`tenants.timezone`,
+  por defecto `America/Mexico_City`) al presentarlas.
+- Fechas de calendario sin hora (nacimiento) en `date`, y en la API como `AAAA-MM-DD`.
+- Horas de agenda recurrente como texto `HH:mm` en hora local de la clínica.
+- Importes en `decimal(10,2)` con `currency` (por defecto `MXN`). Nunca `float`.
+- Borrado lógico con `deleted_at` en datos clínicos; las consultas filtran `deleted_at IS NULL`.
+- Relaciones clínicas con `onDelete: Restrict`: no se borra un paciente o médico con historial.
+
+## Schema `public`
+
+| Tabla | Para qué |
+|---|---|
+| `tenants` | Registro de clínicas: slug, nombre, schema, estado, plan, zona horaria, organización de Clerk y cliente/suscripción de Stripe |
+
+Estados (`TenantStatus`): `TRIALING`, `ACTIVE`, `PAST_DUE`, `SUSPENDED`, `CANCELLED`.
+Planes (`PlanType`): `STARTER`, `CLINICA`, `PRO`.
+
+## Schema de cada clínica
+
+```mermaid
+erDiagram
+  users ||--o| providers : "es médico"
+  users ||--o{ audit_logs : "hace"
+  providers ||--o{ schedules : "disponibilidad semanal"
+  providers ||--o{ schedule_blocks : "bloqueos"
+  providers ||--o{ appointments : "atiende"
+  patients ||--o{ appointments : "agenda"
+  patients ||--o{ payments : "paga"
+  appointments ||--o{ payments : "se cobra en"
+
+  users { uuid id string clerk_id string email enum role bool is_active }
+  providers { uuid id uuid user_id string specialty string license_number int default_duration }
+  schedules { uuid id uuid provider_id smallint day_of_week char start_time char end_time }
+  schedule_blocks { uuid id uuid provider_id timestamptz starts_at timestamptz ends_at }
+  patients { uuid id string first_name string last_name date date_of_birth enum sex char curp string phone timestamptz deleted_at }
+  appointments { uuid id uuid provider_id uuid patient_id timestamptz starts_at timestamptz ends_at enum status }
+  payments { uuid id uuid patient_id uuid appointment_id decimal amount enum method enum status }
+  audit_logs { uuid id uuid user_id string action string entity_type uuid entity_id json changes }
+```
+
+### `users`
+Personal de la clínica. `clerk_id` liga con Clerk; `role` (`CLINIC_ADMIN`, `DOCTOR`,
+`RECEPTIONIST`) es el que evalúa la API. `is_active = false` corta el acceso sin borrar historial.
+
+### `providers`
+Extensión clínica de un usuario con rol `DOCTOR`: especialidad, **cédula profesional** (única) y
+duración estándar de consulta (30 min por defecto).
+
+### `schedules` y `schedule_blocks`
+Disponibilidad semanal recurrente (`day_of_week` 0 = domingo … 6 = sábado) y bloqueos puntuales
+(vacaciones, juntas). La agenda disponible = horario semanal − bloqueos − citas.
+
+### `patients`
+Datos de identificación. Notas:
+
+- `curp` opcional y única por clínica.
+- `phone` siempre como 10 dígitos (lo normaliza la validación).
+- `search_name`: nombre y apellidos en minúsculas y sin acentos, para buscar "gomez" → "Gómez".
+  Lo mantiene la API al crear y editar.
+- `consent_given_at`: momento en que se aceptó el aviso de privacidad. Obligatorio al crear.
+- `deleted_at`: baja lógica; el expediente se conserva por retención (NOM-004).
+
+### `appointments`
+Cita entre un médico y un paciente. Estados (`AppointmentStatus`):
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING
+  PENDING --> CONFIRMED
+  PENDING --> CANCELLED
+  CONFIRMED --> IN_PROGRESS
+  CONFIRMED --> CANCELLED
+  CONFIRMED --> NO_SHOW
+  IN_PROGRESS --> COMPLETED
+```
+
+Las transiciones son la intención de diseño; aún no hay código que las haga cumplir.
+
+### `payments`
+Cobro a un paciente, opcionalmente ligado a una cita. Métodos `CASH`, `TRANSFER`, `CARD`; estados
+`PENDING`, `PAID`, `REFUNDED`. No incluye facturación (CFDI).
+
+### `audit_logs`
+Bitácora append-only. Ver [auditoría](auditoria.md).
+
+## Fuera del modelo por ahora
+
+Expediente clínico (notas SOAP), diagnósticos, recetas, órdenes de estudios, adjuntos, sucursales y
+consultorios, facturas y solicitudes ARCO.
+
+## Tipos duplicados
+
+Los enums existen en Prisma y también en [`@medicalos/types`](../../packages/@medicalos/types/src/index.ts)
+para que el web no dependa del cliente de Prisma. Al agregar un valor, cámbialo en los dos lugares.

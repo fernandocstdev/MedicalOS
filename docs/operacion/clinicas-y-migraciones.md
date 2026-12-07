@@ -1,0 +1,83 @@
+# Clínicas y migraciones
+
+## Dar de alta una clínica
+
+Cada clínica es una organización de Clerk. Primero, en el dashboard de Clerk:
+
+1. Crea la organización (anota su id, `org_…`).
+2. Crea o invita al usuario administrador y agrégalo a la organización (anota su id, `user_…`).
+
+Luego:
+
+```sh
+pnpm db:tenant:provision --slug clinicaabc --name "Clínica ABC" --org org_xxx \
+  --admin-clerk-id user_xxx --admin-email admin@clinicaabc.mx \
+  --admin-first-name Ana --admin-last-name Pérez
+```
+
+El script ([`provision-tenant.ts`](../../packages/@medicalos/db/scripts/provision-tenant.ts)):
+
+1. Valida el slug y deriva el schema (`tenant_clinicaabc`).
+2. `CREATE SCHEMA IF NOT EXISTS`.
+3. Aplica las migraciones del dominio a ese schema.
+4. Crea o actualiza la fila en `public.tenants` (estado inicial `TRIALING`, plan `STARTER`).
+5. Crea o actualiza el usuario con rol `CLINIC_ADMIN`.
+
+Es idempotente: correrlo otra vez con el mismo slug actualiza nombre, organización y reactiva al
+admin sin duplicar nada.
+
+Para cambiar estado o plan de una clínica hoy hay que editar `public.tenants` directamente. No hay
+panel de administración de plataforma. `pnpm db:studio` abre el schema de tenant; para `public`:
+
+```sh
+cd packages/@medicalos/db && pnpm exec dotenv -e ../../../.env -- prisma studio --schema prisma/public/schema.prisma
+```
+
+La API guarda en caché cada clínica 30 s, así que una suspensión tarda hasta eso en aplicarse.
+
+## Migraciones
+
+| Comando | Alcance | Cuándo |
+|---|---|---|
+| `pnpm db:migrate` | `public` y `tenant_template` (`prisma migrate dev`) | En desarrollo, al cambiar un `schema.prisma` |
+| `pnpm db:migrate:tenants` | Cada schema de `public.tenants` (`prisma migrate deploy`) | En local tras `db:migrate`, y en cada deploy |
+| `pnpm db:migrate:tenants --dry-run` | — | Para ver qué schemas se migrarían |
+
+[`migrate-tenants.ts`](../../packages/@medicalos/db/scripts/migrate-tenants.ts):
+
+- Migra las clínicas **una por una**, en orden de alta. `prisma migrate deploy` toma un advisory
+  lock único para toda la base, así que en paralelo no ganaría tiempo.
+- **Se detiene al primer error** y sale con código 1, indicando cuántas quedaron sin intentar.
+- Omite clínicas cuyo schema ya no existe, para no recrearlo vacío.
+
+### En un deploy
+
+Orden: migrar `public` → migrar todas las clínicas → poner en tráfico el código nuevo. Como el
+código viejo sigue atendiendo mientras se migra, cada migración debe ser compatible con la versión
+anterior (agregar antes de quitar; nada de renombrar columnas en un solo paso).
+
+Si `migrate-tenants` falla a media corrida, hay clínicas en versiones distintas. Corrige la
+migración o los datos de la clínica que falló y vuelve a correr el comando: las ya migradas no
+tienen nada pendiente y se saltan rápido.
+
+> El proceso de deploy a producción aún no está definido. Cuando exista, documéntalo aquí.
+
+## Variables de entorno
+
+| Variable | Usada por | Notas |
+|---|---|---|
+| `DATABASE_URL` | db, api | Schema `public` |
+| `DIRECT_URL` | db | Conexión directa para migraciones (sin pooler) |
+| `TENANT_DATABASE_URL` | db, api | Base para las URLs de cada clínica; en local apunta a `tenant_template` |
+| `CLERK_SECRET_KEY` | api, web | Obligatoria: la API no arranca sin ella |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | web | |
+| `CLERK_AUTHORIZED_PARTIES` | api | Orígenes aceptados en el claim `azp`, separados por coma. Default: `APP_URL` |
+| `TENANT_BASE_DOMAIN` | api, web | Dominio raíz para el subdominio de la clínica (`localhost`, `medicalos.mx`) |
+| `APP_URL` | api | Origen permitido por CORS |
+| `API_URL` | web | URL de la API para las llamadas server-side |
+| `PORT` | api | Default 3001 |
+| `REDIS_URL` | — | Reservada |
+| `STRIPE_*`, `RESEND_API_KEY`, `TWILIO_*`, `R2_*` | — | Reservadas para cobro, correo, SMS y archivos |
+
+Las variables que afectan el build están en `globalEnv` de [`turbo.json`](../../turbo.json); si
+agregas una que cambie la salida del build, agrégala ahí para que la caché de Turbo la considere.
