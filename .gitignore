@@ -48,3 +48,6 @@ dist/
 # Prisma clients generados
 packages/@medicalos/db/generated/
 
+
+# Next.js: lo regenera `next dev`/`next build`/`next typegen` y cambia entre dev y build
+next-env.d.ts
