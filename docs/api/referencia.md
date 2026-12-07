@@ -1,0 +1,101 @@
+# Referencia de la API
+
+API REST en NestJS. En local: `http://localhost:3001`. Todas las respuestas son JSON.
+
+## Headers
+
+| Header | Obligatorio | Valor |
+|---|---|---|
+| `Authorization` | Sí, salvo `/health` | `Bearer <token de sesión de Clerk>` con una organización activa |
+| `X-Tenant-Slug` | Sí, salvo que el host sea `<slug>.<TENANT_BASE_DOMAIN>` | Slug de la clínica |
+| `Content-Type` | En `POST`/`PATCH` | `application/json` |
+
+CORS solo acepta el origen `APP_URL`. En la práctica la API la llama el servidor de Next, no el navegador.
+
+## Errores
+
+| Código | Cuándo | Cuerpo |
+|---|---|---|
+| 400 | Falla la validación | `{ "message": "Validation failed", "errors": [{ "path": "phone", "message": "Teléfono de 10 dígitos" }] }` |
+| 401 | Sin token o token inválido | Formato estándar de Nest |
+| 403 | Clínica suspendida/cancelada, token de otra organización, usuario inactivo, rol insuficiente, límite del plan | `{ "message": "…" }` |
+| 404 | Clínica no indicada o inexistente; recurso inexistente o dado de baja | `{ "message": "…" }` |
+| 409 | CURP duplicada | `{ "message": "A patient with this CURP already exists" }` |
+
+Los mensajes de error de la API están en inglés y no son para el usuario final: el web los traduce.
+
+## `GET /health`
+
+Pública. Responde `{ "status": "ok" }`.
+
+## `GET /me`
+
+Usuario y clínica de la sesión.
+
+```json
+{
+  "user":   { "id": "…", "email": "ana@clinica.mx", "firstName": "Ana", "lastName": "Pérez", "role": "CLINIC_ADMIN" },
+  "tenant": { "slug": "clinicaabc", "name": "Clínica ABC", "status": "ACTIVE", "plan": "STARTER", "timezone": "America/Mexico_City" }
+}
+```
+
+## Pacientes
+
+Validaciones en [`patient.ts`](../../packages/@medicalos/validations/src/patient.ts).
+
+### Objeto `Patient`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | uuid | |
+| `firstName`, `lastName` | string | 1–100 caracteres, sin espacios a los lados |
+| `dateOfBirth` | `AAAA-MM-DD` | Fecha real, desde 1900, no futura |
+| `sex` | `MALE` \| `FEMALE` \| `OTHER` | |
+| `curp` | string \| null | 18 caracteres, formato oficial, se guarda en mayúsculas |
+| `phone` | string | Acepta espacios, guiones y `+52`; se guarda como 10 dígitos |
+| `email` | string \| null | Se guarda en minúsculas |
+| `consentGivenAt` | ISO 8601 \| null | Momento del consentimiento de privacidad |
+| `createdAt`, `updatedAt` | ISO 8601 | |
+
+En campos opcionales, `""` equivale a `null`.
+
+### `GET /patients`
+
+Lista paginada de pacientes activos, ordenada por apellido y nombre. Sin auditoría.
+
+| Query | Default | Notas |
+|---|---|---|
+| `q` | — | Hasta 100 caracteres. Ver búsqueda abajo |
+| `page` | 1 | |
+| `pageSize` | 20 | Máximo 100 |
+
+Respuesta: `{ items, total, page, pageSize }`. Cada item es un **resumen sin CURP ni correo**:
+`id`, `firstName`, `lastName`, `dateOfBirth`, `sex`, `phone`.
+
+Búsqueda:
+
+- Si `q` tiene forma de teléfono (`55 1234`, `+52 55-1234-5678`), busca esos dígitos dentro del
+  teléfono (mínimo 3 dígitos; quita el `52` inicial si quedan 10).
+- Si no, cada palabra (hasta 5) debe aparecer en el nombre completo sin acentos ni mayúsculas.
+  Una palabra de 18 caracteres también se compara como CURP exacta.
+
+### `GET /patients/:id`
+
+Ficha completa. 404 si no existe o está dada de baja. Auditado (`patient.read`).
+
+### `POST /patients`
+
+Cuerpo: todos los campos editables más `"privacyConsent": true` (obligatorio, LFPDPPP). No acepta
+campos desconocidos. Responde el `Patient` creado. Auditado (`patient.create`).
+
+Errores propios: 403 si se alcanzó `maxPatients` del plan; 409 si la CURP ya existe.
+
+### `PATCH /patients/:id`
+
+Cuerpo: uno o más campos editables (sin `privacyConsent`). Responde el `Patient` actualizado.
+Auditado (`patient.update`, con los nombres de los campos enviados).
+
+### `DELETE /patients/:id`
+
+Solo `CLINIC_ADMIN`. Baja lógica (`deleted_at`); el registro se conserva. Responde `{ "id": "…" }`.
+Auditado (`patient.delete`).

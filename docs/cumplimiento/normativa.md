@@ -1,0 +1,59 @@
+# Normativa mexicana
+
+Qué normas aplican, qué resuelve hoy el código y qué falta. **No es una opinión legal**: antes de
+salir a producción hay que validarlo con un especialista.
+
+## NOM-024-SSA3-2012 — Sistemas de información de registro electrónico para la salud
+
+Pide, entre otras cosas, identificar a cada usuario, controlar el acceso por perfil y registrar quién
+accede o modifica la información.
+
+| Requisito | Estado | Dónde |
+|---|---|---|
+| Usuarios identificados individualmente | Hecho | Clerk + `users` por clínica |
+| Acceso según perfil | Parcial | `@Roles()`; faltan perfiles finos |
+| Bitácora de accesos y cambios | Hecho para pacientes | [Auditoría](../arquitectura/auditoria.md) |
+| Bitácora no alterable | Hecho | Trigger append-only en `audit_logs` |
+| Consulta de la bitácora | Pendiente | |
+| Catálogos oficiales (CIE-10, CLUES, etc.) | Pendiente | Llegan con consultas y diagnósticos |
+| Firma electrónica de documentos clínicos | Pendiente | |
+
+## NOM-004-SSA3-2012 — Del expediente clínico
+
+| Requisito | Estado | Dónde |
+|---|---|---|
+| Conservar el expediente al menos 5 años desde el último acto médico | Parcial | Baja lógica de pacientes (`deleted_at`); no hay purga |
+| Contenido mínimo del expediente (historia clínica, notas de evolución, etc.) | Pendiente (v2) | |
+| Identificación del médico con cédula profesional | Modelo listo | `providers.license_number` |
+| Notas no modificables una vez firmadas | Pendiente | |
+
+## LFPDPPP — Ley Federal de Protección de Datos Personales en Posesión de los Particulares
+
+Los datos de salud son **datos personales sensibles**: requieren consentimiento expreso y medidas
+de seguridad reforzadas.
+
+| Requisito | Estado | Dónde |
+|---|---|---|
+| Consentimiento expreso del aviso de privacidad | Hecho | `privacyConsent: true` obligatorio al crear; se guarda `consent_given_at` |
+| Texto del aviso de privacidad | Pendiente | El formulario pide aceptar, pero no hay aviso publicado |
+| Derechos ARCO (acceso, rectificación, cancelación, oposición) | Pendiente (v2) | La baja lógica es la base de la cancelación |
+| Minimizar exposición de datos | Parcial | Listas sin CURP ni correo; bitácora sin valores |
+| Aislamiento entre clínicas | Hecho | Schema por clínica + verificación de organización |
+
+## Medidas técnicas transversales
+
+| Medida | Estado |
+|---|---|
+| Cifrado en tránsito (TLS) | Depende del despliegue; pendiente de definir |
+| Cifrado en reposo | Depende del proveedor de Postgres; pendiente de definir |
+| Respaldos y prueba de restauración | Pendiente |
+| Datos fuera de logs | Los logs de la API no imprimen datos de pacientes; mantenerlo así |
+| Secretos fuera del repo | `.env` ignorado; `.env.example` solo con valores locales |
+
+## Al construir un módulo nuevo con datos de pacientes
+
+- [ ] Endpoints de lectura de detalle y de escritura con `@Audit()`.
+- [ ] Borrado lógico, no físico.
+- [ ] Listas devuelven solo lo necesario para identificar al paciente.
+- [ ] Nada de datos clínicos en logs, mensajes de error ni `audit_logs.changes`.
+- [ ] `@Roles()` revisado contra la [matriz de permisos](../arquitectura/autenticacion-y-permisos.md#matriz-de-permisos-por-endpoint).

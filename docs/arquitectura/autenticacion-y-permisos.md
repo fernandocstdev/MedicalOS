@@ -1,0 +1,85 @@
+# Autenticación y permisos
+
+La identidad la gestiona **Clerk**. Cada clínica es una **organización de Clerk**, y la pertenencia a
+esa organización es lo que da acceso a sus datos. Por qué: [ADR 0002](../adr/0002-clerk-organizaciones.md).
+
+## Piezas
+
+| Pieza | Dónde | Responsabilidad |
+|---|---|---|
+| Usuario de Clerk | Clerk | Login, contraseña, MFA, sesiones |
+| Organización de Clerk | Clerk | Una por clínica; el usuario elige la activa |
+| `public.tenants.clerk_organization_id` | Postgres | Liga la organización con la clínica |
+| `tenant_x.users` | Postgres | Usuario dentro de la clínica: `clerk_id`, `role`, `is_active` |
+
+Un usuario necesita las dos cosas: ser miembro de la organización en Clerk **y** tener una fila
+activa en `users` del schema de esa clínica. El rol que cuenta es el de `users.role`, no el rol de
+Clerk.
+
+## En el web
+
+- [`proxy.ts`](../../apps/web/proxy.ts): `clerkMiddleware` protege todo excepto `/sign-in` y `/sign-up`.
+- [`(clinica)/layout.tsx`](<../../apps/web/app/(clinica)/layout.tsx>): sin organización activa,
+  redirige a [`/seleccionar-clinica`](../../apps/web/app/seleccionar-clinica/page.tsx) (componente
+  `OrganizationList` de Clerk). Con organización, llama a `GET /me`.
+- La UI oculta acciones según el rol (por ejemplo, "Dar de baja" solo para administradores), pero
+  eso es solo presentación: quien decide es la API.
+
+## En la API
+
+Dos guards globales, registrados en este orden en
+[`auth.module.ts`](../../apps/api/src/auth/auth.module.ts):
+
+### `AuthGuard`
+
+[`auth.guard.ts`](../../apps/api/src/auth/auth.guard.ts). Todo endpoint es privado salvo los
+marcados con `@Public()` (hoy solo `GET /health`).
+
+1. Resuelve el tenant por slug. No existe → 404. `SUSPENDED`/`CANCELLED` → 403.
+2. Lee `Authorization: Bearer <token>` y lo verifica con Clerk (`verifyToken`, con
+   `CLERK_AUTHORIZED_PARTIES` como `azp` aceptados). Falta o es inválido → 401.
+3. Compara la organización del token (`o.id` en tokens v2, `org_id` en v1) con
+   `tenant.clerkOrganizationId`. No coincide → 403.
+4. Busca el usuario por `clerk_id` en el schema del tenant. No existe o `is_active = false` → 403.
+5. Adjunta `request.context = { tenant, user, db }`, accesible con `@CurrentContext()`.
+
+### `RolesGuard`
+
+[`roles.guard.ts`](../../apps/api/src/auth/roles.guard.ts). Sin `@Roles(...)` el endpoint queda
+abierto a **cualquier usuario autenticado de la clínica**. Con `@Roles('CLINIC_ADMIN')` exige ese rol.
+
+```ts
+@Delete(':id')
+@Roles('CLINIC_ADMIN')
+remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) { … }
+```
+
+## Roles actuales
+
+| Rol | Etiqueta en UI | Hoy puede |
+|---|---|---|
+| `CLINIC_ADMIN` | Administrador | Todo, incluida la baja de pacientes |
+| `DOCTOR` | Médico | Ver, crear y editar pacientes |
+| `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes |
+
+El alcance del producto pide además Asistente y Contador. Agregarlos implica: valor nuevo en el enum
+`UserRole` (Prisma y `@medicalos/types`), migración y revisar los `@Roles()` existentes.
+
+## Matriz de permisos por endpoint
+
+Mantener esta tabla al agregar endpoints.
+
+| Endpoint | Admin | Médico | Recepción |
+|---|:-:|:-:|:-:|
+| `GET /me` | ✓ | ✓ | ✓ |
+| `GET /patients` | ✓ | ✓ | ✓ |
+| `GET /patients/:id` | ✓ | ✓ | ✓ |
+| `POST /patients` | ✓ | ✓ | ✓ |
+| `PATCH /patients/:id` | ✓ | ✓ | ✓ |
+| `DELETE /patients/:id` | ✓ | — | — |
+
+## Pendiente
+
+- Alta, baja y cambio de rol de usuarios desde la app (hoy solo el admin inicial, por script).
+- Sincronizar con webhooks de Clerk la salida de un miembro de la organización con `users.is_active`.
+- Permisos más finos que el rol (por ejemplo, que recepción no vea notas clínicas).
