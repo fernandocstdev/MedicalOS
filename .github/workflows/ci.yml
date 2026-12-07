@@ -65,6 +65,16 @@ jobs:
         run: |
           pnpm exec prisma migrate deploy --schema prisma/public/schema.prisma
           pnpm exec prisma migrate deploy --schema prisma/tenant/schema.prisma
+      - name: Migrar todas las clínicas registradas
+        working-directory: packages/@medicalos/db
+        env:
+          PGPASSWORD: medicalos
+        run: |
+          psql -h localhost -U medicalos -d medicalos_ci -v ON_ERROR_STOP=1 \
+            -c "INSERT INTO public.tenants (id, slug, name, schema_name, updated_at) VALUES (gen_random_uuid(), 'ci', 'Clínica CI', 'tenant_ci', now())" \
+            -c "CREATE SCHEMA tenant_ci"
+          pnpm exec tsx scripts/migrate-tenants.ts
+          psql -h localhost -U medicalos -d medicalos_ci -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM tenant_ci.patients"
       - name: Verificar que los schema.prisma no tengan cambios sin migración
         working-directory: packages/@medicalos/db
         env:

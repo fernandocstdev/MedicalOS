@@ -7,12 +7,12 @@
  *     --org org_xxx --admin-clerk-id user_xxx --admin-email a@b.mx \
  *     --admin-first-name Ana --admin-last-name Pérez
  */
-import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { PrismaClient as TenantPrismaClient } from '@prisma/client';
 import { isValidTenantSlug } from '@medicalos/types';
 import { PrismaClient as PublicPrismaClient } from '../generated/public-client';
 import { buildTenantDatabaseUrl, isValidTenantSchemaName } from '../src/tenant-client';
+import { migrateTenantSchema } from './migrate-tenant-schema';
 
 const REQUIRED_ARGS = ['slug', 'name', 'org', 'admin-clerk-id', 'admin-email', 'admin-first-name', 'admin-last-name'] as const;
 type Args = Record<(typeof REQUIRED_ARGS)[number], string>;
@@ -38,13 +38,6 @@ function schemaNameFor(slug: string): string {
     throw new Error(`Invalid slug: "${slug}"`);
   }
   return schemaName;
-}
-
-function migrateTenantSchema(tenantUrl: string): void {
-  execFileSync('prisma', ['migrate', 'deploy', '--schema', 'prisma/tenant/schema.prisma'], {
-    stdio: 'inherit',
-    env:   { ...process.env, TENANT_DATABASE_URL: tenantUrl },
-  });
 }
 
 async function main(): Promise<void> {
