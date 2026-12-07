@@ -67,3 +67,23 @@ Todo endpoint es privado salvo los marcados con `@Public()`. El `AuthGuard` glob
 
 `@Roles('CLINIC_ADMIN', …)` restringe por `users.role`. No se usa `SET search_path`: con el pool de
 Prisma el schema podría filtrarse entre requests; en su lugar hay un cliente por schema (LRU acotado).
+
+## Auditoría (NOM-024)
+
+Los endpoints que leen o modifican datos de pacientes se marcan con `@Audit()`:
+
+```ts
+@Get(':id')
+@Audit({ action: 'patient.read', entityType: 'Patient' })            // id desde params.id
+@Post()
+@Audit({ action: 'patient.create', entityType: 'Patient', entityId: 'response.id' })
+```
+
+El `AuditInterceptor` escribe en `audit_logs` del tenant (usuario, acción, entidad, IP y solo los
+**nombres** de los campos enviados, nunca sus valores). Si la escritura falla, la respuesta falla.
+En la base, un trigger hace la tabla append-only: rechaza `UPDATE` y `DELETE`.
+
+## CI
+
+`.github/workflows/ci.yml` corre en cada PR: `typecheck`, `test` y `build`, y aplica las
+migraciones en un Postgres limpio verificando que los `schema.prisma` no tengan cambios sin migración.
