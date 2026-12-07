@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { createPatientSchema, listPatientsQuerySchema, updatePatientSchema } from './patient';
+
+const valid = {
+  firstName: '  Ana ', lastName: 'Pérez', dateOfBirth: '1990-05-17', sex: 'FEMALE',
+  curp: 'peha900517mdfrrn09', phone: '+52 55-1234-5678', email: 'ANA@Correo.mx', privacyConsent: true,
+};
+
+describe('createPatientSchema', () => {
+  it('normaliza nombre, CURP, teléfono y correo', () => {
+    expect(createPatientSchema.parse(valid)).toEqual({
+      ...valid, firstName: 'Ana', curp: 'PEHA900517MDFRRN09', phone: '5512345678', email: 'ana@correo.mx',
+    });
+  });
+
+  it('acepta CURP y correo vacíos como null', () => {
+    const parsed = createPatientSchema.parse({ ...valid, curp: '', email: '' });
+    expect(parsed.curp).toBeNull();
+    expect(parsed.email).toBeNull();
+  });
+
+  it('exige el consentimiento de privacidad', () => {
+    expect(createPatientSchema.safeParse({ ...valid, privacyConsent: false }).success).toBe(false);
+    const { privacyConsent: _omit, ...without } = valid;
+    expect(createPatientSchema.safeParse(without).success).toBe(false);
+  });
+
+  it.each([
+    ['CURP mal formada', { curp: 'ABC' }],
+    ['teléfono corto', { phone: '55 1234' }],
+    ['fecha futura', { dateOfBirth: '2999-01-01' }],
+    ['fecha inexistente', { dateOfBirth: '2023-02-30' }],
+    ['campo desconocido', { deletedAt: '2020-01-01' }],
+  ])('rechaza %s', (_label, override) => {
+    expect(createPatientSchema.safeParse({ ...valid, ...override }).success).toBe(false);
+  });
+});
+
+describe('updatePatientSchema', () => {
+  it('permite cambios parciales y rechaza un cuerpo vacío', () => {
+    expect(updatePatientSchema.parse({ phone: '55 8765 4321' })).toEqual({ phone: '5587654321' });
+    expect(updatePatientSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('listPatientsQuerySchema', () => {
+  it('convierte la paginación desde query strings y limita pageSize', () => {
+    expect(listPatientsQuerySchema.parse({ page: '2' })).toEqual({ page: 2, pageSize: 20 });
+    expect(listPatientsQuerySchema.safeParse({ pageSize: '500' }).success).toBe(false);
+  });
+});
