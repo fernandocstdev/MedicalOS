@@ -1,7 +1,13 @@
+import { SearchIcon } from 'lucide-react';
 import Form from 'next/form';
 import Link from 'next/link';
-import { apiFetch } from '../../../lib/api-client';
-import { ageFrom, formatPhone, SEX_LABELS, type PatientPage } from '../../../lib/patients';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { apiFetch } from '@/lib/api-client';
+import { ageFrom, formatPhone, SEX_LABELS, type PatientPage } from '@/lib/patients';
 
 const PAGE_SIZE = 20;
 
@@ -19,49 +25,63 @@ export default async function PatientsPage(props: PageProps<'/pacientes'>) {
 
   return (
     <>
-      <div className="page-header">
-        <h1>Pacientes</h1>
-        <Link href="/pacientes/nuevo" className="btn btn-primary">+ Registrar paciente</Link>
-      </div>
+      <PageHeader
+        title="Pacientes"
+        actions={<Button asChild><Link href="/pacientes/nuevo">Registrar paciente</Link></Button>}
+      />
 
-      <Form action="/pacientes" className="search" role="search">
-        <input name="q" defaultValue={q} placeholder="Buscar por nombre, apellido, teléfono o CURP" aria-label="Buscar pacientes" />
-        <button type="submit" className="btn">Buscar</button>
+      <Form action="/pacientes" role="search" className="mb-4 flex gap-2">
+        <div className="relative flex-1">
+          <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input name="q" defaultValue={q} placeholder="Buscar por nombre, apellido, teléfono o CURP" aria-label="Buscar pacientes" className="pl-8" />
+        </div>
+        <Button type="submit" variant="outline">Buscar</Button>
       </Form>
 
-      <div className="card" style={{ padding: 0 }}>
+      <Card className="py-0">
         {data.items.length === 0 ? (
-          <div className="empty">
-            {q ? <p>No encontramos pacientes para “{q}”.</p> : <p>Aún no hay pacientes registrados.</p>}
-            {!q && <Link href="/pacientes/nuevo" className="btn btn-primary">Registrar el primero</Link>}
+          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+            <p className="text-muted-foreground">
+              {q ? `No encontramos pacientes para “${q}”.` : 'Aún no hay pacientes registrados.'}
+            </p>
+            {!q && <Button asChild><Link href="/pacientes/nuevo">Registrar el primero</Link></Button>}
           </div>
         ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Paciente</th><th>Edad</th><th className="hide-sm">Sexo</th><th>Teléfono</th></tr>
-              </thead>
-              <tbody>
-                {data.items.map((patient) => (
-                  <tr key={patient.id}>
-                    <td><Link href={`/pacientes/${patient.id}`}>{patient.lastName}, {patient.firstName}</Link></td>
-                    <td>{ageFrom(patient.dateOfBirth)} años</td>
-                    <td className="hide-sm">{SEX_LABELS[patient.sex]}</td>
-                    <td>{formatPhone(patient.phone)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-4">Paciente</TableHead>
+                <TableHead>Edad</TableHead>
+                <TableHead className="hidden sm:table-cell">Sexo</TableHead>
+                <TableHead className="pr-4">Teléfono</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.items.map((patient) => (
+                <TableRow key={patient.id}>
+                  <TableCell className="pl-4">
+                    <Link href={`/pacientes/${patient.id}`} className="font-medium text-primary hover:underline">
+                      {patient.lastName}, {patient.firstName}
+                    </Link>
+                  </TableCell>
+                  <TableCell>{ageFrom(patient.dateOfBirth)} años</TableCell>
+                  <TableCell className="hidden sm:table-cell">{SEX_LABELS[patient.sex]}</TableCell>
+                  <TableCell className="pr-4">{formatPhone(patient.phone)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
-      </div>
+      </Card>
 
       {data.total > 0 && (
-        <nav className="pagination" aria-label="Paginación">
-          <span className="muted">{data.total} paciente{data.total === 1 ? '' : 's'} · página {page} de {totalPages}</span>
-          <span style={{ display: 'flex', gap: 8 }}>
-            {page > 1 && <Link className="btn" href={pageHref(page - 1)}>← Anterior</Link>}
-            {page < totalPages && <Link className="btn" href={pageHref(page + 1)}>Siguiente →</Link>}
+        <nav aria-label="Paginación" className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm text-muted-foreground">
+            {data.total} paciente{data.total === 1 ? '' : 's'} · página {page} de {totalPages}
+          </span>
+          <span className="flex gap-2">
+            {page > 1 && <Button asChild variant="outline" size="sm"><Link href={pageHref(page - 1)}>Anterior</Link></Button>}
+            {page < totalPages && <Button asChild variant="outline" size="sm"><Link href={pageHref(page + 1)}>Siguiente</Link></Button>}
           </span>
         </nav>
       )}

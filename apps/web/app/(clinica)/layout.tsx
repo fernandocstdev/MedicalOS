@@ -1,10 +1,11 @@
 import { UserButton } from '@clerk/nextjs';
 import { auth } from '@clerk/nextjs/server';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { ApiError } from '../../lib/api-client';
-import { getMe } from '../../lib/session';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ApiError } from '@/lib/api-client';
+import { getMe } from '@/lib/session';
+import { MainNav } from './main-nav';
 
 const ACCESS_ERRORS: Record<number, string> = {
   403: 'Tu cuenta no tiene acceso a esta clínica.',
@@ -21,22 +22,25 @@ export default async function ClinicLayout({ children }: { children: ReactNode }
     me = await getMe();
   } catch (error) {
     if (error instanceof ApiError && ACCESS_ERRORS[error.status]) {
-      return <main className="main"><p className="alert">{ACCESS_ERRORS[error.status]}</p></main>;
+      return (
+        <main className="mx-auto max-w-5xl px-4 py-6">
+          <Alert variant="destructive"><AlertDescription>{ACCESS_ERRORS[error.status]}</AlertDescription></Alert>
+        </main>
+      );
     }
     throw error;
   }
 
   return (
     <>
-      <header className="topbar">
-        <span className="brand">{me.tenant.name}</span>
-        <nav>
-          <Link href="/">Inicio</Link>
-          <Link href="/pacientes">Pacientes</Link>
-        </nav>
-        <UserButton />
+      <header className="sticky top-0 z-10 border-b bg-card">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
+          <span className="truncate font-semibold">{me.tenant.name}</span>
+          <MainNav />
+          <UserButton />
+        </div>
       </header>
-      <main className="main">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 pt-6 pb-12">{children}</main>
     </>
   );
 }

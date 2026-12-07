@@ -1,10 +1,11 @@
+import { PageHeader } from '@/components/page-header';
 import { createPatient } from '../actions';
 import { PatientForm } from '../patient-form';
 
 export default function NewPatientPage() {
   return (
     <>
-      <div className="page-header"><h1>Registrar paciente</h1></div>
+      <PageHeader title="Registrar paciente" />
       <PatientForm action={createPatient} cancelHref="/pacientes" />
     </>
   );
