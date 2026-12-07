@@ -7,6 +7,7 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "db:migrate": "turbo run db:migrate --filter=@medicalos/db",
+    "db:migrate:tenants": "pnpm --filter @medicalos/db db:migrate:tenants",
     "db:studio": "turbo run db:studio --filter=@medicalos/db",
     "db:generate": "turbo run db:generate --filter=@medicalos/db",
     "db:up": "docker compose up -d",

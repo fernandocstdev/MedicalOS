@@ -39,6 +39,16 @@ pnpm db:tenant:provision --slug clinicaabc --name "Clínica ABC" --org org_xxx \
 En local abre `http://clinicaabc.localhost:3000`: el subdominio selecciona la clínica.
 ```
 
+### Migrar todas las clínicas
+
+`pnpm db:migrate` solo aplica las migraciones a `tenant_template`. Para llevarlas a cada clínica
+registrada en `public.tenants` (en local y en cada deploy, antes de que el código nuevo reciba tráfico):
+
+```sh
+pnpm db:migrate:tenants             # migra una por una y se detiene al primer error
+pnpm db:migrate:tenants --dry-run   # solo lista qué schemas migraría
+```
+
 ## Paquetes compartidos
 
 `types`, `db`, `validations` y `trpc` se compilan con `tsup` a `dist/` (CJS para Nest, ESM para Next;
