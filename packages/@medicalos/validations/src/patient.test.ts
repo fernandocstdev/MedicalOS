@@ -49,3 +49,13 @@ describe('listPatientsQuerySchema', () => {
     expect(listPatientsQuerySchema.safeParse({ pageSize: '500' }).success).toBe(false);
   });
 });
+
+describe('mensajes en español', () => {
+  it('campos vacíos dicen "Requerido" y el sexo pide elegir una opción', () => {
+    const result = createPatientSchema.safeParse({ ...valid, dateOfBirth: '', phone: '', sex: '' });
+    // El formulario muestra el primer error de cada campo
+    const messages: Record<string, string> = {};
+    for (const i of result.error!.issues) messages[String(i.path[0])] ??= i.message;
+    expect(messages).toMatchObject({ dateOfBirth: 'Requerido', phone: 'Requerido', sex: 'Selecciona una opción' });
+  });
+});

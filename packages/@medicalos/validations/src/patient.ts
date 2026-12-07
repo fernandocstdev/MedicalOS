@@ -8,21 +8,27 @@ const trimmed = (max: number) => z.string().trim().min(1, 'Requerido').max(max);
 /** Teléfono mexicano: se aceptan espacios, guiones y +52; se guarda como 10 dígitos. */
 export const phoneSchema = z
   .string()
+  .min(1, 'Requerido')
   .transform((value) => value.replace(/[\s\-().]/g, '').replace(/^\+?52/, ''))
   .pipe(z.string().regex(/^\d{10}$/, 'Teléfono de 10 dígitos'));
 
 /** Fecha de calendario `AAAA-MM-DD`, no futura ni anterior a 1900. */
 export const dateOfBirthSchema = z
   .string()
+  .min(1, 'Requerido')
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato AAAA-MM-DD')
-  .refine((value) => {
-    const date = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-  }, 'Fecha inválida')
-  .refine((value) => value >= '1900-01-01', 'Fecha anterior a 1900')
-  .refine((value) => value <= new Date().toISOString().slice(0, 10), 'La fecha no puede ser futura');
+  // pipe: las reglas de fecha solo corren si el formato ya es válido (un mensaje por error)
+  .pipe(z.string()
+    .refine((value) => {
+      const date = new Date(`${value}T00:00:00Z`);
+      return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+    }, 'Fecha inválida')
+    .refine((value) => value >= '1900-01-01', 'Fecha anterior a 1900')
+    .refine((value) => value <= new Date().toISOString().slice(0, 10), 'La fecha no puede ser futura'));
 
-export const sexSchema = z.enum(['MALE', 'FEMALE', 'OTHER']);
+export const sexSchema = z.enum(['MALE', 'FEMALE', 'OTHER'], {
+  errorMap: () => ({ message: 'Selecciona una opción' }),
+});
 
 const optionalEmpty = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess((value) => (value === '' ? null : value), schema.nullable().optional());
