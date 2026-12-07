@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Typecheck, tests y build
+    runs-on: ubuntu-latest
+    env:
+      # Valores ficticios: el build no llama a Clerk, solo valida el formato de la llave
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2kuZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
+      CLERK_SECRET_KEY: sk_test_ci
+      API_URL: http://localhost:3001
+      APP_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  migrations:
+    name: Migraciones en Postgres limpio
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: medicalos
+          POSTGRES_PASSWORD: medicalos
+          POSTGRES_DB: medicalos_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U medicalos -d medicalos_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://medicalos:medicalos@localhost:5432/medicalos_ci?schema=public
+      TENANT_DATABASE_URL: postgresql://medicalos:medicalos@localhost:5432/medicalos_ci?schema=tenant_template
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Aplicar migraciones de public y tenant_template
+        working-directory: packages/@medicalos/db
+        run: |
+          pnpm exec prisma migrate deploy --schema prisma/public/schema.prisma
+          pnpm exec prisma migrate deploy --schema prisma/tenant/schema.prisma
+      - name: Verificar que los schema.prisma no tengan cambios sin migración
+        working-directory: packages/@medicalos/db
+        env:
+          SHADOW: postgresql://medicalos:medicalos@localhost:5432/medicalos_shadow
+        run: |
+          PGPASSWORD=medicalos psql -h localhost -U medicalos -d medicalos_ci -c "CREATE DATABASE medicalos_shadow"
+          for s in public tenant; do
+            pnpm exec prisma migrate diff --exit-code \
+              --from-migrations prisma/$s/migrations --to-schema-datamodel prisma/$s/schema.prisma \
+              --shadow-database-url "$SHADOW"
+          done
