@@ -12,6 +12,7 @@
     "@clerk/nextjs": "^7.12.2",
     "@medicalos/types": "workspace:*",
     "@medicalos/ui": "workspace:*",
+    "@medicalos/validations": "workspace:*",
     "next": "16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

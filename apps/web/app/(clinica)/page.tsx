@@ -1,37 +1,22 @@
-import { UserButton } from '@clerk/nextjs';
-import { auth } from '@clerk/nextjs/server';
-import { redirect } from 'next/navigation';
-import { ApiError, apiFetch } from '../lib/api-client';
+import Link from 'next/link';
+import { getMe } from '../../lib/session';
 
-interface MeResponse {
-  user:   { firstName: string; lastName: string; role: string };
-  tenant: { name: string; slug: string };
-}
-
-const ACCESS_ERRORS: Record<number, string> = {
-  403: 'Tu cuenta no tiene acceso a esta clínica.',
-  404: 'No encontramos esta clínica. Revisa la dirección.',
-};
+const ROLE_LABELS = { CLINIC_ADMIN: 'Administrador', DOCTOR: 'Médico', RECEPTIONIST: 'Recepción' } as const;
 
 export default async function HomePage() {
-  const { orgId } = await auth();
-  if (!orgId) redirect('/seleccionar-clinica');
-
-  let me: MeResponse;
-  try {
-    me = await apiFetch<MeResponse>('/me');
-  } catch (error) {
-    if (error instanceof ApiError && ACCESS_ERRORS[error.status]) {
-      return <main><p>{ACCESS_ERRORS[error.status]}</p></main>;
-    }
-    throw error;
-  }
-
+  const { user } = await getMe();
   return (
-    <main>
-      <UserButton />
-      <h1>{me.tenant.name}</h1>
-      <p>{me.user.firstName} {me.user.lastName} · {me.user.role}</p>
-    </main>
+    <>
+      <div className="page-header">
+        <div>
+          <h1>Hola, {user.firstName}</h1>
+          <p className="muted">{ROLE_LABELS[user.role]}</p>
+        </div>
+      </div>
+      <div className="card">
+        <h2>Accesos rápidos</h2>
+        <p><Link href="/pacientes">Ver pacientes</Link> · <Link href="/pacientes/nuevo">Registrar paciente</Link></p>
+      </div>
+    </>
   );
 }
