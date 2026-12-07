@@ -1,10 +1,14 @@
 import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function PatientNotFound() {
   return (
-    <div className="card empty">
-      <p>Este paciente no existe o fue dado de baja.</p>
-      <Link href="/pacientes" className="btn">Volver a pacientes</Link>
-    </div>
+    <Card>
+      <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
+        <p className="text-muted-foreground">Este paciente no existe o fue dado de baja.</p>
+        <Button asChild variant="outline"><Link href="/pacientes">Volver a pacientes</Link></Button>
+      </CardContent>
+    </Card>
   );
 }

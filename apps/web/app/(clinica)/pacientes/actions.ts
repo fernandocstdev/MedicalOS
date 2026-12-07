@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createPatientSchema, updatePatientSchema } from '@medicalos/validations';
-import { ApiError, apiSend } from '../../../lib/api-client';
-import type { Patient } from '../../../lib/patients';
+import { ApiError, apiSend } from '@/lib/api-client';
+import type { Patient } from '@/lib/patients';
 
 export interface PatientFormState {
   /** Valores enviados, para no perder lo capturado si hay errores */

@@ -1,6 +1,7 @@
+import { PageHeader } from '@/components/page-header';
+import type { Patient } from '@/lib/patients';
 import { updatePatient } from '../../actions';
 import { PatientForm } from '../../patient-form';
-import type { Patient } from '../../../../../lib/patients';
 import { loadPatient } from '../load';
 
 const originalValues = (p: Patient): Record<string, string> => ({
@@ -13,8 +14,12 @@ export default async function EditPatientPage(props: PageProps<'/pacientes/[id]/
   const patient = await loadPatient(id);
   return (
     <>
-      <div className="page-header"><h1>Editar a {patient.firstName} {patient.lastName}</h1></div>
-      <PatientForm action={updatePatient.bind(null, patient.id, originalValues(patient))} patient={patient} cancelHref={`/pacientes/${patient.id}`} />
+      <PageHeader title={`Editar a ${patient.firstName} ${patient.lastName}`} />
+      <PatientForm
+        action={updatePatient.bind(null, patient.id, originalValues(patient))}
+        patient={patient}
+        cancelHref={`/pacientes/${patient.id}`}
+      />
     </>
   );
 }

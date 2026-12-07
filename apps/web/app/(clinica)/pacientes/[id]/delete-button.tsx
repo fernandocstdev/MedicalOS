@@ -1,17 +1,34 @@
 'use client';
 
 import { useTransition } from 'react';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
 import { deletePatient } from '../actions';
 
 export function DeletePatientButton({ id }: { id: string }) {
   const [pending, startTransition] = useTransition();
-  const onClick = () => {
-    if (!window.confirm('¿Dar de baja a este paciente? Su expediente se conserva, pero dejará de aparecer en la lista.')) return;
-    startTransition(() => deletePatient(id));
-  };
   return (
-    <button type="button" className="btn btn-danger" onClick={onClick} disabled={pending}>
-      {pending ? 'Dando de baja…' : 'Dar de baja'}
-    </button>
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="destructive" disabled={pending}>{pending ? 'Dando de baja…' : 'Dar de baja'}</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>¿Dar de baja a este paciente?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Su expediente se conserva, pero dejará de aparecer en la lista.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={() => startTransition(() => deletePatient(id))}>
+            Dar de baja
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

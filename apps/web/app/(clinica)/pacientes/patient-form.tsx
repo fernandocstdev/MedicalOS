@@ -1,8 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
-import type { Patient } from '../../../lib/patients';
+import { useActionState, type ReactNode } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import type { Patient } from '@/lib/patients';
 import type { PatientFormState } from './actions';
 
 interface Props {
@@ -17,61 +24,72 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
   const value = (field: keyof Patient) => state.values?.[field] ?? (patient?.[field] as string | null) ?? '';
   const error = (field: string) => state.fieldErrors?.[field];
 
-  const field = (name: keyof Patient, label: string, input: React.ReactNode, hint?: string) => (
-    <div className="field">
-      <label htmlFor={name}>{label}</label>
-      {input}
-      {hint && !error(name) && <span className="hint">{hint}</span>}
-      {error(name) && <span className="error" id={`${name}-error`}>{error(name)}</span>}
-    </div>
-  );
-  const inputProps = (name: keyof Patient) => ({
+  const controlProps = (name: keyof Patient) => ({
     id: name, name, defaultValue: value(name),
     'aria-invalid': error(name) ? true : undefined,
     'aria-describedby': error(name) ? `${name}-error` : undefined,
   });
 
+  const field = (name: keyof Patient, label: string, control: ReactNode, hint?: string) => (
+    <Field data-invalid={error(name) ? true : undefined}>
+      <FieldLabel htmlFor={name}>{label}</FieldLabel>
+      {control}
+      {error(name)
+        ? <FieldError id={`${name}-error`}>{error(name)}</FieldError>
+        : hint && <FieldDescription>{hint}</FieldDescription>}
+    </Field>
+  );
+
   return (
     // key: remonta los campos con los valores devueltos tras un error del servidor
-    <form action={formAction} className="card" key={JSON.stringify(state.values ?? {})} noValidate>
-      {state.formError && <p className="alert" role="alert">{state.formError}</p>}
-      <div className="form-grid">
-        {field('firstName', 'Nombre(s)', <input {...inputProps('firstName')} required maxLength={100} autoComplete="off" />)}
-        {field('lastName', 'Apellidos', <input {...inputProps('lastName')} required maxLength={100} autoComplete="off" />)}
-        {field('dateOfBirth', 'Fecha de nacimiento', <input {...inputProps('dateOfBirth')} type="date" required />)}
-        {field('sex', 'Sexo', (
-          <select {...inputProps('sex')} required>
-            <option value="" disabled>Selecciona…</option>
-            <option value="FEMALE">Femenino</option>
-            <option value="MALE">Masculino</option>
-            <option value="OTHER">Otro</option>
-          </select>
-        ))}
-        {field('phone', 'Teléfono', <input {...inputProps('phone')} type="tel" required inputMode="tel" />, '10 dígitos')}
-        {field('email', 'Correo', <input {...inputProps('email')} type="email" />, 'Opcional')}
-        {field('curp', 'CURP', <input {...inputProps('curp')} maxLength={18} style={{ textTransform: 'uppercase' }} />, 'Opcional, 18 caracteres')}
-      </div>
+    <form action={formAction} key={JSON.stringify(state.values ?? {})} noValidate>
+      <Card>
+        <CardContent className="flex flex-col gap-6">
+          {state.formError && (
+            <Alert variant="destructive"><AlertDescription>{state.formError}</AlertDescription></Alert>
+          )}
 
-      {isNew && (
-        <>
-          <div className="checkbox">
-            <input
-              type="checkbox" id="privacyConsent" name="privacyConsent" required
-              aria-invalid={error('privacyConsent') ? true : undefined}
-              aria-describedby={error('privacyConsent') ? 'privacyConsent-error' : undefined}
-            />
-            <label htmlFor="privacyConsent">El paciente recibió el aviso de privacidad y otorgó su consentimiento para el tratamiento de sus datos.</label>
+          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+            {field('firstName', 'Nombre(s)', <Input {...controlProps('firstName')} required maxLength={100} autoComplete="off" />)}
+            {field('lastName', 'Apellidos', <Input {...controlProps('lastName')} required maxLength={100} autoComplete="off" />)}
+            {field('dateOfBirth', 'Fecha de nacimiento', <Input {...controlProps('dateOfBirth')} type="date" required />)}
+            {field('sex', 'Sexo', (
+              <NativeSelect {...controlProps('sex')} required className="w-full">
+                <NativeSelectOption value="" disabled>Selecciona…</NativeSelectOption>
+                <NativeSelectOption value="FEMALE">Femenino</NativeSelectOption>
+                <NativeSelectOption value="MALE">Masculino</NativeSelectOption>
+                <NativeSelectOption value="OTHER">Otro</NativeSelectOption>
+              </NativeSelect>
+            ))}
+            {field('phone', 'Teléfono', <Input {...controlProps('phone')} type="tel" required inputMode="tel" />, '10 dígitos')}
+            {field('email', 'Correo', <Input {...controlProps('email')} type="email" />, 'Opcional')}
+            {field('curp', 'CURP', <Input {...controlProps('curp')} maxLength={18} className="uppercase" />, 'Opcional, 18 caracteres')}
           </div>
-          {error('privacyConsent') && <p className="field"><span className="error" id="privacyConsent-error">{error('privacyConsent')}</span></p>}
-        </>
-      )}
 
-      <div className="form-actions">
-        <Link href={cancelHref} className="btn">Cancelar</Link>
-        <button type="submit" className="btn btn-primary" disabled={pending}>
-          {pending ? 'Guardando…' : isNew ? 'Registrar paciente' : 'Guardar cambios'}
-        </button>
-      </div>
+          {isNew && (
+            <Field orientation="horizontal" data-invalid={error('privacyConsent') ? true : undefined}>
+              <Checkbox
+                id="privacyConsent" name="privacyConsent" required
+                aria-invalid={error('privacyConsent') ? true : undefined}
+                aria-describedby={error('privacyConsent') ? 'privacyConsent-error' : undefined}
+              />
+              <div className="flex flex-col gap-1">
+                <FieldLabel htmlFor="privacyConsent" className="font-normal">
+                  El paciente recibió el aviso de privacidad y otorgó su consentimiento para el tratamiento de sus datos.
+                </FieldLabel>
+                {error('privacyConsent') && <FieldError id="privacyConsent-error">{error('privacyConsent')}</FieldError>}
+              </div>
+            </Field>
+          )}
+        </CardContent>
+
+        <CardFooter className="justify-end gap-2 border-t">
+          <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>
+          <Button type="submit" disabled={pending}>
+            {pending ? 'Guardando…' : isNew ? 'Registrar paciente' : 'Guardar cambios'}
+          </Button>
+        </CardFooter>
+      </Card>
     </form>
   );
 }
