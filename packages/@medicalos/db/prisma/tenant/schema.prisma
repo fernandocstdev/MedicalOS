@@ -17,6 +17,10 @@ enum UserRole {
   CLINIC_ADMIN
   DOCTOR
   RECEPTIONIST
+  /// Asistente clínico: mismo acceso a pacientes que recepción
+  ASSISTANT
+  /// Contador: sin acceso a la ficha de pacientes; su acceso llega con Pagos y Reportes
+  ACCOUNTANT
 }
 
 enum AppointmentStatus {

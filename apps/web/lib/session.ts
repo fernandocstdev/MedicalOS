@@ -1,9 +1,10 @@
 import 'server-only';
 import { cache } from 'react';
+import type { UserRoleName } from '@medicalos/types';
 import { apiFetch } from './api-client';
 
 export interface Me {
-  user:   { id: string; email: string; firstName: string; lastName: string; role: 'CLINIC_ADMIN' | 'DOCTOR' | 'RECEPTIONIST' };
+  user:   { id: string; email: string; firstName: string; lastName: string; role: UserRoleName };
   tenant: { slug: string; name: string; status: string; plan: string; timezone: string };
 }
 

@@ -11,7 +11,7 @@ administrativa centralizada, mejor atención al paciente.
 |---|---|---|
 | Multiempresa (varias clínicas por instalación) | Hecho | Un schema de Postgres por clínica. Ver [multi-tenancy](../arquitectura/multi-tenancy.md) |
 | Multiusuario | Hecho | Usuarios en Clerk, vinculados a `users` del schema de cada clínica |
-| Multirol | Parcial | Roles `CLINIC_ADMIN`, `DOCTOR`, `RECEPTIONIST`. Faltan Asistente y Contador |
+| Multirol | Hecho | Administrador, Médico, Recepción, Asistente y Contador |
 | Seguridad por roles y permisos | Parcial | `@Roles()` por endpoint. Aún no hay permisos finos ni pantalla para gestionarlos |
 | Multiespecialidad | Parcial | `providers.specialty` es texto libre; no hay plantillas por especialidad |
 | Trazabilidad de cambios | Hecho | Bitácora append-only. Ver [auditoría](../arquitectura/auditoria.md) |

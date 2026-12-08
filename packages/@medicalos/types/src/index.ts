@@ -3,6 +3,8 @@ export enum UserRole {
   CLINIC_ADMIN  = 'CLINIC_ADMIN',
   DOCTOR        = 'DOCTOR',
   RECEPTIONIST  = 'RECEPTIONIST',
+  ASSISTANT     = 'ASSISTANT',
+  ACCOUNTANT    = 'ACCOUNTANT',
 }
 
 export enum AppointmentStatus {
@@ -77,5 +79,7 @@ export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxPatients: nu
   [PlanType.CLINICA]: { maxDoctors: 3,  maxPatients: 800        },
   [PlanType.PRO]:     { maxDoctors: 10, maxPatients: Infinity   },
 };
+// Roles y permisos (compartidos por web y API)
+export * from './roles';
 // Resolución del tenant (compartida por web y API)
 export * from './tenant-slug';

@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import type { PlanType } from '@medicalos/types';
+import { PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES, type PlanType } from '@medicalos/types';
 import {
   createPatientSchema,
   listPatientsQuerySchema,
@@ -16,7 +16,12 @@ import { PatientsService } from './patients.service';
 
 const uuid = new ParseUUIDPipe({ version: '4' });
 
-/** Pacientes de la clínica. Lectura y edición: todo el personal; baja: solo administradores. */
+/**
+ * Pacientes de la clínica.
+ * - Lista (datos mínimos): todo el personal, incluido el contador.
+ * - Ficha, alta y edición: personal clínico y de recepción (`PATIENT_RECORD_ROLES`).
+ * - Baja: solo administradores.
+ */
 @Controller('patients')
 export class PatientsController {
   constructor(private readonly patients: PatientsService) {}
@@ -30,12 +35,14 @@ export class PatientsController {
   }
 
   @Get(':id')
+  @Roles(...PATIENT_RECORD_ROLES)
   @Audit({ action: 'patient.read', entityType: 'Patient' })
   get(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) {
     return this.patients.get(db, id);
   }
 
   @Post()
+  @Roles(...PATIENT_RECORD_ROLES)
   @Audit({ action: 'patient.create', entityType: 'Patient', entityId: 'response.id' })
   create(
     @CurrentContext() { db, tenant }: RequestContext,
@@ -45,6 +52,7 @@ export class PatientsController {
   }
 
   @Patch(':id')
+  @Roles(...PATIENT_RECORD_ROLES)
   @Audit({ action: 'patient.update', entityType: 'Patient' })
   update(
     @CurrentContext() { db }: RequestContext,
@@ -55,7 +63,7 @@ export class PatientsController {
   }
 
   @Delete(':id')
-  @Roles('CLINIC_ADMIN')
+  @Roles(...PATIENT_DELETE_ROLES)
   @Audit({ action: 'patient.delete', entityType: 'Patient' })
   remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) {
     return this.patients.remove(db, id);
