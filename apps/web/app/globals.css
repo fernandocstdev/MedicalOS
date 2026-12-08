@@ -25,9 +25,17 @@
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
+    --color-destructive-soft: var(--destructive-soft);
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-info: var(--info);
+    --color-info-soft: var(--info-soft);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
+    --color-subtle-foreground: var(--subtle-foreground);
     --color-muted: var(--muted);
     --color-secondary-foreground: var(--secondary-foreground);
     --color-secondary: var(--secondary);
@@ -37,6 +45,7 @@
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
     --color-card: var(--card);
+    --color-panel: var(--panel);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
     --radius-sm: calc(var(--radius) * 0.6);
@@ -49,10 +58,14 @@
 }
 
 /* Paleta de marca: white #FFFFFF, light blue #D9E8FF, blue #0040A8, dark blue #072971, black #050505.
+   Base neutra: fondo gris muy claro con la barra lateral encima, panel de contenido casi blanco y tarjetas blancas.
+   El azul es el único color de marca; los grises no llevan tinte.
    En modo oscuro el azul se aclara (#7AA7FF) para que enlaces y anillos de foco tengan contraste AA. */
 :root {
-    --background: #F5F8FE;
+    --background: #F4F4F5;
     --foreground: #050505;
+    /* Panel: contenedor grande del contenido, un paso más claro que el fondo; las tarjetas van encima en blanco */
+    --panel: #FAFAFA;
     --card: #FFFFFF;
     --card-foreground: #050505;
     --popover: #FFFFFF;
@@ -61,27 +74,37 @@
     --primary-foreground: #FFFFFF;
     --secondary: #D9E8FF;
     --secondary-foreground: #072971;
-    --muted: #EEF3FB;
-    --muted-foreground: #4A5B7A;
+    --muted: #F4F4F5;
+    --muted-foreground: #5E6169;
+    /* Texto de menor jerarquía (ruta de navegación); sigue cumpliendo AA sobre el fondo */
+    --subtle-foreground: #6B6E76;
     --accent: #D9E8FF;
     --accent-foreground: #072971;
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: #DCE4F0;
-    --input: #C9D5E8;
+    --destructive: #B42318;
+    --destructive-soft: #FDE8E6;
+    /* Estados: texto/ícono sobre su fondo suave (contraste AA). Ver docs/desarrollo/linea-de-diseno.md */
+    --success: #17663F;
+    --success-soft: #E3F4EA;
+    --warning: #8A4B00;
+    --warning-soft: #FDF0DC;
+    --info: #0040A8;
+    --info-soft: #D9E8FF;
+    --border: #E8E8EB;
+    --input: #DEDFE3;
     --ring: #0040A8;
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: #FFFFFF;
+    --chart-1: #0040A8;
+    --chart-2: #5B8DEF;
+    --chart-3: #A9C6FF;
+    --chart-4: #072971;
+    --chart-5: #17663F;
+    --radius: 0.75rem;
+    --sidebar: #F4F4F5;
     --sidebar-foreground: #050505;
     --sidebar-primary: #0040A8;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #D9E8FF;
-    --sidebar-accent-foreground: #072971;
-    --sidebar-border: #DCE4F0;
+    --sidebar-accent: #E9E9EC;
+    --sidebar-accent-foreground: #050505;
+    --sidebar-border: #E8E8EB;
     --sidebar-ring: #0040A8;
 }
 
@@ -89,34 +112,43 @@
   :root {
     --background: #050505;
     --foreground: #F2F6FF;
-    --card: #0C1426;
+    --panel: #0B0B0C;
+    --card: #121214;
     --card-foreground: #F2F6FF;
-    --popover: #0C1426;
+    --popover: #121214;
     --popover-foreground: #F2F6FF;
     --primary: #7AA7FF;
     --primary-foreground: #072971;
     --secondary: #072971;
     --secondary-foreground: #D9E8FF;
-    --muted: #111B30;
-    --muted-foreground: #9AABCB;
+    --muted: #1C1C1F;
+    --muted-foreground: #A1A3AA;
+    --subtle-foreground: #8E9098;
     --accent: #072971;
     --accent-foreground: #D9E8FF;
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: rgb(217 232 255 / 12%);
-    --input: rgb(217 232 255 / 18%);
+    --destructive: #FF8A80;
+    --destructive-soft: #341514;
+    --success: #6FD6A0;
+    --success-soft: #0F2A1F;
+    --warning: #F5B95C;
+    --warning-soft: #2E2110;
+    --info: #7AA7FF;
+    --info-soft: #072971;
+    --border: rgb(255 255 255 / 9%);
+    --input: rgb(255 255 255 / 14%);
     --ring: #7AA7FF;
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: #0C1426;
+    --chart-1: #7AA7FF;
+    --chart-2: #4F7FE0;
+    --chart-3: #C3D7FF;
+    --chart-4: #2D5BC4;
+    --chart-5: #6FD6A0;
+    --sidebar: #050505;
     --sidebar-foreground: #F2F6FF;
     --sidebar-primary: #7AA7FF;
     --sidebar-primary-foreground: #072971;
-    --sidebar-accent: #072971;
-    --sidebar-accent-foreground: #D9E8FF;
-    --sidebar-border: rgb(217 232 255 / 12%);
+    --sidebar-accent: #1C1C1F;
+    --sidebar-accent-foreground: #F2F6FF;
+    --sidebar-border: rgb(255 255 255 / 9%);
     --sidebar-ring: #7AA7FF;
   }
 }

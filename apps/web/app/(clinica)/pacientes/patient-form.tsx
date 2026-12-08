@@ -75,9 +75,11 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
               />
               <div className="flex flex-col gap-1">
                 <FieldLabel htmlFor="privacyConsent" className="font-normal">
-                  El paciente recibió el{' '}
-                  <Link href="/aviso-de-privacidad" target="_blank" className="text-primary underline">aviso de privacidad</Link>{' '}
-                  y otorgó su consentimiento para el tratamiento de sus datos.
+                  <span>
+                    El paciente recibió el{' '}
+                    <Link href="/aviso-de-privacidad" target="_blank" className="text-primary underline">aviso de privacidad</Link>{' '}
+                    y otorgó su consentimiento para el tratamiento de sus datos.
+                  </span>
                 </FieldLabel>
                 {error('privacyConsent') && <FieldError id="privacyConsent-error">{error('privacyConsent')}</FieldError>}
               </div>
