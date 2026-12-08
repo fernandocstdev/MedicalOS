@@ -28,6 +28,8 @@ const SIDEBAR_COOKIE = 'sidebar';
 const SEGMENT_LABELS: Record<string, string> = {
   agenda: 'Agenda',
   medicos: 'Médicos',
+  citas: 'Citas',
+  nueva: 'Nueva',
   pacientes: 'Pacientes',
   nuevo: 'Nuevo',
   editar: 'Editar',
@@ -35,9 +37,9 @@ const SEGMENT_LABELS: Record<string, string> = {
   'aviso-de-privacidad': 'Aviso de privacidad',
 };
 /** Segmentos sin página propia: se muestran pero no enlazan. */
-const UNLINKED_SEGMENTS = new Set(['configuracion']);
+const UNLINKED_SEGMENTS = new Set(['configuracion', 'citas']);
 /** Etiqueta de un id dinámico según la colección que lo contiene. */
-const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario' };
+const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = { agenda: CalendarDaysIcon, pacientes: UsersIcon, configuracion: SettingsIcon };
 

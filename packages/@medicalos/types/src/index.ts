@@ -83,3 +83,5 @@ export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxPatients: nu
 export * from './roles';
 // Resolución del tenant (compartida por web y API)
 export * from './tenant-slug';
+// Ciclo de la cita (compartido por web y API)
+export * from './appointments';

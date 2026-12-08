@@ -84,14 +84,27 @@ Cita entre un médico y un paciente. Estados (`AppointmentStatus`):
 stateDiagram-v2
   [*] --> PENDING
   PENDING --> CONFIRMED
+  PENDING --> IN_PROGRESS
   PENDING --> CANCELLED
+  PENDING --> NO_SHOW
   CONFIRMED --> IN_PROGRESS
   CONFIRMED --> CANCELLED
   CONFIRMED --> NO_SHOW
   IN_PROGRESS --> COMPLETED
+  COMPLETED --> [*]
+  CANCELLED --> [*]
+  NO_SHOW --> [*]
 ```
 
-Las transiciones son la intención de diseño; aún no hay código que las haga cumplir.
+- Las transiciones viven en `APPOINTMENT_TRANSITIONS` (`@medicalos/types`) y la API las hace cumplir.
+  Se puede pasar a consulta sin confirmar (el paciente llegó sin que nadie confirmara) y `NO_SHOW`
+  solo se permite después de la hora de inicio. El cambio es optimista: se actualiza solo si el
+  estado sigue siendo el que se leyó.
+- Al cancelar se guardan `cancelled_at` y `cancellation_reason`. Una cita cancelada libera su horario.
+- La restricción `appointments_no_overlap` (`EXCLUDE USING gist`, con la extensión `btree_gist` en
+  `public`) impide en la base que un médico tenga dos citas no canceladas encimadas, aunque dos
+  personas agenden al mismo tiempo. Rangos `[inicio, fin)`: una cita puede empezar justo cuando
+  termina otra.
 
 ### `payments`
 Cobro a un paciente, opcionalmente ligado a una cita. Métodos `CASH`, `TRANSFER`, `CARD`; estados

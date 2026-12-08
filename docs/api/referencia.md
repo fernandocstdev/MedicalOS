@@ -201,3 +201,56 @@ inicio, hasta un año) y `reason` opcional (200 caracteres). Responde el bloqueo
 ### `DELETE /providers/:id/blocks/:blockId`
 
 Mismos roles. Responde `{ "id": "…" }`. Auditado (`schedule_block.delete`).
+
+## Citas
+
+Validaciones en [`appointment.ts`](../../packages/@medicalos/validations/src/appointment.ts); estados
+y transiciones en [`appointments.ts`](../../packages/@medicalos/types/src/appointments.ts). Todos los
+endpoints de `/appointments` exigen un rol de agenda (todos salvo Contador).
+
+### Objeto `Appointment`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | uuid | |
+| `startsAt`, `endsAt` | ISO 8601 UTC | |
+| `status` | enum | `PENDING`, `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`, `NO_SHOW` |
+| `reason` | string \| null | Motivo de la consulta, hasta 500 caracteres |
+| `cancelledAt`, `cancellationReason` | ISO 8601 \| null, string \| null | Solo si se canceló |
+| `createdAt` | ISO 8601 UTC | |
+| `provider` | objeto | `id`, `firstName`, `lastName`, `specialty` |
+| `patient` | objeto | `id`, `firstName`, `lastName`, `phone` |
+
+### `GET /appointments?from=…&to=…&providerId=…&patientId=…`
+
+Sin `patientId`, `from` y `to` (ISO 8601 con zona) son obligatorios, el rango es menor a 42 días y
+la respuesta va en orden cronológico; incluye las canceladas. Con `patientId` el rango es opcional y
+se responden las 100 más recientes primero. `providerId` filtra por médico.
+
+### `GET /appointments/:id`
+
+Una cita. Auditado (`appointment.read`).
+
+### `POST /appointments`
+
+Cuerpo: `providerId`, `patientId`, `startsAt` (ISO 8601 con zona), `durationMinutes` opcional (por
+defecto la del médico) y `reason` opcional. Responde la cita en `PENDING`. Auditado
+(`appointment.create`). 404 si el médico no existe o el paciente no existe o está dado de baja.
+
+### `PATCH /appointments/:id/status`
+
+Cuerpo: `status` (cualquiera salvo `PENDING`) y `cancellationReason` opcional (solo con
+`CANCELLED`, hasta 500 caracteres). Responde la cita. Auditado (`appointment.status.update`).
+
+### Conflictos (409)
+
+Responden `{ "code": "…", "message": "…" }` para que la interfaz muestre su propio mensaje:
+
+| `code` | Cuándo |
+|---|---|
+| `IN_PAST` | Agendar en un horario que ya empezó |
+| `OUTSIDE_SCHEDULE` | La cita no cabe completa en un turno del médico ese día |
+| `BLOCKED` | Se encima con un bloqueo de agenda |
+| `SLOT_TAKEN` | Se encima con otra cita no cancelada del médico (también si dos personas agendan a la vez) |
+| `INVALID_TRANSITION` | El cambio de estado no está permitido o la cita cambió mientras tanto |
+| `TOO_EARLY` | Marcar `NO_SHOW` antes de la hora de inicio |

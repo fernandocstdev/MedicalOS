@@ -1,4 +1,4 @@
-import type { UserRoleName } from '@medicalos/types';
+import type { AppointmentStatusName, UserRoleName } from '@medicalos/types';
 
 export interface Provider {
   id:              string;
@@ -78,3 +78,52 @@ export const formatDateTime = (iso: string, timeZone: string) =>
   new Date(iso).toLocaleString('es-MX', {
     timeZone, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   });
+
+export type AppointmentStatus = AppointmentStatusName;
+
+export interface Appointment {
+  id:                 string;
+  startsAt:           string;
+  endsAt:             string;
+  status:             AppointmentStatus;
+  reason:             string | null;
+  cancelledAt:        string | null;
+  cancellationReason: string | null;
+  createdAt:          string;
+  provider:           { id: string; firstName: string; lastName: string; specialty: string };
+  patient:            { id: string; firstName: string; lastName: string; phone: string };
+}
+
+/** Fecha local (`AAAA-MM-DD`) de un instante en la zona de la clínica. */
+export const localDateOf = (iso: string, timeZone: string) => todayIn(timeZone, new Date(iso));
+
+/** Minutos desde la medianoche local de un instante (`09:30` → 570). */
+export function minutesOfDay(iso: string, timeZone: string): number {
+  const [hour, minute] = formatTime(iso, timeZone).split(':').map(Number);
+  return hour * 60 + minute;
+}
+
+/** `09:30` → 570 */
+export const minutesOf = (time: string) => {
+  const [hour, minute] = time.split(':').map(Number);
+  return hour * 60 + minute;
+};
+
+/** Lunes de la semana de una fecha. */
+export function weekStart(date: string): string {
+  const day = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return shiftDate(date, day === 0 ? -6 : 1 - day);
+}
+
+/** `2026-12-14` → `lun 14` */
+export const formatShortDay = (date: string) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).replace('.', '');
+
+/** Instante ISO → `lunes 14 de diciembre, 09:30` en la hora de la clínica. */
+export const formatAppointmentDate = (iso: string, timeZone: string) =>
+  new Date(iso).toLocaleString('es-MX', {
+    timeZone, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+
+/** Primera letra en mayúscula: las fechas de `toLocale*` en español empiezan en minúscula. */
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

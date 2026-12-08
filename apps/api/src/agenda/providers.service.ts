@@ -8,6 +8,7 @@ import {
 import { Prisma, type PrismaClient, type ScheduleBlock, type User } from '@medicalos/db';
 import {
   canManageSchedule,
+  FREEING_APPOINTMENT_STATUSES,
   hasRole,
   PLAN_LIMITS,
   PROVIDER_ELIGIBLE_ROLES,
@@ -54,9 +55,6 @@ export interface AvailabilityDto {
   blocks:          ScheduleBlockDto[];
   slots:           { startsAt: string; endsAt: string }[];
 }
-
-/** Estados que liberan el espacio de la cita. */
-const FREEING_STATUSES = ['CANCELLED'] as const;
 
 const WITH_USER = { user: { select: { firstName: true, lastName: true } } } satisfies Prisma.ProviderInclude;
 type ProviderWithUser = Prisma.ProviderGetPayload<{ include: typeof WITH_USER }>;
@@ -158,7 +156,7 @@ export class ProvidersService {
       }),
       db.scheduleBlock.findMany({ where: { providerId: id, ...overlapsDay }, orderBy: { startsAt: 'asc' } }),
       db.appointment.findMany({
-        where:  { providerId: id, status: { notIn: [...FREEING_STATUSES] }, ...overlapsDay },
+        where:  { providerId: id, status: { notIn: [...FREEING_APPOINTMENT_STATUSES] }, ...overlapsDay },
         select: { startsAt: true, endsAt: true },
       }),
     ]);
