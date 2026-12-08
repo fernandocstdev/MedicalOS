@@ -18,6 +18,7 @@ rápido; aquí está el detalle.
 | Cumplimiento | [Normativa mexicana](cumplimiento/normativa.md) | NOM-024, NOM-004 y LFPDPPP: qué cubre el código y qué falta |
 | Desarrollo | [Guía de desarrollo](desarrollo/guia.md) | Entorno local, flujo de git, convenciones, cómo agregar un módulo |
 | Operación | [Clínicas y migraciones](operacion/clinicas-y-migraciones.md) | Alta de clínicas, migraciones por tenant, variables de entorno |
+| | [Deploy](operacion/deploy.md) | Dominios, variables por componente, orden de un release, rollback |
 
 ## Convenciones de esta carpeta
 

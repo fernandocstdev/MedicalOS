@@ -60,7 +60,7 @@ Si `migrate-tenants` falla a media corrida, hay clínicas en versiones distintas
 migración o los datos de la clínica que falló y vuelve a correr el comando: las ya migradas no
 tienen nada pendiente y se saltan rápido.
 
-> El proceso de deploy a producción aún no está definido. Cuando exista, documéntalo aquí.
+El orden completo de un release está en [Deploy](deploy.md).
 
 ## Variables de entorno
 
