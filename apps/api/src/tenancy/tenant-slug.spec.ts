@@ -1,5 +1,12 @@
 import { buildTenantDatabaseUrl, isValidTenantSchemaName } from '@medicalos/db';
-import { resolveTenantSlug, slugFromHost } from '@medicalos/types';
+import {
+  isAssignableTenantSlug,
+  isReservedTenantSlug,
+  isValidTenantSlug,
+  RESERVED_TENANT_SLUGS,
+  resolveTenantSlug,
+  slugFromHost,
+} from '@medicalos/types';
 
 describe('slugFromHost', () => {
   it('extrae el subdominio inmediato', () => {
@@ -28,6 +35,32 @@ describe('resolveTenantSlug', () => {
     expect(resolveTenantSlug('../public', undefined, 'localhost')).toBeNull();
     expect(resolveTenantSlug('-clinica', undefined, 'localhost')).toBeNull();
     expect(resolveTenantSlug("x'; drop", undefined, 'localhost')).toBeNull();
+  });
+});
+
+describe('slugs reservados', () => {
+  it.each(['api', 'www', 'app', 'admin', 'static', 'mail'])('reserva el subdominio técnico %s', (slug) => {
+    expect(isReservedTenantSlug(slug)).toBe(true);
+    expect(isAssignableTenantSlug(slug)).toBe(false);
+  });
+
+  it('ignora mayúsculas y espacios', () => {
+    expect(isReservedTenantSlug(' API ')).toBe(true);
+  });
+
+  it('permite slugs normales de clínica', () => {
+    expect(isReservedTenantSlug('clinicaabc')).toBe(false);
+    expect(isAssignableTenantSlug('clinicaabc')).toBe(true);
+    expect(isAssignableTenantSlug('api-dental')).toBe(true);
+  });
+
+  it('todos los reservados tienen formato de slug válido (si no, la lista no protegería nada)', () => {
+    expect(RESERVED_TENANT_SLUGS.filter((slug) => !isValidTenantSlug(slug))).toEqual([]);
+  });
+
+  it('resolveTenantSlug no resuelve un slug reservado ni por header ni por host', () => {
+    expect(resolveTenantSlug('www', undefined, 'medicalos.mx')).toBeNull();
+    expect(resolveTenantSlug(undefined, 'api.medicalos.mx', 'medicalos.mx')).toBeNull();
   });
 });
 

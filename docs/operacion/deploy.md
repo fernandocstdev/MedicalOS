@@ -24,17 +24,20 @@ concretos del proveedor.
 
 - Certificado TLS comodín para `*.medicalos.mx` (requiere validación por DNS).
 - `TENANT_BASE_DOMAIN=medicalos.mx` en web y API.
-- `api` y cualquier otro subdominio técnico (`www`, `app`, `admin`) no deben registrarse como slug
-  de clínica. Hoy el script de alta no lo impide: revísalo al dar de alta.
+- `api`, `www`, `app`, `admin`, `static`, `mail` y otros subdominios técnicos están reservados
+  (`RESERVED_TENANT_SLUGS` en
+  [`tenant-slug.ts`](../../packages/@medicalos/types/src/tenant-slug.ts)): el script de alta los
+  rechaza y nunca se resuelven como clínica. Si agregas un subdominio de infraestructura nuevo,
+  agrégalo a esa lista antes de publicarlo.
 
 ## Clerk en producción
 
 - Instancia de **producción** de Clerk con dominio `medicalos.mx` (la sesión se comparte entre
   subdominios).
-- **Pendiente importante:** la API valida el claim `azp` contra `CLERK_AUTHORIZED_PARTIES`, que es
-  una lista de orígenes exactos. Con un subdominio por clínica, cada clínica nueva tendría que
-  agregarse a esa lista. Antes del primer deploy hay que cambiar la validación para aceptar
-  `https://<slug>.<TENANT_BASE_DOMAIN>`.
+- La API acepta en el claim `azp` el subdominio de la clínica del request
+  (`https://<slug>.<TENANT_BASE_DOMAIN>`) sin configurar nada por clínica. `CLERK_AUTHORIZED_PARTIES`
+  solo lista orígenes extra fuera de los subdominios de clínica (default `APP_URL`, p. ej.
+  `https://medicalos.mx`). Ver [autenticación](../arquitectura/autenticacion-y-permisos.md#authguard).
 
 ## Variables por componente
 
@@ -85,8 +88,6 @@ código anterior (agregar antes de quitar).
 ## Checklist del primer deploy
 
 - [ ] Infraestructura elegida ([ADR 0005](../adr/0005-infraestructura-de-despliegue.md)).
-- [ ] Validación de `azp` por subdominio en la API.
-- [ ] Slugs reservados (`api`, `www`, `app`, `admin`) bloqueados en el alta de clínicas.
 - [ ] DNS comodín y certificado TLS.
 - [ ] Instancia de producción de Clerk.
 - [ ] Respaldos automáticos probados con una restauración real.
