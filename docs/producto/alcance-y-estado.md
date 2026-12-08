@@ -27,7 +27,7 @@ Estado al 7 de diciembre de 2026.
 |---|---|---|---|
 | 1 | Dashboard administrativo | Inicial | Inicio con saludo, rol y accesos rápidos |
 | 2 | Gestión de pacientes | **Hecho** | API y pantallas: lista con búsqueda, alta, ficha, edición, baja lógica |
-| 3 | Agenda médica | Modelo de datos | Tablas `providers`, `schedules`, `schedule_blocks`, `appointments`. Sin API ni UI |
+| 3 | Agenda médica | Parcial | Médicos, horario semanal, bloqueos y espacios libres (API y pantallas). Falta agendar citas, calendario de recepción y ciclo de la cita |
 | 4 | Consultas médicas | Pendiente | — |
 | 5 | Expediente clínico | Pendiente (v2) | Notas SOAP y adjuntos planeados para v2 |
 | 6 | Recetas | Pendiente | — |
@@ -53,7 +53,7 @@ al crear registros.
 | `CLINICA` | 3 | 800 |
 | `PRO` | 10 | Sin límite |
 
-Hoy solo se aplica el límite de pacientes. El cobro de la suscripción (Stripe) está reservado en el
+Se aplican los límites de pacientes y de médicos (perfiles en `providers`). El cobro de la suscripción (Stripe) está reservado en el
 esquema (`stripe_customer_id`, `stripe_subscription_id`) pero no implementado.
 
 ## Pendiente de documentar

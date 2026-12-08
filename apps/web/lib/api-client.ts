@@ -70,8 +70,8 @@ export async function apiFetchPublic<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-/** Atajo para enviar JSON (POST/PATCH/DELETE). */
-export function apiSend<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
+/** Atajo para enviar JSON (POST/PATCH/PUT/DELETE). */
+export function apiSend<T>(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   return apiFetch<T>(path, {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },

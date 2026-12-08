@@ -52,12 +52,20 @@ Personal de la clínica. `clerk_id` liga con Clerk; `role` (`CLINIC_ADMIN`, `DOC
 `RECEPTIONIST`, `ASSISTANT`, `ACCOUNTANT`) es el que evalúa la API. `is_active = false` corta el acceso sin borrar historial.
 
 ### `providers`
-Extensión clínica de un usuario con rol `DOCTOR`: especialidad, **cédula profesional** (única) y
-duración estándar de consulta (30 min por defecto).
+Perfil clínico de un usuario con rol `DOCTOR` (o `CLINIC_ADMIN` que también da consulta):
+especialidad, **cédula profesional** (única) y duración estándar de consulta (5 a 240 min, 30 por
+defecto). El plan limita cuántos perfiles hay (`maxDoctors`).
 
 ### `schedules` y `schedule_blocks`
-Disponibilidad semanal recurrente (`day_of_week` 0 = domingo … 6 = sábado) y bloqueos puntuales
-(vacaciones, juntas). La agenda disponible = horario semanal − bloqueos − citas.
+Disponibilidad semanal recurrente (`day_of_week` 0 = domingo … 6 = sábado, horas locales `HH:mm`)
+y bloqueos puntuales (vacaciones, juntas) guardados en UTC. Se permiten turnos partidos; la API
+rechaza turnos empalmados el mismo día. La agenda disponible = horario semanal − bloqueos − citas no
+canceladas, dividida en espacios de la duración de la consulta contados desde el inicio de cada
+turno (ver `apps/api/src/agenda/availability.ts`). Las horas locales se convierten con la zona
+horaria de la clínica (`tenants.timezone`).
+
+Restricciones `CHECK` en la base (migración `agenda_checks`): día 0–6, horas `HH:mm` válidas,
+inicio antes del fin en horarios, bloqueos y citas, y duración de consulta 5–240.
 
 ### `patients`
 Datos de identificación. Notas:

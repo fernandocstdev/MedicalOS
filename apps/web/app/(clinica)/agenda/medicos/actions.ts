@@ -1,0 +1,137 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import {
+  createProviderSchema,
+  createScheduleBlockSchema,
+  updateProviderSchema,
+  weeklyScheduleSchema,
+} from '@medicalos/validations';
+import type { ScheduleInterval } from '@/lib/agenda';
+import { ApiError, apiSend } from '@/lib/api-client';
+
+export interface FormState {
+  values?:      Record<string, string>;
+  fieldErrors?: Record<string, string>;
+  formError?:   string;
+  saved?:       boolean;
+  /** Marca de cada guardado exitoso, para reiniciar el formulario aunque se guarde dos veces seguidas */
+  savedAt?:     number;
+}
+
+type Issue = { path: (string | number)[]; message: string };
+
+/** Primer error de cada campo; `depth` 2 conserva el índice de un arreglo (`intervals.3`). */
+function firstErrorPerField(issues: Issue[], depth = 1) {
+  const errors: Record<string, string> = {};
+  for (const issue of issues) errors[issue.path.slice(0, depth).join('.') || '_'] ??= issue.message;
+  return errors;
+}
+
+function apiIssues(error: ApiError): Issue[] {
+  const errors = (error.body as { errors?: { path: string; message: string }[] } | undefined)?.errors ?? [];
+  return errors.map((e) => ({ path: e.path.split('.'), message: e.message }));
+}
+
+const readValues = (formData: FormData, fields: readonly string[]) =>
+  Object.fromEntries(fields.map((field) => [field, String(formData.get(field) ?? '')]));
+
+/** Traduce los errores de la API de médicos a mensajes del formulario. */
+function providerErrorState(error: unknown, values: Record<string, string>): FormState {
+  if (error instanceof ApiError) {
+    if (error.status === 409) {
+      const message = String((error.body as { message?: string } | undefined)?.message ?? '');
+      return message.includes('license')
+        ? { values, fieldErrors: { licenseNumber: 'Ya hay un médico con esta cédula' } }
+        : { values, fieldErrors: { userId: 'Este usuario ya tiene perfil de médico' } };
+    }
+    if (error.status === 403) return { values, formError: 'No tienes permiso o se alcanzó el límite de médicos de tu plan.' };
+    if (error.status === 404) return { values, fieldErrors: { userId: 'El usuario ya no está activo' } };
+    if (error.status === 400) return { values, fieldErrors: firstErrorPerField(apiIssues(error)) };
+  }
+  throw error;
+}
+
+const PROFILE_FIELDS = ['specialty', 'licenseNumber', 'defaultDuration'] as const;
+
+export async function createProvider(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = readValues(formData, ['userId', ...PROFILE_FIELDS]);
+  const parsed = createProviderSchema.safeParse(values);
+  if (!parsed.success) return { values, fieldErrors: firstErrorPerField(parsed.error.issues) };
+
+  let id: string;
+  try {
+    ({ id } = await apiSend<{ id: string }>('POST', '/providers', parsed.data));
+  } catch (error) {
+    return providerErrorState(error, values);
+  }
+  revalidatePath('/agenda', 'layout');
+  redirect(`/agenda/medicos/${id}`);
+}
+
+/** Envía solo lo que cambió, para que la bitácora registre exactamente qué se modificó. */
+export async function updateProvider(
+  id: string,
+  original: Record<string, string>,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const values  = readValues(formData, PROFILE_FIELDS);
+  const changed = Object.fromEntries(Object.entries(values).filter(([field, value]) => value.trim() !== original[field]));
+  if (Object.keys(changed).length === 0) return { values, saved: true };
+
+  const parsed = updateProviderSchema.safeParse(changed);
+  if (!parsed.success) return { values, fieldErrors: firstErrorPerField(parsed.error.issues) };
+
+  try {
+    await apiSend('PATCH', `/providers/${id}`, parsed.data);
+  } catch (error) {
+    return providerErrorState(error, values);
+  }
+  revalidatePath('/agenda', 'layout');
+  return { values, saved: true };
+}
+
+export interface ScheduleState {
+  /** Errores por renglón: `intervals.3` → mensaje */
+  fieldErrors?: Record<string, string>;
+  formError?:   string;
+  saved?:       boolean;
+}
+
+export async function saveSchedule(id: string, intervals: ScheduleInterval[]): Promise<ScheduleState> {
+  const parsed = weeklyScheduleSchema.safeParse({ intervals });
+  if (!parsed.success) return { fieldErrors: firstErrorPerField(parsed.error.issues, 2) };
+
+  try {
+    await apiSend('PUT', `/providers/${id}/schedule`, parsed.data);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) return { formError: 'No tienes permiso para editar este horario.' };
+    if (error instanceof ApiError && error.status === 400) return { fieldErrors: firstErrorPerField(apiIssues(error), 2) };
+    throw error;
+  }
+  revalidatePath('/agenda', 'layout');
+  return { saved: true };
+}
+
+export async function addBlock(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const values = readValues(formData, ['startsAt', 'endsAt', 'reason']);
+  const parsed = createScheduleBlockSchema.safeParse(values);
+  if (!parsed.success) return { values, fieldErrors: firstErrorPerField(parsed.error.issues) };
+
+  try {
+    await apiSend('POST', `/providers/${id}/blocks`, parsed.data);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) return { values, formError: 'No tienes permiso para bloquear esta agenda.' };
+    if (error instanceof ApiError && error.status === 400) return { values, fieldErrors: firstErrorPerField(apiIssues(error)) };
+    throw error;
+  }
+  revalidatePath('/agenda', 'layout');
+  return { saved: true, savedAt: Date.now() };
+}
+
+export async function deleteBlock(id: string, blockId: string): Promise<void> {
+  await apiSend('DELETE', `/providers/${id}/blocks/${blockId}`);
+  revalidatePath('/agenda', 'layout');
+}

@@ -1,0 +1,136 @@
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import type { PrismaClient, User } from '@medicalos/db';
+import { PlanType } from '@medicalos/types';
+import { ProvidersService } from './providers.service';
+
+const PROVIDER_ID = '7d1f0c0e-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
+const DOCTOR_USER = '11111111-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
+const OTHER_USER  = '22222222-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
+const TZ = 'America/Mexico_City';
+
+const providerRow = {
+  id: PROVIDER_ID, userId: DOCTOR_USER, specialty: 'Pediatría', licenseNumber: '1234567', defaultDuration: 30,
+  user: { firstName: 'Ana', lastName: 'Pérez' },
+};
+const actor = (role: User['role'], id = OTHER_USER) => ({ id, role }) as User;
+
+function mockDb() {
+  const provider = {
+    findMany:   jest.fn().mockResolvedValue([providerRow]),
+    findUnique: jest.fn().mockResolvedValue(providerRow),
+    count:      jest.fn().mockResolvedValue(0),
+    create:     jest.fn().mockResolvedValue(providerRow),
+    update:     jest.fn().mockResolvedValue(providerRow),
+  };
+  const user = {
+    findUnique: jest.fn().mockResolvedValue({ id: DOCTOR_USER, role: 'DOCTOR', isActive: true, provider: null }),
+  };
+  const schedule = {
+    findMany:   jest.fn().mockResolvedValue([{ startTime: '09:00', endTime: '11:00' }]),
+    deleteMany: jest.fn().mockReturnValue('deleteMany'),
+    createMany: jest.fn().mockReturnValue('createMany'),
+  };
+  const scheduleBlock = {
+    findMany:   jest.fn().mockResolvedValue([]),
+    create:     jest.fn().mockImplementation(({ data }) => Promise.resolve({ id: 'b1', ...data })),
+    deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+  };
+  const appointment = { findMany: jest.fn().mockResolvedValue([]) };
+  const $transaction = jest.fn().mockResolvedValue([]);
+  const db = { provider, user, schedule, scheduleBlock, appointment, $transaction } as unknown as PrismaClient;
+  return { db, provider, user, schedule, scheduleBlock, appointment, $transaction };
+}
+
+const service = new ProvidersService();
+const input = { userId: DOCTOR_USER, specialty: 'Pediatría', licenseNumber: '1234567', defaultDuration: 30 };
+
+describe('ProvidersService.create', () => {
+  it('registra a un usuario médico', async () => {
+    const { db, provider } = mockDb();
+    await expect(service.create(db, PlanType.STARTER, input)).resolves.toMatchObject({ firstName: 'Ana', specialty: 'Pediatría' });
+    expect(provider.create.mock.calls[0][0].data).toEqual(input);
+  });
+
+  it('respeta el límite de médicos del plan', async () => {
+    const { db, provider } = mockDb();
+    provider.count.mockResolvedValue(1);
+    await expect(service.create(db, PlanType.STARTER, input)).rejects.toThrow(ForbiddenException);
+    provider.count.mockResolvedValue(9);
+    await expect(service.create(db, PlanType.PRO, input)).resolves.toBeDefined();
+  });
+
+  it('rechaza usuarios inexistentes, de otro rol o que ya son médicos', async () => {
+    const { db, user } = mockDb();
+    user.findUnique.mockResolvedValueOnce(null);
+    await expect(service.create(db, PlanType.PRO, input)).rejects.toThrow(NotFoundException);
+    user.findUnique.mockResolvedValueOnce({ id: DOCTOR_USER, role: 'RECEPTIONIST', isActive: true, provider: null });
+    await expect(service.create(db, PlanType.PRO, input)).rejects.toThrow(BadRequestException);
+    user.findUnique.mockResolvedValueOnce({ id: DOCTOR_USER, role: 'DOCTOR', isActive: true, provider: { id: PROVIDER_ID } });
+    await expect(service.create(db, PlanType.PRO, input)).rejects.toThrow(ConflictException);
+  });
+});
+
+describe('ProvidersService: quién gestiona la agenda', () => {
+  const schedule = { intervals: [{ dayOfWeek: 1, startTime: '09:00', endTime: '14:00' }] };
+
+  it.each([
+    ['CLINIC_ADMIN', OTHER_USER, true],
+    ['RECEPTIONIST', OTHER_USER, true],
+    ['DOCTOR', DOCTOR_USER, true],
+    ['DOCTOR', OTHER_USER, false],
+    ['ASSISTANT', OTHER_USER, false],
+  ] as const)('%s (usuario %s) → puede editar: %s', async (role, userId, allowed) => {
+    const { db, $transaction } = mockDb();
+    const run = service.replaceSchedule(db, actor(role, userId), PROVIDER_ID, schedule);
+    if (allowed) {
+      await expect(run).resolves.toEqual(schedule.intervals);
+      expect($transaction).toHaveBeenCalledWith(['deleteMany', 'createMany']);
+    } else {
+      await expect(run).rejects.toThrow(ForbiddenException);
+      expect($transaction).not.toHaveBeenCalled();
+    }
+  });
+
+  it('guarda los bloqueos en UTC a partir de la hora local de la clínica', async () => {
+    const { db, scheduleBlock } = mockDb();
+    const block = await service.addBlock(db, actor('RECEPTIONIST'), TZ, PROVIDER_ID, {
+      startsAt: '2026-12-24T00:00', endsAt: '2026-12-26T00:00', reason: 'Vacaciones',
+    });
+    expect(scheduleBlock.create.mock.calls[0][0].data.startsAt).toEqual(new Date('2026-12-24T06:00:00Z'));
+    expect(block).toEqual({ id: 'b1', startsAt: '2026-12-24T06:00:00.000Z', endsAt: '2026-12-26T06:00:00.000Z', reason: 'Vacaciones' });
+  });
+
+  it('solo borra bloqueos del médico indicado', async () => {
+    const { db, scheduleBlock } = mockDb();
+    scheduleBlock.deleteMany.mockResolvedValue({ count: 0 });
+    await expect(service.removeBlock(db, actor('CLINIC_ADMIN'), PROVIDER_ID, 'b9')).rejects.toThrow(NotFoundException);
+    expect(scheduleBlock.deleteMany).toHaveBeenCalledWith({ where: { id: 'b9', providerId: PROVIDER_ID } });
+  });
+});
+
+describe('ProvidersService.availability', () => {
+  it('usa el horario del día, descuenta citas activas y la duración del médico', async () => {
+    const { db, schedule, appointment } = mockDb();
+    appointment.findMany.mockResolvedValue([
+      { startsAt: new Date('2026-12-08T15:30:00Z'), endsAt: new Date('2026-12-08T16:00:00Z') },
+    ]);
+    const result = await service.availability(db, TZ, PROVIDER_ID, { date: '2026-12-08' }, new Date('2026-12-01T00:00:00Z'));
+
+    expect(schedule.findMany.mock.calls[0][0].where).toMatchObject({ dayOfWeek: 2, isActive: true });
+    const range = appointment.findMany.mock.calls[0][0].where;
+    expect(range.status).toEqual({ notIn: ['CANCELLED'] });
+    expect(range.startsAt).toEqual({ lt: new Date('2026-12-09T06:00:00Z') });
+    expect(range.endsAt).toEqual({ gt: new Date('2026-12-08T06:00:00Z') });
+
+    expect(result.durationMinutes).toBe(30);
+    expect(result.slots.map((slot) => slot.startsAt)).toEqual([
+      '2026-12-08T15:00:00.000Z', '2026-12-08T16:00:00.000Z', '2026-12-08T16:30:00.000Z',
+    ]);
+  });
+
+  it('responde 404 si el médico no existe', async () => {
+    const { db, provider } = mockDb();
+    provider.findUnique.mockResolvedValue(null);
+    await expect(service.availability(db, TZ, PROVIDER_ID, { date: '2026-12-08' })).rejects.toThrow(NotFoundException);
+  });
+});

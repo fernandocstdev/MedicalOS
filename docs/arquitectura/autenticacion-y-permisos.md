@@ -66,11 +66,11 @@ remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) 
 
 | Rol | Etiqueta en UI | Hoy puede |
 |---|---|---|
-| `CLINIC_ADMIN` | Administrador | Todo, incluida la baja de pacientes |
-| `DOCTOR` | Médico | Ver, crear y editar pacientes |
-| `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes |
-| `ASSISTANT` | Asistente | Ver, crear y editar pacientes |
-| `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición. Su acceso real llega con Pagos y Reportes |
+| `CLINIC_ADMIN` | Administrador | Todo, incluida la baja de pacientes y el alta de médicos |
+| `DOCTOR` | Médico | Ver, crear y editar pacientes; ver la agenda y editar **su propio** horario y bloqueos |
+| `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes; ver la agenda y editar horarios y bloqueos de cualquier médico |
+| `ASSISTANT` | Asistente | Ver, crear y editar pacientes; ver la agenda |
+| `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición ni agenda. Su acceso real llega con Pagos y Reportes |
 
 Los grupos de roles por permiso (`PATIENT_RECORD_ROLES`, `PATIENT_DELETE_ROLES`, `CLINIC_SETTINGS_ROLES`) y las etiquetas
 (`ROLE_LABELS`) viven en [`@medicalos/types`](../../packages/@medicalos/types/src/roles.ts): la API
@@ -94,6 +94,13 @@ Mantener esta tabla al agregar endpoints. La de pacientes está verificada por
 | `PATCH /patients/:id` | ✓ | ✓ | ✓ | ✓ | — |
 | `DELETE /patients/:id` | ✓ | — | — | — | — |
 | `PATCH /clinic/privacy-notice` | ✓ | — | — | — | — |
+| `GET /users` | ✓ | — | — | — | — |
+| `GET /providers`, `GET /providers/:id`, `GET /providers/:id/availability` | ✓ | ✓ | ✓ | ✓ | — |
+| `POST /providers`, `PATCH /providers/:id` | ✓ | — | — | — | — |
+| `PUT /providers/:id/schedule`, `POST`/`DELETE /providers/:id/blocks` | ✓ | Solo el suyo | ✓ | — | — |
+
+"Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil
+sea suyo (`canManageSchedule` en `@medicalos/types`); si no, 403.
 
 ## Pendiente
 

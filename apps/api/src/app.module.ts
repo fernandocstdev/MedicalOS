@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AgendaModule } from './agenda/agenda.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { ClinicModule } from './clinic/clinic.module';
@@ -7,8 +8,9 @@ import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { PatientsModule } from './patients/patients.module';
 import { TenancyModule } from './tenancy/tenancy.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
-  imports: [ConfigModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule],
+  imports: [ConfigModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, AgendaModule, UsersModule],
 })
 export class AppModule {}

@@ -1,0 +1,40 @@
+import { ArrowLeftIcon } from 'lucide-react';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { hasRole, PROVIDER_ADMIN_ROLES, PROVIDER_ELIGIBLE_ROLES } from '@medicalos/types';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import type { StaffUser } from '@/lib/agenda';
+import { apiFetch } from '@/lib/api-client';
+import { getMe } from '@/lib/session';
+import { createProvider } from '../actions';
+import { ProviderProfileForm } from '../provider-profile-form';
+
+export default async function NewProviderPage() {
+  const me = await getMe();
+  if (!hasRole(me.user.role, PROVIDER_ADMIN_ROLES)) redirect('/agenda/medicos');
+
+  const users = (await apiFetch<StaffUser[]>('/users'))
+    .filter((user) => !user.providerId && hasRole(user.role, PROVIDER_ELIGIBLE_ROLES));
+
+  return (
+    <>
+      <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
+        <Link href="/agenda/medicos"><ArrowLeftIcon /> Médicos</Link>
+      </Button>
+      <PageHeader title="Agregar médico" description="Después podrás definir su horario semanal." />
+      <Card>
+        <CardContent>
+          {users.length === 0 ? (
+            <p className="py-4 text-center text-muted-foreground">
+              Todas las cuentas de médico ya tienen perfil. Para agregar a otro médico, primero necesita una cuenta en la clínica.
+            </p>
+          ) : (
+            <ProviderProfileForm action={createProvider} users={users} cancelHref="/agenda/medicos" />
+          )}
+        </CardContent>
+      </Card>
+    </>
+  );
+}
