@@ -13,15 +13,15 @@ export function AgendaTabs() {
   const pathname = usePathname();
   const isActive = (href: string) => (href === '/agenda' ? pathname === '/agenda' : pathname.startsWith(href));
   return (
-    <nav aria-label="Secciones de la agenda" className="mb-6 flex gap-4 border-b text-sm">
+    <nav aria-label="Secciones de la agenda" className="mb-6 inline-flex gap-1 rounded-full bg-muted p-1 text-sm">
       {TABS.map(({ href, label }) => (
         <Link
           key={href}
           href={href}
           aria-current={isActive(href) ? 'page' : undefined}
           className={cn(
-            '-mb-px border-b-2 border-transparent px-1 pb-2 text-muted-foreground transition-colors hover:text-foreground',
-            isActive(href) && 'border-primary font-medium text-foreground',
+            'rounded-full px-4 py-1.5 text-muted-foreground transition-colors hover:text-foreground',
+            isActive(href) && 'bg-card font-medium text-foreground shadow-xs',
           )}
         >
           {label}
