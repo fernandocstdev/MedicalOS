@@ -83,7 +83,7 @@ En campos opcionales, `""` equivale a `null`.
 
 ### `GET /patients`
 
-Lista paginada de pacientes activos, ordenada por apellido y nombre. Sin auditoría.
+Lista paginada de pacientes activos, ordenada por apellido y nombre. Sin auditoría. Todos los roles.
 
 | Query | Default | Notas |
 |---|---|---|
@@ -103,19 +103,21 @@ Búsqueda:
 
 ### `GET /patients/:id`
 
-Ficha completa. 404 si no existe o está dada de baja. Auditado (`patient.read`).
+Ficha completa. 404 si no existe o está dada de baja. Auditado (`patient.read`). Todos los roles
+salvo Contador (403).
 
 ### `POST /patients`
 
 Cuerpo: todos los campos editables más `"privacyConsent": true` (obligatorio, LFPDPPP). No acepta
-campos desconocidos. Responde el `Patient` creado. Auditado (`patient.create`).
+campos desconocidos. Responde el `Patient` creado. Auditado (`patient.create`). Todos los roles
+salvo Contador.
 
 Errores propios: 403 si se alcanzó `maxPatients` del plan; 409 si la CURP ya existe.
 
 ### `PATCH /patients/:id`
 
 Cuerpo: uno o más campos editables (sin `privacyConsent`). Responde el `Patient` actualizado.
-Auditado (`patient.update`, con los nombres de los campos enviados).
+Auditado (`patient.update`, con los nombres de los campos enviados). Todos los roles salvo Contador.
 
 ### `DELETE /patients/:id`
 

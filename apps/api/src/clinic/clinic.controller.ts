@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, Inject, NotFoundException, Patch } from '@nestjs/common';
-import { resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
+import { CLINIC_SETTINGS_ROLES, resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
 import { privacyNoticeSettingsSchema, type PrivacyNoticeSettingsInput } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { Public } from '../auth/public.decorator';
@@ -39,7 +39,7 @@ export class ClinicController {
   }
 
   @Patch('privacy-notice')
-  @Roles('CLINIC_ADMIN')
+  @Roles(...CLINIC_SETTINGS_ROLES)
   @Audit({ action: 'clinic.privacy_notice.update', entityType: 'Tenant', entityId: 'response.id' })
   updatePrivacyNotice(
     @CurrentContext() { tenant }: RequestContext,

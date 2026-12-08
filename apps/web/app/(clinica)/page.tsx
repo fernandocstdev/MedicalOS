@@ -1,10 +1,9 @@
 import Link from 'next/link';
+import { hasRole, PATIENT_RECORD_ROLES, ROLE_LABELS } from '@medicalos/types';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getMe } from '@/lib/session';
-
-const ROLE_LABELS = { CLINIC_ADMIN: 'Administrador', DOCTOR: 'Médico', RECEPTIONIST: 'Recepción' } as const;
 
 export default async function HomePage() {
   const { user } = await getMe();
@@ -18,7 +17,9 @@ export default async function HomePage() {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           <Button asChild variant="outline"><Link href="/pacientes">Ver pacientes</Link></Button>
-          <Button asChild><Link href="/pacientes/nuevo">Registrar paciente</Link></Button>
+          {hasRole(user.role, PATIENT_RECORD_ROLES) && (
+            <Button asChild><Link href="/pacientes/nuevo">Registrar paciente</Link></Button>
+          )}
         </CardContent>
       </Card>
     </>

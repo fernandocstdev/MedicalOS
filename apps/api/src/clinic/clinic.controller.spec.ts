@@ -1,5 +1,7 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException, type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import type { Tenant } from '@medicalos/db';
+import { RolesGuard } from '../auth/roles.guard';
 import type { ApiConfig } from '../config/api-config';
 import type { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 import { ClinicController } from './clinic.controller';
@@ -48,5 +50,22 @@ describe('ClinicController.privacyNotice (público)', () => {
     const { controller, directory } = controllerWith(tenant());
     await expect(controller.privacyNotice('../public', 'localhost:3001')).rejects.toThrow(NotFoundException);
     expect(directory.findBySlug).not.toHaveBeenCalled();
+  });
+});
+
+describe('ClinicController: permisos por rol', () => {
+  const guard = new RolesGuard(new Reflector());
+
+  const contextFor = (role: string) => ({
+    getHandler:   () => ClinicController.prototype.updatePrivacyNotice,
+    getClass:     () => ClinicController,
+    switchToHttp: () => ({ getRequest: () => ({ context: { user: { role } } }) }),
+  }) as unknown as ExecutionContext;
+
+  it('solo el administrador modifica el aviso de privacidad', () => {
+    expect(guard.canActivate(contextFor('CLINIC_ADMIN'))).toBe(true);
+    for (const role of ['DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT']) {
+      expect(() => guard.canActivate(contextFor(role))).toThrow(ForbiddenException);
+    }
   });
 });

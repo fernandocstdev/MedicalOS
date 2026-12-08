@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { CLINIC_SETTINGS_ROLES, hasRole } from '@medicalos/types';
 import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PRIVACY_NOTICE_PATH, getPrivacyNotice } from '@/lib/privacy-notice';
@@ -9,7 +10,7 @@ import { PrivacyForm } from './privacy-form';
 /** Datos del responsable con los que se publica el aviso de privacidad. Solo administradores. */
 export default async function PrivacySettingsPage() {
   const [me, notice] = await Promise.all([getMe(), getPrivacyNotice()]);
-  if (me.user.role !== 'CLINIC_ADMIN') redirect('/');
+  if (!hasRole(me.user.role, CLINIC_SETTINGS_ROLES)) redirect('/');
 
   return (
     <>

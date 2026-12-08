@@ -51,6 +51,7 @@ Ver la tabla completa en [Clínicas y migraciones](clinicas-y-migraciones.md#var
 | `DATABASE_URL` | | ✓ | ✓ |
 | `DIRECT_URL` | | | ✓ |
 | `TENANT_DATABASE_URL` | | ✓ | ✓ |
+| `TENANT_DB_MAX_CLIENTS`, `TENANT_DB_CONNECTION_LIMIT` | | ✓ | |
 
 Los secretos van en el gestor del proveedor, nunca en el repo ni en la imagen. `NEXT_PUBLIC_*` se
 incrustan en el build del web: cambiarlas requiere reconstruir.

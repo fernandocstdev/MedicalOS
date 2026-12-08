@@ -62,26 +62,35 @@ remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) 
 | `CLINIC_ADMIN` | Administrador | Todo, incluida la baja de pacientes |
 | `DOCTOR` | Médico | Ver, crear y editar pacientes |
 | `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes |
+| `ASSISTANT` | Asistente | Ver, crear y editar pacientes |
+| `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición. Su acceso real llega con Pagos y Reportes |
 
-El alcance del producto pide además Asistente y Contador. Agregarlos implica: valor nuevo en el enum
-`UserRole` (Prisma y `@medicalos/types`), migración y revisar los `@Roles()` existentes.
+Los grupos de roles por permiso (`PATIENT_RECORD_ROLES`, `PATIENT_DELETE_ROLES`, `CLINIC_SETTINGS_ROLES`) y las etiquetas
+(`ROLE_LABELS`) viven en [`@medicalos/types`](../../packages/@medicalos/types/src/roles.ts): la API
+los usa en `@Roles()` y el web para ocultar enlaces y botones. Un permiso nuevo se agrega ahí, no con
+listas de roles sueltas en cada endpoint.
+
+Agregar un rol implica: valor nuevo en el enum `UserRole` (Prisma y `@medicalos/types`), migración,
+etiqueta en `ROLE_LABELS`, decidir en qué grupos entra y actualizar la matriz de abajo y su test.
 
 ## Matriz de permisos por endpoint
 
-Mantener esta tabla al agregar endpoints.
+Mantener esta tabla al agregar endpoints. La de pacientes está verificada por
+[`patients.controller.spec.ts`](../../apps/api/src/patients/patients.controller.spec.ts).
 
-| Endpoint | Admin | Médico | Recepción |
-|---|:-:|:-:|:-:|
-| `GET /me` | ✓ | ✓ | ✓ |
-| `GET /patients` | ✓ | ✓ | ✓ |
-| `GET /patients/:id` | ✓ | ✓ | ✓ |
-| `POST /patients` | ✓ | ✓ | ✓ |
-| `PATCH /patients/:id` | ✓ | ✓ | ✓ |
-| `DELETE /patients/:id` | ✓ | — | — |
-| `PATCH /clinic/privacy-notice` | ✓ | — | — |
+| Endpoint | Admin | Médico | Recepción | Asistente | Contador |
+|---|:-:|:-:|:-:|:-:|:-:|
+| `GET /me` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `GET /patients` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `GET /patients/:id` | ✓ | ✓ | ✓ | ✓ | — |
+| `POST /patients` | ✓ | ✓ | ✓ | ✓ | — |
+| `PATCH /patients/:id` | ✓ | ✓ | ✓ | ✓ | — |
+| `DELETE /patients/:id` | ✓ | — | — | — | — |
+| `PATCH /clinic/privacy-notice` | ✓ | — | — | — | — |
 
 ## Pendiente
 
-- Alta, baja y cambio de rol de usuarios desde la app (hoy solo el admin inicial, por script).
+- Alta, baja y cambio de rol de usuarios desde la app. Hoy el script crea solo al admin inicial; los
+  demás usuarios (y sus roles) se insertan a mano en `users` del schema de la clínica.
 - Sincronizar con webhooks de Clerk la salida de un miembro de la organización con `users.is_active`.
 - Permisos más finos que el rol (por ejemplo, que recepción no vea notas clínicas).

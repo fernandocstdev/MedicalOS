@@ -1,5 +1,6 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
+import { hasRole, PATIENT_DELETE_ROLES } from '@medicalos/types';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,7 +33,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
         actions={
           <>
             <Button asChild variant="outline"><Link href={`/pacientes/${patient.id}/editar`}>Editar</Link></Button>
-            {me.user.role === 'CLINIC_ADMIN' && <DeletePatientButton id={patient.id} />}
+            {hasRole(me.user.role, PATIENT_DELETE_ROLES) && <DeletePatientButton id={patient.id} />}
           </>
         }
       />

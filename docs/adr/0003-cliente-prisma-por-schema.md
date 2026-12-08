@@ -10,8 +10,9 @@ schema correcto. La forma clásica en Postgres es `SET search_path TO tenant_x` 
 
 ## Decisión
 
-Se crea un `PrismaClient` por schema, con la URL `?schema=tenant_x&connection_limit=5`, guardado en
-una caché LRU de hasta 50 clientes (`TenantClientRegistry`). El `AuthGuard` entrega al request el
+Se crea un `PrismaClient` por schema, con la URL `?schema=tenant_x&connection_limit=N`, guardado en
+una caché LRU acotada (`TenantClientRegistry`; por defecto 20 clientes × 3 conexiones,
+configurable). El `AuthGuard` entrega al request el
 cliente de su clínica.
 
 ## Alternativas consideradas
@@ -24,6 +25,7 @@ cliente de su clínica.
 ## Consecuencias
 
 - Es imposible que una consulta use el schema de otra clínica por una conexión reciclada.
-- Cada cliente tiene su propio pool: hasta 50 × 5 = 250 conexiones por instancia de la API. Antes de
-  escalar hay que ajustar `maxClients`/`connectionLimit` o poner un pooler delante.
+- Cada cliente tiene su propio pool, así que el total de conexiones es clientes × conexiones por
+  instancia. Los defaults (60) caben en un Postgres estándar; para escalar se ajustan
+  `TENANT_DB_MAX_CLIENTS`/`TENANT_DB_CONNECTION_LIMIT` o se pone un pooler delante.
 - La primera consulta a una clínica que no está en caché paga el costo de crear el cliente.

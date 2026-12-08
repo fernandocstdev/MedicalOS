@@ -1,6 +1,7 @@
 import { SearchIcon } from 'lucide-react';
 import Form from 'next/form';
 import Link from 'next/link';
+import { hasRole, PATIENT_RECORD_ROLES } from '@medicalos/types';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { apiFetch } from '@/lib/api-client';
 import { ageFrom, formatPhone, SEX_LABELS, type PatientPage } from '@/lib/patients';
+import { getMe } from '@/lib/session';
 
 const PAGE_SIZE = 20;
 
@@ -18,7 +20,9 @@ export default async function PatientsPage(props: PageProps<'/pacientes'>) {
 
   const query = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
   if (q) query.set('q', q);
-  const data = await apiFetch<PatientPage>(`/patients?${query}`);
+  const [data, me] = await Promise.all([apiFetch<PatientPage>(`/patients?${query}`), getMe()]);
+  // El contador ve la lista, pero no abre fichas ni registra pacientes
+  const canOpenRecords = hasRole(me.user.role, PATIENT_RECORD_ROLES);
 
   const totalPages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
   const pageHref = (target: number) => `/pacientes?${new URLSearchParams({ ...(q ? { q } : {}), page: String(target) })}`;
@@ -27,7 +31,7 @@ export default async function PatientsPage(props: PageProps<'/pacientes'>) {
     <>
       <PageHeader
         title="Pacientes"
-        actions={<Button asChild><Link href="/pacientes/nuevo">Registrar paciente</Link></Button>}
+        actions={canOpenRecords && <Button asChild><Link href="/pacientes/nuevo">Registrar paciente</Link></Button>}
       />
 
       <Form action="/pacientes" role="search" className="mb-4 flex gap-2">
@@ -44,7 +48,7 @@ export default async function PatientsPage(props: PageProps<'/pacientes'>) {
             <p className="text-muted-foreground">
               {q ? `No encontramos pacientes para “${q}”.` : 'Aún no hay pacientes registrados.'}
             </p>
-            {!q && <Button asChild><Link href="/pacientes/nuevo">Registrar el primero</Link></Button>}
+            {!q && canOpenRecords && <Button asChild><Link href="/pacientes/nuevo">Registrar el primero</Link></Button>}
           </div>
         ) : (
           <Table>
@@ -60,9 +64,13 @@ export default async function PatientsPage(props: PageProps<'/pacientes'>) {
               {data.items.map((patient) => (
                 <TableRow key={patient.id}>
                   <TableCell className="pl-4">
-                    <Link href={`/pacientes/${patient.id}`} className="font-medium text-primary hover:underline">
-                      {patient.lastName}, {patient.firstName}
-                    </Link>
+                    {canOpenRecords ? (
+                      <Link href={`/pacientes/${patient.id}`} className="font-medium text-primary hover:underline">
+                        {patient.lastName}, {patient.firstName}
+                      </Link>
+                    ) : (
+                      <span className="font-medium">{patient.lastName}, {patient.firstName}</span>
+                    )}
                   </TableCell>
                   <TableCell>{ageFrom(patient.dateOfBirth)} años</TableCell>
                   <TableCell className="hidden sm:table-cell">{SEX_LABELS[patient.sex]}</TableCell>
