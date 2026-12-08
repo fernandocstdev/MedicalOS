@@ -10,7 +10,17 @@ export interface Provider {
   defaultDuration: number;
 }
 
-export interface ScheduleInterval { dayOfWeek: number; startTime: string; endTime: string }
+/** Turno semanal: la sucursal y el consultorio donde consulta el médico en ese horario. */
+export interface ScheduleInterval {
+  dayOfWeek: number;
+  startTime: string;
+  endTime:   string;
+  branchId:  string;
+  roomId:    string | null;
+}
+
+/** Lugar de un turno o de un espacio libre. */
+export interface Place { branchId: string; roomId: string | null }
 
 export interface ScheduleBlock { id: string; startsAt: string; endsAt: string; reason: string | null }
 
@@ -24,9 +34,9 @@ export interface Availability {
   date:            string;
   timeZone:        string;
   durationMinutes: number;
-  schedule:        { startTime: string; endTime: string }[];
+  schedule:        ({ startTime: string; endTime: string } & Place)[];
   blocks:          ScheduleBlock[];
-  slots:           { startsAt: string; endsAt: string }[];
+  slots:           ({ startsAt: string; endsAt: string } & Place)[];
 }
 
 export interface StaffUser {
@@ -92,6 +102,8 @@ export interface Appointment {
   createdAt:          string;
   provider:           { id: string; firstName: string; lastName: string; specialty: string };
   patient:            { id: string; firstName: string; lastName: string; phone: string };
+  branch:             { id: string; name: string };
+  room:               { id: string; name: string } | null;
 }
 
 /** Fecha local (`AAAA-MM-DD`) de un instante en la zona de la clínica. */

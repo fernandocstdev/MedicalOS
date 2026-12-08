@@ -6,6 +6,8 @@ const TZ       = 'America/Mexico_City';
 const PROVIDER = '7d1f0c0e-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const PATIENT  = '11111111-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const ID       = '22222222-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
+const BRANCH   = '33333333-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
+const ROOM     = '44444444-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const NOW      = new Date('2026-12-08T12:00:00Z');
 /** Lunes 14 de diciembre, 09:00 en Ciudad de México */
 const MONDAY_9 = '2026-12-14T15:00:00.000Z';
@@ -16,6 +18,8 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   status: 'PENDING', reason: null, cancelledAt: null, cancellationReason: null, createdAt: NOW, updatedAt: NOW,
   provider: { id: PROVIDER, specialty: 'Pediatría', user: { firstName: 'Ana', lastName: 'Pérez' } },
   patient:  { id: PATIENT, firstName: 'Luis', lastName: 'Gómez', phone: '5512345678' },
+  branch:   { id: BRANCH, name: 'Principal' },
+  room:     null,
   ...overrides,
 });
 
@@ -29,7 +33,9 @@ function mockDb() {
   };
   const provider      = { findUnique: jest.fn().mockResolvedValue({ id: PROVIDER, defaultDuration: 30 }) };
   const patient       = { findFirst: jest.fn().mockResolvedValue({ id: PATIENT }) };
-  const schedule      = { findMany: jest.fn().mockResolvedValue([{ startTime: '09:00', endTime: '14:00' }]) };
+  const schedule      = {
+    findMany: jest.fn().mockResolvedValue([{ startTime: '09:00', endTime: '14:00', branchId: BRANCH, roomId: null }]),
+  };
   const scheduleBlock = { findFirst: jest.fn().mockResolvedValue(null) };
   const db = { appointment, provider, patient, schedule, scheduleBlock } as unknown as PrismaClient;
   return { db, appointment, provider, patient, schedule, scheduleBlock };
@@ -50,9 +56,10 @@ describe('AppointmentsService.create', () => {
 
     expect(schedule.findMany.mock.calls[0][0].where.dayOfWeek).toBe(1);
     expect(appointment.create.mock.calls[0][0].data).toEqual({
-      providerId: PROVIDER, patientId: PATIENT, reason: 'Revisión',
+      providerId: PROVIDER, patientId: PATIENT, reason: 'Revisión', branchId: BRANCH, roomId: null,
       startsAt: new Date(MONDAY_9), endsAt: new Date('2026-12-14T15:30:00Z'),
     });
+    expect(created.branch).toEqual({ id: BRANCH, name: 'Principal' });
     expect(created.provider).toEqual({ id: PROVIDER, firstName: 'Ana', lastName: 'Pérez', specialty: 'Pediatría' });
   });
 
@@ -83,6 +90,22 @@ describe('AppointmentsService.create', () => {
     const { db, appointment } = mockDb();
     appointment.create.mockRejectedValueOnce(new Error('violates exclusion constraint "appointments_no_overlap"'));
     await expectConflict(service.create(db, TZ, input, NOW), 'SLOT_TAKEN');
+  });
+
+  it('hereda el consultorio del turno y lo rechaza si otro médico ya lo ocupa', async () => {
+    const { db, appointment, schedule } = mockDb();
+    schedule.findMany.mockResolvedValue([{ startTime: '09:00', endTime: '14:00', branchId: BRANCH, roomId: ROOM }]);
+    await service.create(db, TZ, input, NOW);
+    expect(appointment.create.mock.calls[0][0].data).toMatchObject({ branchId: BRANCH, roomId: ROOM });
+
+    appointment.findFirst.mockImplementation(({ where }) => Promise.resolve(where.roomId ? { id: 'a2' } : null));
+    await expectConflict(service.create(db, TZ, input, NOW), 'ROOM_TAKEN');
+  });
+
+  it('traduce la restricción del consultorio cuando dos personas agendan a la vez', async () => {
+    const { db, appointment } = mockDb();
+    appointment.create.mockRejectedValueOnce(new Error('violates exclusion constraint "appointments_room_no_overlap" (23P01)'));
+    await expectConflict(service.create(db, TZ, input, NOW), 'ROOM_TAKEN');
   });
 
   it('responde 404 si el paciente está dado de baja', async () => {

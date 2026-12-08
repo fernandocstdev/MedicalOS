@@ -2,24 +2,39 @@ import { PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { APPOINTMENT_STATUS_LABELS } from '@medicalos/types';
 import { APPOINTMENT_STATUS_STYLES, AppointmentStatusChip } from '@/components/appointment-status';
-import { formatTime, minutesOf, minutesOfDay, type Appointment, type Availability } from '@/lib/agenda';
+import { formatTime, minutesOf, minutesOfDay, type Appointment, type ScheduleBlock } from '@/lib/agenda';
 import { cn } from '@/lib/utils';
+
+/** Espacio libre con el médico que lo ofrece (en la vista por consultorio, una columna mezcla médicos). */
+export interface CalendarSlot {
+  startsAt:     string;
+  endsAt:       string;
+  providerId:   string;
+  providerName: string;
+}
 
 export interface CalendarColumn {
   key:          string;
   title:        string;
   subtitle?:    string;
   isToday:      boolean;
-  providerId:   string;
-  providerName: string;
-  availability: Availability;
+  /** Fecha local `AAAA-MM-DD` de la columna */
+  date:         string;
+  /** Turnos (fondo blanco); fuera de ellos, gris */
+  schedule:     { startTime: string; endTime: string }[];
+  blocks:       ScheduleBlock[];
+  slots:        CalendarSlot[];
   appointments: Appointment[];
+  /** Varios médicos en la columna: los espacios libres dicen de quién son */
+  mixedProviders?: boolean;
 }
 
 interface Props {
   columns:  CalendarColumn[];
   timeZone: string;
   now:      Date;
+  /** Segunda línea de cada cita (consultorio, o médico en la vista por consultorio) */
+  describe?: (appointment: Appointment) => string | undefined;
 }
 
 /** Alto de un minuto en px: una consulta de 30 min mide 42 px. */
@@ -31,7 +46,7 @@ function visibleRange(columns: CalendarColumn[], timeZone: string) {
   const starts: number[] = [];
   const ends:   number[] = [];
   for (const column of columns) {
-    for (const window of column.availability.schedule) { starts.push(minutesOf(window.startTime)); ends.push(minutesOf(window.endTime)); }
+    for (const window of column.schedule) { starts.push(minutesOf(window.startTime)); ends.push(minutesOf(window.endTime)); }
     for (const appointment of column.appointments) {
       starts.push(minutesOfDay(appointment.startsAt, timeZone));
       ends.push(minutesOfDay(appointment.startsAt, timeZone) + durationMinutes(appointment));
@@ -48,11 +63,11 @@ const durationMinutes = (range: { startsAt: string; endsAt: string }) =>
   (Date.parse(range.endsAt) - Date.parse(range.startsAt)) / 60_000;
 
 /**
- * Calendario por columnas (días de un médico, o médicos de un día) sobre una rejilla de horas.
+ * Calendario por columnas (días de un médico, médicos de un día o consultorios de una sucursal) sobre una rejilla de horas.
  * Fuera de horario en gris; bloqueos rayados; espacios libres como enlaces para agendar;
  * citas con el color de su estado. Las canceladas no se dibujan (liberan el espacio).
  */
-export function CalendarGrid({ columns, timeZone, now }: Props) {
+export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
   const range  = visibleRange(columns, timeZone);
   const height = (range.end - range.start) * PX_PER_MINUTE;
   const hours  = Array.from({ length: (range.end - range.start) / 60 }, (_, i) => range.start + i * 60);
@@ -90,12 +105,12 @@ export function CalendarGrid({ columns, timeZone, now }: Props) {
         </div>
 
         {columns.map((column) => {
-          const date = column.availability.date;
+          const date = column.date;
           const active = column.appointments.filter((appointment) => appointment.status !== 'CANCELLED');
           return (
             <div key={column.key} className="relative border-l bg-muted/60" style={{ height }}>
-              {column.availability.schedule.map((window) => (
-                <div key={window.startTime} className="absolute inset-x-0 bg-card"
+              {column.schedule.map((window) => (
+                <div key={`${window.startTime}-${window.endTime}`} className="absolute inset-x-0 bg-card"
                   style={{ top: top(minutesOf(window.startTime)), height: span(minutesOf(window.startTime), minutesOf(window.endTime)) }} />
               ))}
 
@@ -103,7 +118,7 @@ export function CalendarGrid({ columns, timeZone, now }: Props) {
                 <div key={minutes} aria-hidden className="absolute inset-x-0 border-t border-border/70" style={{ top: top(minutes) }} />
               ))}
 
-              {column.availability.blocks.map((block) => {
+              {column.blocks.map((block) => {
                 const start = clamp(block.startsAt, date, range.start);
                 const end   = clamp(block.endsAt, date, range.end);
                 if (end <= range.start || start >= range.end) return null;
@@ -116,17 +131,17 @@ export function CalendarGrid({ columns, timeZone, now }: Props) {
                 );
               })}
 
-              {column.availability.slots.map((slot) => {
+              {column.slots.map((slot) => {
                 const start = minutesOfDay(slot.startsAt, timeZone);
                 const time  = formatTime(slot.startsAt, timeZone);
-                const query = new URLSearchParams({ medico: column.providerId, inicio: slot.startsAt });
+                const query = new URLSearchParams({ medico: slot.providerId, inicio: slot.startsAt });
                 return (
-                  <Link key={slot.startsAt} href={`/agenda/citas/nueva?${query}`}
-                    aria-label={`Agendar a las ${time} con ${column.providerName}`}
+                  <Link key={`${slot.providerId}-${slot.startsAt}`} href={`/agenda/citas/nueva?${query}`}
+                    aria-label={`Agendar a las ${time} con ${slot.providerName}`}
                     className="group absolute inset-x-1 flex items-start gap-1 rounded-lg border border-dashed border-transparent px-2 py-1 text-xs text-subtle-foreground/70 transition-colors hover:border-primary/40 hover:bg-info-soft/60 hover:text-info focus-visible:border-primary focus-visible:outline-none"
                     style={{ top: top(start) + 1, height: span(start, start + durationMinutes(slot)) - 2 }}>
                     <PlusIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
-                    <span className="tabular-nums">{time}</span>
+                    <span className="truncate tabular-nums">{time}{column.mixedProviders && ` · ${slot.providerName}`}</span>
                   </Link>
                 );
               })}
@@ -137,6 +152,7 @@ export function CalendarGrid({ columns, timeZone, now }: Props) {
                 const blockH = span(start, end) - 2;
                 const time   = `${formatTime(appointment.startsAt, timeZone)}–${formatTime(appointment.endsAt, timeZone)}`;
                 const name   = `${appointment.patient.firstName} ${appointment.patient.lastName}`;
+                const detail = describe?.(appointment);
                 return (
                   <Link key={appointment.id} href={`/agenda/citas/${appointment.id}`}
                     aria-label={`${name}, ${time}, ${APPOINTMENT_STATUS_LABELS[appointment.status]}`}
@@ -147,7 +163,8 @@ export function CalendarGrid({ columns, timeZone, now }: Props) {
                     style={{ top: top(start) + 1, height: blockH }}>
                     <span className="truncate text-sm leading-5 font-medium">{name}</span>
                     {blockH >= 38 && <span className="truncate text-xs text-muted-foreground tabular-nums">{time}</span>}
-                    {blockH >= 62 && <AppointmentStatusChip status={appointment.status} className="mt-1 self-start" />}
+                    {detail && blockH >= 56 && <span className="truncate text-xs text-muted-foreground">{detail}</span>}
+                    {blockH >= (detail ? 80 : 62) && <AppointmentStatusChip status={appointment.status} className="mt-1 self-start" />}
                   </Link>
                 );
               })}

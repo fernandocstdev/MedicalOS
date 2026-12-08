@@ -52,6 +52,10 @@ export const scheduleIntervalSchema = z.object({
   dayOfWeek: z.number().int().min(0).max(6),
   startTime: timeOfDaySchema,
   endTime:   timeOfDaySchema,
+  /** Sucursal donde atiende en este turno */
+  branchId:  z.string().uuid('Selecciona una sucursal'),
+  /** Consultorio fijo del turno (opcional): las citas lo heredan */
+  roomId:    z.string().uuid('Consultorio inválido').nullable().optional(),
 }).strict().refine((value) => value.startTime < value.endTime, {
   message: 'La hora de fin debe ser posterior a la de inicio',
   path:    ['endTime'],
@@ -100,6 +104,8 @@ export const createScheduleBlockSchema = z.object({
 export const availabilityQuerySchema = z.object({
   date:     calendarDateSchema,
   duration: durationSchema.optional(),
+  /** Solo los turnos de esa sucursal */
+  branchId: z.string().uuid().optional(),
 });
 
 export type CreateProviderInput      = z.infer<typeof createProviderSchema>;

@@ -7,6 +7,7 @@ import {
 } from './agenda';
 
 const USER_ID = '7d1f0c0e-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
+const BRANCH_ID = '3b9a1c2e-5d6f-4a7b-8c9d-0e1f2a3b4c5d';
 
 describe('createProviderSchema', () => {
   it('acepta un perfil válido y convierte la duración de texto a número', () => {
@@ -32,9 +33,9 @@ describe('weeklyScheduleSchema', () => {
     expect(weeklyScheduleSchema.safeParse({ intervals: [] }).success).toBe(true);
     expect(weeklyScheduleSchema.safeParse({
       intervals: [
-        { dayOfWeek: 1, startTime: '09:00', endTime: '14:00' },
-        { dayOfWeek: 1, startTime: '16:00', endTime: '20:00' },
-        { dayOfWeek: 2, startTime: '09:00', endTime: '14:00' },
+        { dayOfWeek: 1, startTime: '09:00', endTime: '14:00', branchId: BRANCH_ID },
+        { dayOfWeek: 1, startTime: '16:00', endTime: '20:00', branchId: BRANCH_ID },
+        { dayOfWeek: 2, startTime: '09:00', endTime: '14:00', branchId: BRANCH_ID },
       ],
     }).success).toBe(true);
   });
@@ -42,19 +43,27 @@ describe('weeklyScheduleSchema', () => {
   it('rechaza horarios empalmados el mismo día', () => {
     const result = weeklyScheduleSchema.safeParse({
       intervals: [
-        { dayOfWeek: 1, startTime: '09:00', endTime: '14:00' },
-        { dayOfWeek: 1, startTime: '13:30', endTime: '18:00' },
+        { dayOfWeek: 1, startTime: '09:00', endTime: '14:00', branchId: BRANCH_ID },
+        { dayOfWeek: 1, startTime: '13:30', endTime: '18:00', branchId: BRANCH_ID },
       ],
     });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual(['intervals', 1, 'startTime']);
   });
 
+  it('exige sucursal y acepta consultorio opcional o nulo', () => {
+    const base = { dayOfWeek: 1, startTime: '09:00', endTime: '14:00' };
+    expect(weeklyScheduleSchema.safeParse({ intervals: [base] }).success).toBe(false);
+    expect(weeklyScheduleSchema.safeParse({ intervals: [{ ...base, branchId: BRANCH_ID, roomId: null }] }).success).toBe(true);
+    expect(weeklyScheduleSchema.safeParse({ intervals: [{ ...base, branchId: BRANCH_ID, roomId: BRANCH_ID }] }).success).toBe(true);
+    expect(weeklyScheduleSchema.safeParse({ intervals: [{ ...base, branchId: 'x' }] }).success).toBe(false);
+  });
+
   it('rechaza fin antes del inicio, horas inválidas y días fuera de rango', () => {
     for (const interval of [
-      { dayOfWeek: 1, startTime: '14:00', endTime: '09:00' },
-      { dayOfWeek: 1, startTime: '24:00', endTime: '25:00' },
-      { dayOfWeek: 7, startTime: '09:00', endTime: '10:00' },
+      { dayOfWeek: 1, startTime: '14:00', endTime: '09:00', branchId: BRANCH_ID },
+      { dayOfWeek: 1, startTime: '24:00', endTime: '25:00', branchId: BRANCH_ID },
+      { dayOfWeek: 7, startTime: '09:00', endTime: '10:00', branchId: BRANCH_ID },
     ]) {
       expect(weeklyScheduleSchema.safeParse({ intervals: [interval] }).success).toBe(false);
     }

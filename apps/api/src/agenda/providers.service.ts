@@ -34,7 +34,13 @@ export interface ProviderDto {
   defaultDuration: number;
 }
 
-export interface ScheduleIntervalDto { dayOfWeek: number; startTime: string; endTime: string }
+export interface ScheduleIntervalDto {
+  dayOfWeek: number;
+  startTime: string;
+  endTime:   string;
+  branchId:  string;
+  roomId:    string | null;
+}
 
 export interface ScheduleBlockDto { id: string; startsAt: string; endsAt: string; reason: string | null }
 
@@ -49,12 +55,16 @@ export interface AvailabilityDto {
   date:            string;
   timeZone:        string;
   durationMinutes: number;
-  /** Horario del médico ese día (vacío si no consulta) */
+  /** Horario del médico ese día (vacío si no consulta), con la sucursal y el consultorio de cada turno */
   schedule:        Omit<ScheduleIntervalDto, 'dayOfWeek'>[];
   /** Bloqueos que tocan ese día */
   blocks:          ScheduleBlockDto[];
-  slots:           { startsAt: string; endsAt: string }[];
+  /** Espacios libres; heredan la sucursal y el consultorio de su turno */
+  slots:           { startsAt: string; endsAt: string; branchId: string; roomId: string | null }[];
 }
+
+/** Un turno usa un consultorio que otro médico tiene a la misma hora ese día. */
+export interface RoomConflictDto { index: number; providerId: string; startTime: string; endTime: string }
 
 const WITH_USER = { user: { select: { firstName: true, lastName: true } } } satisfies Prisma.ProviderInclude;
 type ProviderWithUser = Prisma.ProviderGetPayload<{ include: typeof WITH_USER }>;
@@ -82,7 +92,7 @@ export class ProvidersService {
     if (!provider) throw new NotFoundException('Provider not found');
     return {
       ...toDto(provider),
-      schedule: provider.schedules.map(({ dayOfWeek, startTime, endTime }) => ({ dayOfWeek, startTime, endTime })),
+      schedule: provider.schedules.map(({ dayOfWeek, startTime, endTime, branchId, roomId }) => ({ dayOfWeek, startTime, endTime, branchId, roomId })),
       blocks:   provider.scheduleBlocks.map(toBlockDto),
     };
   }
@@ -108,14 +118,68 @@ export class ProvidersService {
     return toDto(provider);
   }
 
-  /** Reemplaza el horario semanal completo (lo que el editor muestra es lo que queda). */
+  /**
+   * Reemplaza el horario semanal completo (lo que el editor muestra es lo que queda).
+   * Cada turno va en una sucursal activa y, si se indica, en un consultorio activo de esa sucursal
+   * que ningún otro médico ocupe a la misma hora (`schedules_room_no_overlap` lo garantiza en la base).
+   */
   async replaceSchedule(db: PrismaClient, actor: User, id: string, input: WeeklyScheduleInput): Promise<ScheduleIntervalDto[]> {
     await this.findManageable(db, actor, id);
-    await db.$transaction([
-      db.schedule.deleteMany({ where: { providerId: id } }),
-      db.schedule.createMany({ data: input.intervals.map((interval) => ({ ...interval, providerId: id })) }),
+    const intervals = input.intervals.map((interval) => ({ ...interval, roomId: interval.roomId ?? null }));
+    await this.assertPlaces(db, id, intervals);
+
+    try {
+      await db.$transaction([
+        db.schedule.deleteMany({ where: { providerId: id } }),
+        db.schedule.createMany({ data: intervals.map((interval) => ({ ...interval, providerId: id })) }),
+      ]);
+    } catch (error) {
+      if (violates(error, 'schedules_room_no_overlap')) {
+        throw new ConflictException({ code: 'ROOM_TAKEN', message: 'Room already taken by another provider', conflicts: [] });
+      }
+      throw error;
+    }
+    return [...intervals].sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime));
+  }
+
+  /** Sucursales y consultorios válidos, y consultorios libres de otros médicos en esos horarios. */
+  private async assertPlaces(db: PrismaClient, providerId: string, intervals: ScheduleIntervalDto[]) {
+    if (intervals.length === 0) return;
+    const branchIds = [...new Set(intervals.map((interval) => interval.branchId))];
+    const roomIds   = [...new Set(intervals.flatMap((interval) => (interval.roomId ? [interval.roomId] : [])))];
+    const [branches, rooms, taken] = await Promise.all([
+      db.branch.findMany({ where: { id: { in: branchIds }, isActive: true }, select: { id: true } }),
+      roomIds.length > 0
+        ? db.room.findMany({ where: { id: { in: roomIds }, isActive: true }, select: { id: true, branchId: true } })
+        : Promise.resolve([]),
+      roomIds.length > 0
+        ? db.schedule.findMany({
+            where:  { roomId: { in: roomIds }, isActive: true, providerId: { not: providerId } },
+            select: { providerId: true, roomId: true, dayOfWeek: true, startTime: true, endTime: true },
+          })
+        : Promise.resolve([]),
     ]);
-    return [...input.intervals].sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime));
+
+    const errors: { path: string; message: string }[] = [];
+    const activeBranches = new Set(branches.map((branch) => branch.id));
+    intervals.forEach((interval, index) => {
+      if (!activeBranches.has(interval.branchId)) {
+        errors.push({ path: `intervals.${index}.branchId`, message: 'La sucursal no existe o está desactivada' });
+      } else if (interval.roomId && rooms.find((room) => room.id === interval.roomId)?.branchId !== interval.branchId) {
+        errors.push({ path: `intervals.${index}.roomId`, message: 'El consultorio no existe, está desactivado o es de otra sucursal' });
+      }
+    });
+    if (errors.length > 0) throw new BadRequestException({ message: 'Invalid branch or room', errors });
+
+    const conflicts: RoomConflictDto[] = [];
+    intervals.forEach((interval, index) => {
+      const other = taken.find((row) => row.roomId === interval.roomId && row.dayOfWeek === interval.dayOfWeek
+        && row.startTime < interval.endTime && interval.startTime < row.endTime);
+      if (other) conflicts.push({ index, providerId: other.providerId, startTime: other.startTime, endTime: other.endTime });
+    });
+    if (conflicts.length > 0) {
+      throw new ConflictException({ code: 'ROOM_TAKEN', message: 'Room already taken by another provider', conflicts });
+    }
   }
 
   async addBlock(
@@ -148,24 +212,33 @@ export class ProvidersService {
     const dayEnd   = zonedToUtc(nextDate(query.date), '00:00', timeZone);
     const overlapsDay = { startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } };
 
-    const [windows, blocks, appointments] = await Promise.all([
-      db.schedule.findMany({
-        where:   { providerId: id, dayOfWeek: dayOfWeekOf(query.date), isActive: true },
-        orderBy: { startTime: 'asc' },
-        select:  { startTime: true, endTime: true },
-      }),
+    const windows = await db.schedule.findMany({
+      where:   {
+        providerId: id, dayOfWeek: dayOfWeekOf(query.date), isActive: true,
+        ...(query.branchId ? { branchId: query.branchId } : {}),
+      },
+      orderBy: { startTime: 'asc' },
+      select:  { startTime: true, endTime: true, branchId: true, roomId: true },
+    });
+    const roomIds = [...new Set(windows.flatMap((window) => (window.roomId ? [window.roomId] : [])))];
+    const active  = { status: { notIn: [...FREEING_APPOINTMENT_STATUSES] }, ...overlapsDay };
+    const [blocks, appointments, roomAppointments] = await Promise.all([
       db.scheduleBlock.findMany({ where: { providerId: id, ...overlapsDay }, orderBy: { startsAt: 'asc' } }),
-      db.appointment.findMany({
-        where:  { providerId: id, status: { notIn: [...FREEING_APPOINTMENT_STATUSES] }, ...overlapsDay },
-        select: { startsAt: true, endsAt: true },
-      }),
+      db.appointment.findMany({ where: { providerId: id, ...active }, select: { startsAt: true, endsAt: true } }),
+      // Citas de otros médicos en los consultorios de sus turnos (si un horario cambió después de agendarlas)
+      roomIds.length > 0
+        ? db.appointment.findMany({
+            where:  { roomId: { in: roomIds }, providerId: { not: id }, ...active },
+            select: { startsAt: true, endsAt: true, roomId: true },
+          })
+        : Promise.resolve([]),
     ]);
 
     const durationMinutes = query.duration ?? provider.defaultDuration;
-    const slots = computeSlots({
-      date: query.date, timeZone, windows, durationMinutes, now,
-      busy: [...blocks, ...appointments],
-    });
+    const slots = windows.flatMap((window) => computeSlots({
+      date: query.date, timeZone, windows: [window], durationMinutes, now,
+      busy: [...blocks, ...appointments, ...roomAppointments.filter((a) => window.roomId && a.roomId === window.roomId)],
+    }).map((slot) => ({ ...slot, branchId: window.branchId, roomId: window.roomId })));
 
     return {
       providerId: id,
@@ -174,7 +247,9 @@ export class ProvidersService {
       durationMinutes,
       schedule:   windows,
       blocks:     blocks.map(toBlockDto),
-      slots:      slots.map(({ startsAt, endsAt }) => ({ startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() })),
+      slots:      slots.map(({ startsAt, endsAt, branchId, roomId }) => ({
+        startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), branchId, roomId,
+      })),
     };
   }
 
@@ -192,6 +267,12 @@ export class ProvidersService {
     }
     return provider;
   }
+}
+
+/** Violación de una restricción `EXCLUDE` (SQLSTATE 23P01) por nombre; Prisma no la traduce. */
+export function violates(error: unknown, constraint: string): boolean {
+  const message = error instanceof Error ? error.message : '';
+  return message.includes(constraint);
 }
 
 async function withConflictCheck<T>(operation: () => Promise<T>): Promise<T> {

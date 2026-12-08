@@ -10,6 +10,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { formatTime, type Availability } from '@/lib/agenda';
+import { placeKey, placeLabel, type Branch } from '@/lib/branches';
 import type { PatientSummary } from '@/lib/patients';
 import { createAppointment, loadSlots, type AppointmentFormState } from '../actions';
 
@@ -20,10 +21,12 @@ interface Props {
   initial:        { providerId: string; date: string; startsAt: string };
   initialSlots:   Availability['slots'];
   initialPatient: PatientSummary | null;
+  /** Sucursales, si la clínica usa varias o tiene consultorios: los horarios se agrupan por lugar */
+  branches:       Branch[] | null;
 }
 
 /** Agendar: médico → fecha → horario libre → paciente → motivo. */
-export function AppointmentForm({ providers, timeZone, today, initial, initialSlots, initialPatient }: Props) {
+export function AppointmentForm({ providers, timeZone, today, initial, initialSlots, initialPatient, branches }: Props) {
   const [state, formAction, pending] = useActionState<AppointmentFormState, FormData>(createAppointment, {});
   const [providerId, setProviderId] = useState(initial.providerId);
   const [date, setDate]             = useState(initial.date);
@@ -45,6 +48,10 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
   }, [state]); // solo al recibir una respuesta nueva del servidor
 
   const error = (name: string) => state.fieldErrors?.[name];
+
+  // Horarios por lugar (sucursal y consultorio del turno), en el orden en que aparecen en el día
+  const groups = new Map<string, Availability['slots']>();
+  for (const slot of slots) groups.set(placeKey(slot), [...(groups.get(placeKey(slot)) ?? []), slot]);
 
   return (
     <form action={formAction} noValidate>
@@ -84,19 +91,26 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
                 {providerId ? 'No hay espacios libres ese día. Prueba con otra fecha.' : 'Elige un médico para ver sus horarios.'}
               </p>
             ) : (
-              <div role="radiogroup" aria-labelledby="slots-label" className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-                {slots.map((slot) => {
-                  const selected = slot.startsAt === startsAt;
-                  return (
-                    <button key={slot.startsAt} type="button" role="radio" aria-checked={selected}
-                      onClick={() => setStartsAt(slot.startsAt)}
-                      className={selected
-                        ? 'h-9 rounded-full bg-primary text-sm font-medium text-primary-foreground tabular-nums'
-                        : 'h-9 rounded-full border bg-card text-sm tabular-nums transition-colors hover:bg-muted'}>
-                      {formatTime(slot.startsAt, timeZone)}
-                    </button>
-                  );
-                })}
+              <div role="radiogroup" aria-labelledby="slots-label" className="flex flex-col gap-3">
+                {[...groups.entries()].map(([key, group]) => (
+                  <div key={key} className="flex flex-col gap-2">
+                    {branches && <span className="text-sm text-muted-foreground">{placeLabel(branches, group[0])}</span>}
+                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                      {group.map((slot) => {
+                        const selected = slot.startsAt === startsAt;
+                        return (
+                          <button key={slot.startsAt} type="button" role="radio" aria-checked={selected}
+                            onClick={() => setStartsAt(slot.startsAt)}
+                            className={selected
+                              ? 'h-9 rounded-full bg-primary text-sm font-medium text-primary-foreground tabular-nums'
+                              : 'h-9 rounded-full border bg-card text-sm tabular-nums transition-colors hover:bg-muted'}>
+                            {formatTime(slot.startsAt, timeZone)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
             {error('startsAt') && <FieldError>{error('startsAt')}</FieldError>}

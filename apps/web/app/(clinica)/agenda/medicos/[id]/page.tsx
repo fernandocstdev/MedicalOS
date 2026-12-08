@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { doctorName, WEEK_DAYS, type ProviderDetail } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
+import { activeBranches, placeLabel, usesPlaces, type Branch } from '@/lib/branches';
 import { getMe } from '@/lib/session';
 import { updateProvider } from '../actions';
 import { ProviderProfileForm } from '../provider-profile-form';
@@ -24,7 +25,8 @@ async function loadProvider(id: string): Promise<ProviderDetail> {
 
 export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id]'>) {
   const { id } = await props.params;
-  const [me, provider] = await Promise.all([getMe(), loadProvider(id)]);
+  const [me, provider, branches] = await Promise.all([getMe(), loadProvider(id), apiFetch<Branch[]>('/branches')]);
+  const showPlaces = usesPlaces(activeBranches(branches));
   const isAdmin   = hasRole(me.user.role, PROVIDER_ADMIN_ROLES);
   const canManage = canManageSchedule(me.user.role, provider.userId === me.user.id);
   const profile   = {
@@ -50,7 +52,7 @@ export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id
           </CardHeader>
           <CardContent>
             {canManage ? (
-              <ScheduleEditor providerId={provider.id} schedule={provider.schedule} />
+              <ScheduleEditor providerId={provider.id} schedule={provider.schedule} branches={activeBranches(branches)} showPlaces={showPlaces} />
             ) : (
               <dl className="flex flex-col divide-y">
                 {WEEK_DAYS.map(({ dayOfWeek, label }) => {
@@ -59,7 +61,9 @@ export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id
                     <div key={dayOfWeek} className="flex gap-4 py-2 text-sm">
                       <dt className="w-28 font-medium">{label}</dt>
                       <dd className={ranges.length ? 'tabular-nums' : 'text-muted-foreground'}>
-                        {ranges.length ? ranges.map((r) => `${r.startTime}–${r.endTime}`).join(', ') : 'No consulta'}
+                        {ranges.length
+                          ? ranges.map((r) => `${r.startTime}–${r.endTime}${showPlaces ? ` (${placeLabel(branches, r)})` : ''}`).join(', ')
+                          : 'No consulta'}
                       </dd>
                     </div>
                   );

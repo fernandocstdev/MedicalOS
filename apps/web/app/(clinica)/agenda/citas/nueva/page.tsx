@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { doctorName, localDateOf, todayIn, type Availability, type Provider } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
+import { usesPlaces, type Branch } from '@/lib/branches';
 import type { Patient } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { AppointmentForm } from './appointment-form';
@@ -17,7 +18,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  */
 export default async function NewAppointmentPage(props: PageProps<'/agenda/citas/nueva'>) {
   const params = await props.searchParams;
-  const [me, providers] = await Promise.all([getMe(), apiFetch<Provider[]>('/providers')]);
+  const [me, providers, branches] = await Promise.all([
+    getMe(), apiFetch<Provider[]>('/providers'), apiFetch<Branch[]>('/branches'),
+  ]);
   const timeZone = me.tenant.timezone;
   const today    = todayIn(timeZone);
 
@@ -54,6 +57,7 @@ export default async function NewAppointmentPage(props: PageProps<'/agenda/citas
         today={today}
         initial={{ providerId: provider?.id ?? '', date, startsAt }}
         initialSlots={slots}
+        branches={usesPlaces(branches) ? branches : null}
         initialPatient={patient && {
           id: patient.id, firstName: patient.firstName, lastName: patient.lastName,
           dateOfBirth: patient.dateOfBirth, sex: patient.sex, phone: patient.phone,

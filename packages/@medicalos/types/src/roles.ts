@@ -21,6 +21,9 @@ export const PATIENT_DELETE_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly
 /** Roles que pueden modificar la configuración de la clínica (p. ej. el aviso de privacidad). */
 export const CLINIC_SETTINGS_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 
+/** Roles que pueden crear, editar y desactivar sucursales y consultorios. */
+export const BRANCH_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
+
 /** Roles que usan la agenda: ven médicos, horarios y disponibilidad. El contador queda fuera. */
 export const AGENDA_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'] as const satisfies readonly UserRoleName[];
 

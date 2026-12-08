@@ -39,7 +39,7 @@ Principios de producto:
 | Multirol | Hecho | Administrador, Médico, Recepción, Asistente y Contador. Falta Enfermero |
 | Seguridad por roles y permisos | Parcial | `@Roles()` por endpoint. Sin permisos por sucursal o expediente ni pantalla para gestionarlos |
 | Multiespecialidad | Pendiente | `providers.specialty` es texto libre; no hay formularios por especialidad |
-| Sucursales y consultorios | Pendiente | No hay modelo de datos todavía |
+| Sucursales y consultorios | Hecho | Configuración, turnos por sucursal y consultorio, filtro y vista por consultorio en la agenda |
 | Módulos activables por plan | Parcial | `PLAN_LIMITS` limita médicos y pacientes; no activa ni desactiva módulos |
 | Trazabilidad de cambios | Hecho | Bitácora append-only. Ver [auditoría](../arquitectura/auditoria.md) |
 | Protección de datos de pacientes | Parcial | Ver [punto 13](#13-seguridad-y-cumplimiento-normativo--parcial) y [normativa](../cumplimiento/normativa.md) |
@@ -117,9 +117,11 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
     personas agendan a la vez).
   - Estados: pendiente de confirmación, confirmada, en consulta, finalizada, cancelada (con motivo)
     y no asistió.
+  - Sucursal y consultorio por turno del médico; la cita los hereda. Filtro por sucursal y vista
+    del día por consultorio; dos médicos no pueden ocupar el mismo consultorio a la misma hora.
 - Falta:
   - Estado "En espera" (el paciente llegó).
-  - Vista mensual, calendario por consultorio y por sucursal.
+  - Vista mensual.
   - Editar y reprogramar (idealmente arrastrando la cita).
   - Duración por tipo de consulta o servicio, citas recurrentes y lista de espera.
   - Automatizaciones: recordatorios por WhatsApp y correo, confirmación automática, enlaces seguros
@@ -180,11 +182,12 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
 
 ### 12. Configuración de la clínica — Inicial
 
-- Hecho: datos del responsable para el aviso de privacidad (razón social, domicilio, correo y
-  teléfono). La zona horaria existe en la base, sin pantalla.
+- Hecho:
+  - Datos del responsable para el aviso de privacidad (razón social, domicilio, correo y teléfono).
+  - Sucursales (nombre, domicilio, teléfono) y sus consultorios; alta, edición y desactivación.
+  - La zona horaria existe en la base, sin pantalla.
 - Falta:
-  - General: nombre comercial, logotipo, dirección, teléfono, datos fiscales, sucursales,
-    consultorios y horarios de atención.
+  - General: nombre comercial, logotipo, datos fiscales y horarios de atención.
   - Clínica: especialidades, servicios, tipos y duración de consulta, formularios, plantillas de
     documentos y catálogos de diagnósticos.
   - Usuarios: crear, asignar roles y permisos, desactivar y consultar su actividad.
@@ -222,7 +225,7 @@ Detalle por norma en [normativa](../cumplimiento/normativa.md).
 | Portal del paciente | Alta | Punto 10 |
 | Lista de espera | Alta | Punto 5 |
 | Paquetes de servicios | Alta | Punto 7 |
-| Multisucursal | Alta | Llega con sucursales y consultorios |
+| Multisucursal | Alta | Hecho: sucursales y consultorios; faltan permisos y reportes por sucursal |
 | Telemedicina | Media | Proveedor de video (Daily, LiveKit o Twilio) |
 | Inteligencia artificial | Media | Siempre como asistente que el profesional revisa; enviar datos sensibles a un proveedor debe constar en el aviso de privacidad |
 | OCR | Media | Extraer datos de documentos y estudios |
@@ -268,7 +271,7 @@ documentos y cobre.
 
 | # | Componente | Importancia | Estado |
 |---|---|---|---|
-| 1 | Clínicas y sucursales | Indispensable | Clínicas hechas; sucursales pendientes |
+| 1 | Clínicas y sucursales | Indispensable | Hecho |
 | 2 | Usuarios, roles y permisos | Indispensable | Parcial: falta la pantalla de usuarios |
 | 3 | Gestión de pacientes | Indispensable | Parcial |
 | 4 | Expediente clínico electrónico | Indispensable | Pendiente |
@@ -283,7 +286,7 @@ documentos y cobre.
 
 | Fase | Módulos | Estado |
 |---|---|---|
-| 1 | Clínicas, usuarios, roles y permisos | Casi lista: faltan pantalla de usuarios y sucursales |
+| 1 | Clínicas, usuarios, roles y permisos | Casi lista: falta la pantalla de usuarios |
 | 2 | Pacientes y expedientes clínicos | Pacientes hecho; expediente pendiente |
 | 3 | Consultas y agenda | Agenda casi lista; consultas pendiente |
 | 4 | Documentos y recetas | Pendiente |
@@ -297,7 +300,7 @@ documentos y cobre.
 
 Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migrar datos reales.
 
-1. **Sucursales y consultorios**: modelo, configuración y agenda por consultorio.
+1. ~~**Sucursales y consultorios**~~: hecho.
 2. **Servicios y tipos de consulta** con duración y precio; la agenda toma la duración del servicio.
 3. **Llegada del paciente**: estado "En espera" en la cita.
 4. **Usuarios**: pantalla de altas, bajas y roles; rol Enfermero.
@@ -317,13 +320,14 @@ facturación CFDI, IA y telemedicina.
 Los límites viven en [`PLAN_LIMITS`](../../packages/@medicalos/types/src/index.ts) y la API los aplica
 al crear registros.
 
-| Plan | Médicos | Pacientes activos |
-|---|---|---|
-| `STARTER` | 1 | 200 |
-| `CLINICA` | 3 | 800 |
-| `PRO` | 10 | Sin límite |
+| Plan | Médicos | Pacientes activos | Sucursales activas |
+|---|---|---|---|
+| `STARTER` | 1 | 200 | 1 |
+| `CLINICA` | 3 | 800 | 2 |
+| `PRO` | 10 | Sin límite | Sin límite |
 
-Se aplican los límites de pacientes y de médicos (perfiles en `providers`). El cobro de la suscripción (Stripe) está reservado en el
+Se aplican los límites de pacientes, de médicos (perfiles en `providers`) y de sucursales activas
+(al crear o reactivar). Los consultorios no tienen límite. El cobro de la suscripción (Stripe) está reservado en el
 esquema (`stripe_customer_id`, `stripe_subscription_id`) pero no implementado.
 
 ## Notas
