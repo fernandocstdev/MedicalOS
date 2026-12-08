@@ -49,7 +49,7 @@ erDiagram
 
 ### `users`
 Personal de la clínica. `clerk_id` liga con Clerk; `role` (`CLINIC_ADMIN`, `DOCTOR`,
-`RECEPTIONIST`) es el que evalúa la API. `is_active = false` corta el acceso sin borrar historial.
+`RECEPTIONIST`, `ASSISTANT`, `ACCOUNTANT`) es el que evalúa la API. `is_active = false` corta el acceso sin borrar historial.
 
 ### `providers`
 Extensión clínica de un usuario con rol `DOCTOR`: especialidad, **cédula profesional** (única) y
