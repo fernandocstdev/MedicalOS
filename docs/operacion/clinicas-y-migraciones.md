@@ -69,6 +69,8 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `DATABASE_URL` | db, api | Schema `public` |
 | `DIRECT_URL` | db | Conexión directa para migraciones (sin pooler) |
 | `TENANT_DATABASE_URL` | db, api | Base para las URLs de cada clínica; en local apunta a `tenant_template` |
+| `TENANT_DB_MAX_CLIENTS` | api | Clientes de clínicas abiertos a la vez. Default 20 |
+| `TENANT_DB_CONNECTION_LIMIT` | api | Conexiones del pool de cada clínica. Default 3 |
 | `CLERK_SECRET_KEY` | api, web | Obligatoria: la API no arranca sin ella |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | web | |
 | `CLERK_AUTHORIZED_PARTIES` | api | Orígenes aceptados en el claim `azp`, separados por coma. Default: `APP_URL` |

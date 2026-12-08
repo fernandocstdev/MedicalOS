@@ -60,16 +60,26 @@ pasan.
 ## Un PrismaClient por schema
 
 [`TenantClientRegistry`](../../packages/@medicalos/db/src/tenant-client.ts) mantiene un `PrismaClient`
-por schema, con la URL `?schema=tenant_x&connection_limit=5`, en una caché LRU de 50 clientes.
-Cuando se excede, desconecta el menos usado.
+por schema, con la URL `?schema=tenant_x&connection_limit=3`, en una caché LRU de 20 clientes.
+Cuando se excede, desconecta el menos usado. Ambos valores se ajustan con `TENANT_DB_MAX_CLIENTS` y
+`TENANT_DB_CONNECTION_LIMIT`; la API registra el tope resultante al arrancar.
 
 No se usa `SET search_path`: el pool de Prisma reutiliza conexiones entre requests y el
 `search_path` de un request podría quedar puesto para el siguiente, de otra clínica. Ver
 [ADR 0003](../adr/0003-cliente-prisma-por-schema.md).
 
-**Capacidad.** Con los valores por defecto, una instancia de la API puede abrir hasta
-50 × 5 = 250 conexiones a Postgres. Hay que revisarlo antes de escalar horizontalmente o de usar un
-pooler (PgBouncer) en modo transacción.
+**Capacidad.** Con los valores por defecto, una instancia de la API abre como máximo
+20 × 3 = 60 conexiones, dentro del `max_connections` por defecto de Postgres (100). La cuenta a
+cuidar es:
+
+```
+instancias de la API × TENANT_DB_MAX_CLIENTS × TENANT_DB_CONNECTION_LIMIT
+  + conexiones de public y migraciones  <  max_connections
+```
+
+Si hay más clínicas activas a la vez que `TENANT_DB_MAX_CLIENTS`, los clientes rotan (crear uno
+cuesta unos milisegundos). Para crecer más allá, sube `max_connections` o pon un pooler (PgBouncer)
+en modo transacción delante de la API, sin usarlo para las migraciones.
 
 ## Reglas para escribir código del dominio
 
