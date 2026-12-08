@@ -22,7 +22,7 @@ accede o modifica la información.
 
 | Requisito | Estado | Dónde |
 |---|---|---|
-| Conservar el expediente al menos 5 años desde el último acto médico | Parcial | Baja lógica de pacientes (`deleted_at`); no hay purga |
+| Conservar el expediente al menos 5 años desde el último acto médico | Parcial | Baja lógica de pacientes (`deleted_at`); no hay purga. Ver [retención](#retención-de-5-años-pendiente) |
 | Contenido mínimo del expediente (historia clínica, notas de evolución, etc.) | Pendiente (v2) | |
 | Identificación del médico con cédula profesional | Modelo listo | `providers.license_number` |
 | Notas no modificables una vez firmadas | Pendiente | |
@@ -42,9 +42,35 @@ aviso se publica con la razón social y el domicilio de cada clínica.
 | Consentimiento expreso del aviso de privacidad | Hecho | `privacyConsent: true` obligatorio al crear; se guarda `consent_given_at` |
 | Aviso de privacidad integral | Hecho (plantilla) | Página pública `/aviso-de-privacidad` por clínica; el admin captura los datos del responsable en Configuración |
 | Validación legal del texto del aviso | Pendiente | La plantilla base debe revisarla un abogado |
-| Derechos ARCO (acceso, rectificación, cancelación, oposición) | Pendiente (v2) | La baja lógica es la base de la cancelación |
+| Derechos ARCO (acceso, rectificación, cancelación, oposición) | Hecho | Registro de solicitudes con plazo de 20 días hábiles (`/solicitudes-arco`). Ver [abajo](#derechos-arco) |
+| Oposición a recordatorios y avisos | Hecho | Casilla en la ficha; se guarda `reminders_opt_out_at`. Notificaciones debe respetarla |
 | Minimizar exposición de datos | Parcial | Listas sin CURP ni correo; bitácora sin valores |
 | Aislamiento entre clínicas | Hecho | Schema por clínica + verificación de organización |
+
+### Derechos ARCO
+
+El titular (el paciente) pide ejercer un derecho por el medio del aviso de privacidad; el
+administrador lo registra en **Solicitudes ARCO** con la fecha en que llegó. La ley da **20 días
+hábiles** para responder: el sistema calcula la fecha límite sin contar el día de recepción, fines
+de semana ni los feriados obligatorios de la LFT (art. 74), avisa en Inicio cuando una solicitud está
+vencida o le quedan 5 días hábiles o menos, y guarda la respuesta, quién la dio y cuándo.
+
+| Derecho | Cómo se atiende en MedicalOS |
+|---|---|
+| Acceso | "Datos del paciente": copia imprimible (o PDF) de sus datos, citas y solicitudes. Auditado (`patient.export`) |
+| Rectificación | Editar la ficha; la bitácora registra qué campos cambiaron |
+| Cancelación / revocación del consentimiento | Baja del paciente: los datos quedan bloqueados y solo se conservan por la retención de la NOM-004 |
+| Oposición | Casilla "No desea recibir recordatorios ni avisos" en la ficha. Las citas se siguen agendando |
+
+Solo el administrador ve y gestiona las solicitudes (`ARCO_ROLES`). Una solicitud resuelta ya no
+cambia: la base exige respuesta, fecha y responsable al cerrarla.
+
+### Retención de 5 años (pendiente)
+
+Política decidida para cuando se construya: pasados 5 años desde el último acto médico de un
+paciente dado de baja, el sistema **lista** los expedientes que ya pueden suprimirse y el
+administrador **confirma** cada supresión; los datos se **anonimizan** (no se borran filas, para no
+romper la bitácora append-only ni las relaciones). No habrá purga automática.
 
 ## Medidas técnicas transversales
 

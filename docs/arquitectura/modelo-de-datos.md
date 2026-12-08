@@ -36,6 +36,8 @@ erDiagram
   patients ||--o{ appointments : "agenda"
   patients ||--o{ payments : "paga"
   appointments ||--o{ payments : "se cobra en"
+  patients ||--o{ arco_requests : "solicita"
+  users ||--o{ arco_requests : "registra y resuelve"
 
   users { uuid id string clerk_id string email enum role bool is_active }
   providers { uuid id uuid user_id string specialty string license_number int default_duration }
@@ -45,6 +47,7 @@ erDiagram
   appointments { uuid id uuid provider_id uuid patient_id timestamptz starts_at timestamptz ends_at enum status }
   payments { uuid id uuid patient_id uuid appointment_id decimal amount enum method enum status }
   audit_logs { uuid id uuid user_id string action string entity_type uuid entity_id json changes }
+  arco_requests { uuid id uuid patient_id enum type enum status date received_on date due_on }
 ```
 
 ### `users`
@@ -76,6 +79,8 @@ Datos de identificación. Notas:
   Lo mantiene la API al crear y editar.
 - `consent_given_at`: momento en que se aceptó el aviso de privacidad. Obligatorio al crear.
 - `deleted_at`: baja lógica; el expediente se conserva por retención (NOM-004).
+- `reminders_opt_out_at`: momento en que el paciente se opuso a recibir recordatorios y avisos
+  (derecho de oposición); `null` si los acepta. Notificaciones no debe enviarle nada si tiene valor.
 
 ### `appointments`
 Cita entre un médico y un paciente. Estados (`AppointmentStatus`):
@@ -110,13 +115,25 @@ stateDiagram-v2
 Cobro a un paciente, opcionalmente ligado a una cita. Métodos `CASH`, `TRANSFER`, `CARD`; estados
 `PENDING`, `PAID`, `REFUNDED`. No incluye facturación (CFDI).
 
+### `arco_requests`
+Solicitudes de derechos ARCO de un paciente (también de pacientes dados de baja). Tipos
+(`ArcoRequestType`): `ACCESS`, `RECTIFICATION`, `CANCELLATION`, `OPPOSITION`,
+`CONSENT_REVOCATION`. Estados (`ArcoRequestStatus`): `PENDING`, `COMPLETED`, `DENIED`.
+
+- `received_on` y `due_on` son fechas de calendario de la clínica; `due_on` = 20 días hábiles después
+  de `received_on` (`arcoDueDate` en `@medicalos/types`, con los feriados de la LFT).
+- Al resolver se guardan `response`, `resolved_at` y `resolved_by_id`. El `CHECK`
+  `arco_requests_resolution_check` exige que los tres existan si y solo si el estado no es `PENDING`;
+  `arco_requests_due_check` impide un plazo anterior a la recepción.
+- Resolver es optimista: solo se actualiza si sigue `PENDING` (409 `ALREADY_RESOLVED` si no).
+
 ### `audit_logs`
 Bitácora append-only. Ver [auditoría](auditoria.md).
 
 ## Fuera del modelo por ahora
 
 Expediente clínico (notas SOAP), diagnósticos, recetas, órdenes de estudios, adjuntos, sucursales y
-consultorios, facturas y solicitudes ARCO.
+consultorios y facturas.
 
 ## Tipos duplicados
 

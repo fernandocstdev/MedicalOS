@@ -6,7 +6,7 @@ import { loadPatient } from '../load';
 
 const originalValues = (p: Patient): Record<string, string> => ({
   firstName: p.firstName, lastName: p.lastName, dateOfBirth: p.dateOfBirth, sex: p.sex,
-  curp: p.curp ?? '', phone: p.phone, email: p.email ?? '',
+  curp: p.curp ?? '', phone: p.phone, email: p.email ?? '', remindersOptOut: p.remindersOptOutAt ? 'on' : '',
 });
 
 export default async function EditPatientPage(props: PageProps<'/pacientes/[id]/editar'>) {

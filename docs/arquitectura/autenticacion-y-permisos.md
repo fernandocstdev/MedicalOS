@@ -73,7 +73,7 @@ remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) 
 
 | Rol | Etiqueta en UI | Hoy puede |
 |---|---|---|
-| `CLINIC_ADMIN` | Administrador | Todo, incluida la baja de pacientes y el alta de médicos |
+| `CLINIC_ADMIN` | Administrador | Todo, incluida la baja de pacientes, el alta de médicos y las solicitudes ARCO |
 | `DOCTOR` | Médico | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar **su propio** horario y bloqueos |
 | `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar horarios y bloqueos de cualquier médico |
 | `ASSISTANT` | Asistente | Ver, crear y editar pacientes; agendar y llevar el estado de las citas |
@@ -90,7 +90,8 @@ etiqueta en `ROLE_LABELS`, decidir en qué grupos entra y actualizar la matriz d
 ## Matriz de permisos por endpoint
 
 Mantener esta tabla al agregar endpoints. La de pacientes está verificada por
-[`patients.controller.spec.ts`](../../apps/api/src/patients/patients.controller.spec.ts).
+[`patients.controller.spec.ts`](../../apps/api/src/patients/patients.controller.spec.ts) y la de
+solicitudes ARCO por [`arco.controller.spec.ts`](../../apps/api/src/arco/arco.controller.spec.ts).
 
 | Endpoint | Admin | Médico | Recepción | Asistente | Contador |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -100,12 +101,14 @@ Mantener esta tabla al agregar endpoints. La de pacientes está verificada por
 | `POST /patients` | ✓ | ✓ | ✓ | ✓ | — |
 | `PATCH /patients/:id` | ✓ | ✓ | ✓ | ✓ | — |
 | `DELETE /patients/:id` | ✓ | — | — | — | — |
+| `GET /patients/:id/export` | ✓ | — | — | — | — |
 | `PATCH /clinic/privacy-notice` | ✓ | — | — | — | — |
 | `GET /users` | ✓ | — | — | — | — |
 | `GET /providers`, `GET /providers/:id`, `GET /providers/:id/availability` | ✓ | ✓ | ✓ | ✓ | — |
 | `POST /providers`, `PATCH /providers/:id` | ✓ | — | — | — | — |
 | `PUT /providers/:id/schedule`, `POST`/`DELETE /providers/:id/blocks` | ✓ | Solo el suyo | ✓ | — | — |
 | `GET /appointments`, `GET /appointments/:id`, `POST /appointments`, `PATCH /appointments/:id/status` | ✓ | ✓ | ✓ | ✓ | — |
+| `GET /arco-requests`, `GET /arco-requests/:id`, `POST /arco-requests`, `PATCH /arco-requests/:id/resolution` | ✓ | — | — | — | — |
 
 "Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil
 sea suyo (`canManageSchedule` en `@medicalos/types`); si no, 403.

@@ -81,6 +81,7 @@ Validaciones en [`patient.ts`](../../packages/@medicalos/validations/src/patient
 | `phone` | string | Acepta espacios, guiones y `+52`; se guarda como 10 dígitos |
 | `email` | string \| null | Se guarda en minúsculas |
 | `consentGivenAt` | ISO 8601 \| null | Momento del consentimiento de privacidad |
+| `remindersOptOutAt` | ISO 8601 \| null | Momento en que se opuso a recibir recordatorios y avisos (derecho de oposición) |
 | `createdAt`, `updatedAt` | ISO 8601 | |
 
 En campos opcionales, `""` equivale a `null`.
@@ -116,17 +117,76 @@ Cuerpo: todos los campos editables más `"privacyConsent": true` (obligatorio, L
 campos desconocidos. Responde el `Patient` creado. Auditado (`patient.create`). Todos los roles
 salvo Contador.
 
+Acepta `remindersOptOut` (boolean, opcional): `true` guarda la oposición con la fecha actual.
+
 Errores propios: 403 si se alcanzó `maxPatients` del plan; 409 si la CURP ya existe.
 
 ### `PATCH /patients/:id`
 
 Cuerpo: uno o más campos editables (sin `privacyConsent`). Responde el `Patient` actualizado.
 Auditado (`patient.update`, con los nombres de los campos enviados). Todos los roles salvo Contador.
+`remindersOptOut: true` conserva la fecha original si ya se había opuesto; `false` la borra.
 
 ### `DELETE /patients/:id`
 
 Solo `CLINIC_ADMIN`. Baja lógica (`deleted_at`); el registro se conserva. Responde `{ "id": "…" }`.
 Auditado (`patient.delete`).
+
+### `GET /patients/:id/export`
+
+Solo `CLINIC_ADMIN`. Copia de los datos personales para atender el derecho de acceso; incluye
+pacientes dados de baja (`deletedAt`). Auditado (`patient.export`). 404 si no existe.
+
+```json
+{
+  "generatedAt": "2026-12-08T22:00:00.000Z",
+  "clinic": { "name": "Clínica ABC", "legalName": "Clínica ABC S.C." },
+  "patient": { "id": "…", "firstName": "Ana", "…": "…", "remindersOptOutAt": null, "deletedAt": null },
+  "appointments": [{ "startsAt": "…", "endsAt": "…", "status": "COMPLETED", "reason": "…",
+    "cancelledAt": null, "cancellationReason": null,
+    "provider": { "firstName": "…", "lastName": "…", "specialty": "…" } }],
+  "arcoRequests": [{ "type": "ACCESS", "status": "COMPLETED", "receivedOn": "2026-12-08", "resolvedAt": "…" }]
+}
+```
+
+## Solicitudes ARCO
+
+Solo `CLINIC_ADMIN`. Validaciones en [`arco.ts`](../../packages/@medicalos/validations/src/arco.ts).
+
+### Objeto `ArcoRequest`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | uuid | |
+| `type` | `ACCESS` \| `RECTIFICATION` \| `CANCELLATION` \| `OPPOSITION` \| `CONSENT_REVOCATION` | |
+| `status` | `PENDING` \| `COMPLETED` \| `DENIED` | |
+| `receivedOn` | `AAAA-MM-DD` | Día en que llegó, en la zona de la clínica |
+| `dueOn` | `AAAA-MM-DD` | 20 días hábiles después de `receivedOn` (sin fines de semana ni feriados de la LFT) |
+| `description` | string | 1–2000 caracteres |
+| `response` | string \| null | Respuesta dada al titular, al resolver |
+| `resolvedAt` | ISO 8601 \| null | |
+| `createdAt` | ISO 8601 | |
+| `patient` | `{ id, firstName, lastName, deleted }` | `deleted` si el paciente está dado de baja |
+| `createdBy`, `resolvedBy` | `{ id, firstName, lastName }` (`resolvedBy` puede ser null) | |
+
+### `GET /arco-requests?status=…&patientId=…`
+
+Pendientes primero y por fecha límite; hasta 200. Sin auditoría.
+
+### `GET /arco-requests/:id`
+
+404 si no existe. Auditado (`arco_request.read`).
+
+### `POST /arco-requests`
+
+Cuerpo: `patientId`, `type`, `receivedOn`, `description`. 400 si `receivedOn` es posterior a hoy en
+la zona de la clínica; 404 si el paciente no existe (se aceptan dados de baja). Auditado
+(`arco_request.create`).
+
+### `PATCH /arco-requests/:id/resolution`
+
+Cuerpo: `status` (`COMPLETED` o `DENIED`) y `response` (1–2000). Solo resuelve si sigue `PENDING`;
+si no, 409 `ALREADY_RESOLVED`. Auditado (`arco_request.resolve`).
 
 ## Usuarios
 
@@ -258,3 +318,4 @@ Responden `{ "code": "…", "message": "…" }` para que la interfaz muestre su 
 | `SLOT_TAKEN` | Se encima con otra cita no cancelada del médico (también si dos personas agendan a la vez) |
 | `INVALID_TRANSITION` | El cambio de estado no está permitido o la cita cambió mientras tanto |
 | `TOO_EARLY` | Marcar `NO_SHOW` antes de la hora de inicio |
+| `ALREADY_RESOLVED` | Resolver una solicitud ARCO que ya no está pendiente |

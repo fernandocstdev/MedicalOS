@@ -7,7 +7,7 @@ const ID = '7d1f0c0e-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const row = {
   id: ID, firstName: 'Ana', lastName: 'Pérez', dateOfBirth: new Date('1990-05-17T00:00:00Z'), sex: 'FEMALE',
   curp: null, phone: '5512345678', email: null, consentGivenAt: new Date('2026-01-01T00:00:00Z'),
-  deletedAt: null, createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'),
+  remindersOptOutAt: null, deletedAt: null, createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'),
 };
 const input = {
   firstName: 'Ana', lastName: 'Pérez', dateOfBirth: '1990-05-17', sex: 'FEMALE' as const,
@@ -21,6 +21,7 @@ function mockDb() {
     count:     jest.fn().mockResolvedValue(1),
     create:    jest.fn().mockResolvedValue(row),
     update:    jest.fn().mockResolvedValue(row),
+    findUnique: jest.fn(),
   };
   return { db: { patient } as unknown as PrismaClient, patient };
 }
@@ -98,5 +99,67 @@ describe('PatientsService', () => {
     const { db, patient } = mockDb();
     await service.remove(db, ID);
     expect(patient.update).toHaveBeenCalledWith({ where: { id: ID }, data: { deletedAt: expect.any(Date) } });
+  });
+});
+
+describe('PatientsService: oposición a recordatorios', () => {
+  it('al registrar guarda desde cuándo se opone, o null si no', async () => {
+    const { db, patient } = mockDb();
+    await service.create(db, PlanType.PRO, { ...input, remindersOptOut: true });
+    await service.create(db, PlanType.PRO, input);
+
+    expect(patient.create.mock.calls[0][0].data.remindersOptOutAt).toBeInstanceOf(Date);
+    expect(patient.create.mock.calls[1][0].data.remindersOptOutAt).toBeNull();
+    expect(patient.create.mock.calls[0][0].data).not.toHaveProperty('remindersOptOut');
+  });
+
+  it('al editar conserva la fecha original, la quita al retirar la oposición y no la toca si no viene', async () => {
+    const since = new Date('2026-03-01T00:00:00Z');
+    const { db, patient } = mockDb();
+    patient.findFirst.mockResolvedValue({ ...row, remindersOptOutAt: since });
+
+    await service.update(db, ID, { remindersOptOut: true });
+    await service.update(db, ID, { remindersOptOut: false });
+    await service.update(db, ID, { phone: '5599999999' });
+
+    expect(patient.update.mock.calls[0][0].data.remindersOptOutAt).toEqual(since);
+    expect(patient.update.mock.calls[1][0].data.remindersOptOutAt).toBeNull();
+    expect(patient.update.mock.calls[2][0].data).not.toHaveProperty('remindersOptOutAt');
+  });
+});
+
+describe('PatientsService.export', () => {
+  const tenant = { name: 'Clínica Demo', legalName: 'Clínica Demo S.C.' };
+  const NOW = new Date('2026-12-08T18:00:00Z');
+
+  it('incluye datos, citas y solicitudes ARCO, también de un paciente dado de baja', async () => {
+    const { db, patient } = mockDb();
+    patient.findUnique.mockResolvedValue({
+      ...row,
+      deletedAt: new Date('2026-06-01T00:00:00Z'),
+      appointments: [{
+        startsAt: new Date('2026-05-04T15:00:00Z'), endsAt: new Date('2026-05-04T15:30:00Z'), status: 'COMPLETED',
+        reason: 'Revisión', cancelledAt: null, cancellationReason: null,
+        provider: { specialty: 'Pediatría', user: { firstName: 'Luis', lastName: 'Gómez' } },
+      }],
+      arcoRequests: [{ type: 'ACCESS', status: 'PENDING', receivedOn: new Date('2026-12-07T00:00:00Z'), resolvedAt: null }],
+    });
+
+    const result = await service.export(db, tenant, ID, NOW);
+
+    expect(patient.findUnique.mock.calls[0][0].where).toEqual({ id: ID });
+    expect(result.generatedAt).toBe(NOW.toISOString());
+    expect(result.clinic).toEqual(tenant);
+    expect(result.patient).toMatchObject({ id: ID, deletedAt: '2026-06-01T00:00:00.000Z', remindersOptOutAt: null });
+    expect(result.appointments).toEqual([expect.objectContaining({
+      status: 'COMPLETED', provider: { firstName: 'Luis', lastName: 'Gómez', specialty: 'Pediatría' },
+    })]);
+    expect(result.arcoRequests).toEqual([{ type: 'ACCESS', status: 'PENDING', receivedOn: '2026-12-07', resolvedAt: null }]);
+  });
+
+  it('404 si el paciente no existe', async () => {
+    const { db, patient } = mockDb();
+    patient.findUnique.mockResolvedValue(null);
+    await expect(service.export(db, tenant, ID)).rejects.toThrow(NotFoundException);
   });
 });

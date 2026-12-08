@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type Patient, type PrismaClient } from '@medicalos/db';
+import { Prisma, type Patient, type PrismaClient, type Tenant } from '@medicalos/db';
 import { PLAN_LIMITS, type PlanType } from '@medicalos/types';
 import type { CreatePatientInput, ListPatientsQuery, UpdatePatientInput } from '@medicalos/validations';
 
@@ -13,8 +13,30 @@ export interface PatientDto {
   phone:          string;
   email:          string | null;
   consentGivenAt: string | null;
+  /** Desde cuándo se opone a recibir recordatorios y avisos; null = los acepta */
+  remindersOptOutAt: string | null;
   createdAt:      string;
   updatedAt:      string;
+}
+
+/**
+ * Todo lo que la clínica guarda de un paciente, para responder una solicitud de acceso (ARCO).
+ * Incluye a pacientes dados de baja: sus datos siguen guardados por retención.
+ */
+export interface PatientExportDto {
+  generatedAt: string;
+  clinic:      { name: string; legalName: string | null };
+  patient:     PatientDto & { deletedAt: string | null };
+  appointments: {
+    startsAt:           string;
+    endsAt:             string;
+    status:             string;
+    reason:             string | null;
+    cancelledAt:        string | null;
+    cancellationReason: string | null;
+    provider:           { firstName: string; lastName: string; specialty: string };
+  }[];
+  arcoRequests: { type: string; status: string; receivedOn: string; resolvedAt: string | null }[];
 }
 
 /** Resumen para listas y búsquedas: sin CURP ni correo. */
@@ -63,12 +85,14 @@ export class PatientsService {
       throw new ForbiddenException(`Plan limit reached: ${maxPatients} patients`);
     }
 
-    const { privacyConsent: _consent, dateOfBirth, ...fields } = input;
+    const { privacyConsent: _consent, remindersOptOut, dateOfBirth, ...fields } = input;
+    const now = new Date();
     const patient = await withConflictCheck(() => db.patient.create({
       data: {
         ...fields,
-        dateOfBirth:    toDate(dateOfBirth),
-        consentGivenAt: new Date(),
+        dateOfBirth:       toDate(dateOfBirth),
+        consentGivenAt:    now,
+        remindersOptOutAt: remindersOptOut ? now : null,
         searchName:     searchNameOf(fields.firstName, fields.lastName),
       },
     }));
@@ -77,19 +101,63 @@ export class PatientsService {
 
   async update(db: PrismaClient, id: string, input: UpdatePatientInput): Promise<PatientDto> {
     const current = await this.get(db, id);
-    const { dateOfBirth, ...fields } = input;
+    const { dateOfBirth, remindersOptOut, ...fields } = input;
     const nameChanged = fields.firstName !== undefined || fields.lastName !== undefined;
     const patient = await withConflictCheck(() => db.patient.update({
       where: { id },
       data:  {
         ...fields,
         ...(dateOfBirth ? { dateOfBirth: toDate(dateOfBirth) } : {}),
+        // Conserva la fecha original si ya se oponía
+        ...(remindersOptOut === undefined ? {} : {
+          remindersOptOutAt: remindersOptOut ? (current.remindersOptOutAt ? new Date(current.remindersOptOutAt) : new Date()) : null,
+        }),
         ...(nameChanged
           ? { searchName: searchNameOf(fields.firstName ?? current.firstName, fields.lastName ?? current.lastName) }
           : {}),
       },
     }));
     return toDto(patient);
+  }
+
+  /** Datos del paciente para el derecho de acceso (ARCO), aunque esté dado de baja. */
+  async export(db: PrismaClient, tenant: Pick<Tenant, 'name' | 'legalName'>, id: string, now = new Date()): Promise<PatientExportDto> {
+    const patient = await db.patient.findUnique({
+      where:   { id },
+      include: {
+        appointments: {
+          orderBy: { startsAt: 'desc' },
+          include: { provider: { select: { specialty: true, user: { select: { firstName: true, lastName: true } } } } },
+        },
+        arcoRequests: { orderBy: { receivedOn: 'desc' } },
+      },
+    });
+    if (!patient) throw new NotFoundException('Patient not found');
+
+    return {
+      generatedAt: now.toISOString(),
+      clinic:      { name: tenant.name, legalName: tenant.legalName },
+      patient:     { ...toDto(patient), deletedAt: patient.deletedAt?.toISOString() ?? null },
+      appointments: patient.appointments.map((appointment) => ({
+        startsAt:           appointment.startsAt.toISOString(),
+        endsAt:             appointment.endsAt.toISOString(),
+        status:             appointment.status,
+        reason:             appointment.reason,
+        cancelledAt:        appointment.cancelledAt?.toISOString() ?? null,
+        cancellationReason: appointment.cancellationReason,
+        provider: {
+          firstName: appointment.provider.user.firstName,
+          lastName:  appointment.provider.user.lastName,
+          specialty: appointment.provider.specialty,
+        },
+      })),
+      arcoRequests: patient.arcoRequests.map((request) => ({
+        type:       request.type,
+        status:     request.status,
+        receivedOn: toDateString(request.receivedOn),
+        resolvedAt: request.resolvedAt?.toISOString() ?? null,
+      })),
+    };
   }
 
   /** Borrado lógico: el expediente se conserva por retención (NOM-004). */
@@ -150,6 +218,7 @@ function toDto(patient: Patient): PatientDto {
     phone:          patient.phone,
     email:          patient.email,
     consentGivenAt: patient.consentGivenAt?.toISOString() ?? null,
+    remindersOptOutAt: patient.remindersOptOutAt?.toISOString() ?? null,
     createdAt:      patient.createdAt.toISOString(),
     updatedAt:      patient.updatedAt.toISOString(),
   };

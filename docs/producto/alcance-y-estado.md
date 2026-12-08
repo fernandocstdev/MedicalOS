@@ -25,8 +25,8 @@ Estado al 7 de diciembre de 2026.
 
 | # | Módulo | Estado | Qué hay |
 |---|---|---|---|
-| 1 | Dashboard administrativo | Inicial | Inicio con saludo, rol y accesos rápidos |
-| 2 | Gestión de pacientes | **Hecho** | API y pantallas: lista con búsqueda, alta, ficha, edición, baja lógica |
+| 1 | Dashboard administrativo | Inicial | Inicio con saludo, rol, accesos rápidos y aviso de solicitudes ARCO vencidas o por vencer (admin) |
+| 2 | Gestión de pacientes | **Hecho** | API y pantallas: lista con búsqueda, alta, ficha, edición, baja lógica, oposición a recordatorios y copia de sus datos (derecho de acceso) |
 | 3 | Agenda médica | Hecho | Médicos, horario semanal, bloqueos y espacios libres; calendario por día y semana (uno o todos los médicos); agendar sin empalmes; ciclo de la cita (confirmar, en consulta, completar, cancelar, no asistió) y citas en la ficha del paciente. Falta reprogramar y los recordatorios (Notificaciones) |
 | 4 | Consultas médicas | Pendiente | — |
 | 5 | Expediente clínico | Pendiente (v2) | Notas SOAP y adjuntos planeados para v2 |
@@ -34,13 +34,14 @@ Estado al 7 de diciembre de 2026.
 | 7 | Estudios clínicos | Pendiente | — |
 | 8 | Pagos y facturación | Modelo de datos | Tabla `payments` (efectivo, transferencia, tarjeta). Sin CFDI |
 | 9 | Reportes | Pendiente | — |
-| 10 | Configuración del sistema | Inicial | Aviso de privacidad (datos del responsable). Zona horaria y plan siguen sin pantalla |
+| 10 | Configuración del sistema | Inicial | Aviso de privacidad (datos del responsable) y solicitudes ARCO. Zona horaria y plan siguen sin pantalla |
 | 11 | Usuarios y permisos | Parcial | RBAC en la API; el admin se crea con un script. Sin pantalla de usuarios |
 | 12 | Notificaciones | Pendiente | Variables de Resend y Twilio reservadas; Redis en docker-compose |
 
 Otros requerimientos del alcance que aún no tienen módulo: recordatorios automáticos de citas
 (dependen de Notificaciones), almacenamiento de documentos e imágenes (variables de Cloudflare R2
-reservadas) y solicitudes ARCO (v2).
+reservadas) y la supresión de expedientes al cumplir la retención de 5 años (política decidida en
+[normativa](../cumplimiento/normativa.md#retención-de-5-años-pendiente)).
 
 ## Planes de suscripción
 

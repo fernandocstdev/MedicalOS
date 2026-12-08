@@ -43,6 +43,8 @@ const patientFields = {
   ),
   phone:       phoneSchema,
   email:       optionalEmpty(z.string().trim().toLowerCase().email('Correo inválido').max(320)),
+  /** Oposición a recibir recordatorios y avisos (LFPDPPP). La API guarda desde cuándo. */
+  remindersOptOut: z.boolean().optional(),
 };
 
 export const createPatientSchema = z.object({

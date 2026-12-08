@@ -1,0 +1,134 @@
+import { ArrowLeftIcon } from 'lucide-react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { APPOINTMENT_STATUS_LABELS, ARCO_REQUEST_STATUS_LABELS, ARCO_REQUEST_TYPE_LABELS, type AppointmentStatusName } from '@medicalos/types';
+import { Button } from '@/components/ui/button';
+import { doctorName, formatDateTime } from '@/lib/agenda';
+import { ApiError, apiFetch } from '@/lib/api-client';
+import type { PatientExport } from '@/lib/arco';
+import { requireArcoAdmin } from '@/lib/arco-server';
+import { formatDate, formatPhone, SEX_LABELS } from '@/lib/patients';
+import { PrintButton } from './print-button';
+
+/**
+ * Copia de los datos personales del paciente para atender el derecho de acceso.
+ * Funciona también con pacientes dados de baja (se abre desde la solicitud ARCO).
+ */
+export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/datos'>) {
+  const { id } = await props.params;
+  const { timeZone } = await requireArcoAdmin();
+
+  const data = await apiFetch<PatientExport>(`/patients/${encodeURIComponent(id)}/export`).catch((error) => {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
+    throw error;
+  });
+  const { patient, clinic } = data;
+  const dateTime = (iso: string) => formatDateTime(iso, timeZone);
+
+  const personal = [
+    ['Nombre', `${patient.firstName} ${patient.lastName}`],
+    ['Fecha de nacimiento', formatDate(patient.dateOfBirth)],
+    ['Sexo', SEX_LABELS[patient.sex]],
+    ['CURP', patient.curp ?? '—'],
+    ['Teléfono', formatPhone(patient.phone)],
+    ['Correo', patient.email ?? '—'],
+  ] as const;
+  const privacy = [
+    ['Aviso de privacidad', patient.consentGivenAt ? `Aceptado el ${dateTime(patient.consentGivenAt)}` : 'Sin registro'],
+    ['Recordatorios y avisos', patient.remindersOptOutAt ? `Se opuso el ${dateTime(patient.remindersOptOutAt)}` : 'Los acepta'],
+    ['Registrado', dateTime(patient.createdAt)],
+    ['Última modificación', dateTime(patient.updatedAt)],
+    ...(patient.deletedAt ? [['Dado de baja', dateTime(patient.deletedAt)] as const] : []),
+  ] as const;
+
+  return (
+    <div className="max-w-3xl">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <Button asChild variant="ghost" size="sm" className="-ml-2">
+          <Link href={patient.deletedAt ? '/solicitudes-arco' : `/pacientes/${patient.id}`}>
+            <ArrowLeftIcon /> {patient.deletedAt ? 'Solicitudes ARCO' : 'Ficha del paciente'}
+          </Link>
+        </Button>
+        <PrintButton />
+      </div>
+
+      <article className="flex flex-col gap-6 text-sm">
+        <header>
+          <p className="text-muted-foreground">{clinic.legalName ?? clinic.name}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Datos personales del paciente</h1>
+          <p className="text-muted-foreground">
+            Copia generada el {dateTime(data.generatedAt)} para atender el derecho de acceso (LFPDPPP).
+          </p>
+        </header>
+
+        {[['Datos de identificación y contacto', personal], ['Privacidad y registro', privacy]].map(([title, rows]) => (
+          <section key={title as string} className="break-inside-avoid">
+            <h2 className="mb-2 text-base font-semibold">{title as string}</h2>
+            <dl className="grid gap-x-6 gap-y-3 rounded-lg border p-4 sm:grid-cols-2">
+              {(rows as readonly (readonly [string, string])[]).map(([label, text]) => (
+                <div key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="tabular-nums">{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+
+        <section>
+          <h2 className="mb-2 text-base font-semibold">Citas ({data.appointments.length})</h2>
+          {data.appointments.length === 0 ? (
+            <p className="text-muted-foreground">Sin citas registradas.</p>
+          ) : (
+            <table className="w-full border-collapse text-left">
+              <thead className="text-muted-foreground">
+                <tr className="border-b">
+                  <th className="py-2 pr-3 font-normal">Fecha</th>
+                  <th className="py-2 pr-3 font-normal">Médico</th>
+                  <th className="py-2 pr-3 font-normal">Motivo</th>
+                  <th className="py-2 font-normal">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.appointments.map((appointment, index) => (
+                  <tr key={index} className="break-inside-avoid border-b align-top">
+                    <td className="py-2 pr-3 tabular-nums">{dateTime(appointment.startsAt)}</td>
+                    <td className="py-2 pr-3">{doctorName(appointment.provider)} · {appointment.provider.specialty}</td>
+                    <td className="py-2 pr-3">{appointment.reason ?? '—'}</td>
+                    <td className="py-2">
+                      {APPOINTMENT_STATUS_LABELS[appointment.status as AppointmentStatusName] ?? appointment.status}
+                      {appointment.cancellationReason && (
+                        <span className="block text-muted-foreground">{appointment.cancellationReason}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        {data.arcoRequests.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-base font-semibold">Solicitudes de derechos ARCO</h2>
+            <ul className="flex flex-col divide-y rounded-lg border">
+              {data.arcoRequests.map((request, index) => (
+                <li key={index} className="flex flex-wrap justify-between gap-2 px-4 py-2">
+                  <span>{ARCO_REQUEST_TYPE_LABELS[request.type]} · recibida el {formatDate(request.receivedOn)}</span>
+                  <span className="text-muted-foreground">
+                    {ARCO_REQUEST_STATUS_LABELS[request.status]}
+                    {request.resolvedAt && ` el ${dateTime(request.resolvedAt)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <p className="text-xs text-muted-foreground">
+          El expediente clínico se conserva al menos 5 años conforme a la NOM-004-SSA3-2012.
+        </p>
+      </article>
+    </div>
+  );
+}

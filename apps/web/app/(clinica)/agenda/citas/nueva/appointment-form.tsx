@@ -1,8 +1,8 @@
 'use client';
 
-import { SearchIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, useEffect, useState, useTransition } from 'react';
+import { PatientPicker } from '@/components/patient-picker';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -10,8 +10,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { formatTime, type Availability } from '@/lib/agenda';
-import { formatPhone, type PatientSummary } from '@/lib/patients';
-import { createAppointment, loadSlots, searchPatients, type AppointmentFormState } from '../actions';
+import type { PatientSummary } from '@/lib/patients';
+import { createAppointment, loadSlots, type AppointmentFormState } from '../actions';
 
 interface Props {
   providers:      { id: string; name: string }[];
@@ -32,9 +32,6 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
   const [loadingSlots, startLoadingSlots] = useTransition();
 
   const [patient, setPatient] = useState(initialPatient);
-  const [query, setQuery]     = useState('');
-  const [results, setResults] = useState<PatientSummary[]>([]);
-  const [searching, startSearching] = useTransition();
 
   const refreshSlots = (nextProvider: string, nextDate: string) => {
     setStartsAt('');
@@ -47,20 +44,12 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
     if (state.staleSlots) refreshSlots(providerId, date);
   }, [state]); // solo al recibir una respuesta nueva del servidor
 
-  // Búsqueda con una pausa corta para no consultar en cada tecla
-  useEffect(() => {
-    if (patient || query.trim().length < 2) { setResults([]); return; }
-    const timer = setTimeout(() => startSearching(async () => setResults(await searchPatients(query))), 250);
-    return () => clearTimeout(timer);
-  }, [query, patient]);
-
   const error = (name: string) => state.fieldErrors?.[name];
 
   return (
     <form action={formAction} noValidate>
       <input type="hidden" name="providerId" value={providerId} />
       <input type="hidden" name="startsAt" value={startsAt} />
-      <input type="hidden" name="patientId" value={patient?.id ?? ''} />
 
       <Card>
         <CardContent className="flex flex-col gap-6">
@@ -115,47 +104,8 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
 
           <Field data-invalid={error('patientId') ? true : undefined}>
             <FieldLabel htmlFor="patient-search">Paciente</FieldLabel>
-            {patient ? (
-              <div className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2">
-                <div>
-                  <div className="text-sm font-medium">{patient.firstName} {patient.lastName}</div>
-                  <div className="text-xs text-muted-foreground tabular-nums">{formatPhone(patient.phone)}</div>
-                </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => { setPatient(null); setQuery(''); }}>
-                  <XIcon /> Cambiar
-                </Button>
-              </div>
-            ) : (
-              <div>
-                <div className="relative">
-                  <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input id="patient-search" value={query} onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Nombre, apellido, teléfono o CURP" autoComplete="off" className="pl-9"
-                    aria-invalid={error('patientId') ? true : undefined} aria-controls="patient-results" />
-                </div>
-                {query.trim().length >= 2 && (
-                  <ul id="patient-results" role="listbox" aria-label="Pacientes encontrados"
-                    className="mt-2 flex flex-col divide-y rounded-lg border bg-card">
-                    {searching && results.length === 0 ? (
-                      <li className="px-3 py-2 text-sm text-muted-foreground">Buscando…</li>
-                    ) : results.length === 0 ? (
-                      <li className="px-3 py-2 text-sm text-muted-foreground">
-                        Sin resultados.{' '}
-                        <Link href="/pacientes/nuevo" target="_blank" className="text-primary underline">Registrar paciente</Link>
-                      </li>
-                    ) : results.map((item) => (
-                      <li key={item.id} role="option" aria-selected={false}>
-                        <button type="button" onClick={() => setPatient(item)}
-                          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted/50">
-                          <span className="font-medium">{item.lastName}, {item.firstName}</span>
-                          <span className="text-xs text-muted-foreground tabular-nums">{formatPhone(item.phone)}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
+            <PatientPicker id="patient-search" name="patientId" value={patient} onChange={setPatient}
+              invalid={Boolean(error('patientId'))} />
             {error('patientId') && <FieldError>{error('patientId')}</FieldError>}
           </Field>
 
