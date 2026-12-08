@@ -1,9 +1,34 @@
 # Alcance y estado
 
 MedicalOS es un SaaS para administrar consultorios y clínicas de cualquier especialidad (medicina
-general, pediatría, odontología, ginecología, psicología, nutrición…) desde una sola plataforma.
-El objetivo es digitalizar la operación completa: menos procesos manuales, información médica y
-administrativa centralizada, mejor atención al paciente.
+general, nutrición, fisioterapia, odontología, psicología, dermatología…) desde una sola plataforma:
+desde que el paciente agenda una cita hasta que recibe sus indicaciones, paga y continúa su
+seguimiento.
+
+El alcance sigue la propuesta funcional de 17 puntos (diciembre de 2026). Este documento la resume
+punto por punto y marca qué está construido. **Estado al 8 de diciembre de 2026.**
+
+Leyenda: **Hecho** · **Parcial** (hay una parte usable) · **Inicial** (solo lo mínimo) ·
+**Pendiente**.
+
+## Visión
+
+No es solo un sistema de expedientes: es la operación completa de la clínica. Tres diferenciadores:
+
+1. **Multiespecialidad.** Un solo sistema que se adapta a distintos profesionales y tipos de atención.
+2. **Personalización.** Cada clínica configura formularios, documentos, servicios y procesos sin
+   desarrollos a medida.
+3. **Gestión integral.** Agenda, paciente, consulta, expediente, documentos, cobro y seguimiento en un
+   flujo coherente.
+
+Principios de producto:
+
+- Diseñar primero los procesos comunes y extenderlos con configuración.
+- Experiencia sencilla para recepción y profesionales; no capturar dos veces lo mismo.
+- Seguridad, privacidad, trazabilidad y disponibilidad primero.
+- Módulos activables, para que una clínica pequeña no cargue con lo que no usa.
+- Validar cada etapa con clínicas piloto de dos o tres especialidades distintas.
+- APIs reutilizables para el portal del paciente y futuras apps móviles.
 
 ## Características transversales
 
@@ -11,37 +36,281 @@ administrativa centralizada, mejor atención al paciente.
 |---|---|---|
 | Multiempresa (varias clínicas por instalación) | Hecho | Un schema de Postgres por clínica. Ver [multi-tenancy](../arquitectura/multi-tenancy.md) |
 | Multiusuario | Hecho | Usuarios en Clerk, vinculados a `users` del schema de cada clínica |
-| Multirol | Hecho | Administrador, Médico, Recepción, Asistente y Contador |
-| Seguridad por roles y permisos | Parcial | `@Roles()` por endpoint. Aún no hay permisos finos ni pantalla para gestionarlos |
-| Multiespecialidad | Parcial | `providers.specialty` es texto libre; no hay plantillas por especialidad |
-| Trazabilidad de cambios | Hecho | Bitácora append-only. Ver [auditoría](../arquitectura/auditoria.md) |
-| Protección de datos de pacientes | Parcial | Consentimiento, borrado lógico, bitácora. Ver [normativa](../cumplimiento/normativa.md) |
-| Responsive (PC, tablet, móvil) | Hecho en lo construido | Tailwind v4 + shadcn/ui |
+| Multirol | Hecho | Administrador, Médico, Recepción, Asistente y Contador. Falta Enfermero |
+| Seguridad por roles y permisos | Parcial | `@Roles()` por endpoint. Sin permisos por sucursal o expediente ni pantalla para gestionarlos |
+| Multiespecialidad | Pendiente | `providers.specialty` es texto libre; no hay formularios por especialidad |
 | Sucursales y consultorios | Pendiente | No hay modelo de datos todavía |
+| Módulos activables por plan | Parcial | `PLAN_LIMITS` limita médicos y pacientes; no activa ni desactiva módulos |
+| Trazabilidad de cambios | Hecho | Bitácora append-only. Ver [auditoría](../arquitectura/auditoria.md) |
+| Protección de datos de pacientes | Parcial | Ver [punto 13](#13-seguridad-y-cumplimiento-normativo--parcial) y [normativa](../cumplimiento/normativa.md) |
+| Responsive (PC, tablet, móvil) | Hecho en lo construido | Tailwind v4 + shadcn/ui |
 
-## Módulos
+## Funcionalidades por punto
 
-Estado al 7 de diciembre de 2026.
+### 1. Dashboard (Inicio) — Inicial
 
-| # | Módulo | Estado | Qué hay |
+- Hecho: saludo con el rol, accesos rápidos (disponibilidad, pacientes, registrar paciente) y aviso de
+  solicitudes ARCO vencidas o por vencer para el administrador.
+- Falta:
+  - Indicadores: citas del día, pacientes atendidos y pendientes, cancelaciones, pacientes nuevos,
+    ingresos del día, semana y mes, cuentas por cobrar y evolución de ingresos.
+  - Accesos a iniciar consulta, registrar un pago y consultar expedientes.
+  - Inicio distinto por rol: el médico ve sus próximas consultas y expedientes recientes; recepción,
+    agenda, confirmaciones y pagos; el administrador, estadísticas e ingresos.
+
+### 2. Gestión de pacientes — Parcial
+
+- Hecho:
+  - Ficha única por clínica con id propio: nombre, fecha de nacimiento (edad calculada), sexo, CURP,
+    teléfono y correo.
+  - Búsqueda por nombre, teléfono o CURP; alta, edición y baja lógica.
+  - Historial de citas en la ficha.
+  - Consentimiento del aviso de privacidad, oposición a recordatorios y copia de sus datos
+    (derecho de acceso).
+  - Bitácora de quién vio o cambió la ficha (sin guardar los valores).
+- Falta:
+  - Datos personales: dirección, ocupación, contacto de emergencia y fotografía.
+  - Información médica general: tipo de sangre, alergias, enfermedades preexistentes, medicamentos
+    actuales, antecedentes familiares y personales, cirugías y observaciones.
+  - Filtros (fecha de registro, etiquetas), etiquetas personalizadas, documentos adjuntos e historial
+    de pagos.
+  - Varios expedientes por especialidad para un mismo paciente, sin duplicar sus datos personales.
+
+### 3. Expediente clínico electrónico — Pendiente
+
+Un expediente general más apartados por especialidad.
+
+- Expediente general: historia clínica, antecedentes heredofamiliares, personales patológicos y no
+  patológicos, padecimiento actual, alergias, exploración física, signos vitales, diagnósticos,
+  tratamientos, medicamentos, estudios de laboratorio, archivos adjuntos y notas de evolución.
+- Por especialidad:
+
+| Especialidad | Lo propio |
+|---|---|
+| Medicina general | Diagnósticos, recetas, signos vitales, tratamientos y seguimiento |
+| Nutrición | Peso, talla, IMC, grasa corporal, masa muscular, medidas, planes alimenticios y evolución |
+| Fisioterapia | Evaluación física, movilidad, dolor, lesiones, ejercicios y sesiones |
+| Odontología | **Odontograma** (componente propio, no un formulario), tratamientos por pieza, radiografías y presupuestos |
+| Psicología | Evaluaciones, sesiones, notas de seguimiento y escalas |
+| Dermatología | Registro de lesiones con fotografías, diagnósticos y tratamientos |
+
+- Formularios personalizados por clínica (ver [modelo híbrido](#modelo-de-datos-híbrido)).
+- Una nota finalizada no se edita: se corrige con adendas que conservan el original, autor, fecha y
+  motivo.
+
+### 4. Gestión de consultas — Pendiente
+
+Flujo: agenda la cita → recepción marca la llegada (en espera) → el profesional inicia la consulta →
+captura la información clínica, el diagnóstico o evaluación y el tratamiento o plan de seguimiento →
+finaliza → programa la siguiente cita si corresponde. Cada consulta queda en el historial del paciente.
+
+- Hecho (desde la agenda): la cita pasa por "en consulta" y "completada".
+- Falta: la consulta en sí, plantillas, notas de evolución, diagnósticos frecuentes, reutilizar datos
+  de consultas anteriores, fotos y documentos, duración, estado y firma del profesional.
+
+### 5. Agenda y gestión de citas — Parcial
+
+- Hecho:
+  - Vistas por día y semana, de un médico o de todos.
+  - Horario semanal por médico (turnos partidos), bloqueos y días no disponibles.
+  - Espacios libres según la duración de consulta del médico; agendar sin empalmes (también si dos
+    personas agendan a la vez).
+  - Estados: pendiente de confirmación, confirmada, en consulta, finalizada, cancelada (con motivo)
+    y no asistió.
+- Falta:
+  - Estado "En espera" (el paciente llegó).
+  - Vista mensual, calendario por consultorio y por sucursal.
+  - Editar y reprogramar (idealmente arrastrando la cita).
+  - Duración por tipo de consulta o servicio, citas recurrentes y lista de espera.
+  - Automatizaciones: recordatorios por WhatsApp y correo, confirmación automática, enlaces seguros
+    para cancelar o reprogramar, página pública de reservaciones y avisos internos cuando se libera
+    un horario.
+
+### 6. Recetas, indicaciones y documentos — Pendiente
+
+- Documentos: recetas, órdenes de laboratorio y estudios, certificados médicos, incapacidades,
+  constancias de asistencia, planes alimenticios, rutinas de ejercicios, indicaciones
+  postoperatorias y resúmenes de consulta.
+- Generados desde la consulta, sin volver a capturar datos: PDF con plantillas personalizables,
+  logotipo, datos y cédula del profesional, firma e historial de documentos generados.
+
+### 7. Gestión administrativa y financiera — Inicial (solo modelo)
+
+- Hecho: tabla `payments` (efectivo, transferencia, tarjeta; pendiente, pagado, reembolsado),
+  opcionalmente ligada a una cita. Sin pantallas.
+- Falta:
+  - Cobros: pagos parciales, anticipos, pendientes, reembolsos, descuentos y cuentas por cobrar.
+  - Servicios y precios: catálogo, precio por consulta o tratamiento, paquetes de sesiones,
+    promociones y tarifas por profesional.
+  - Caja: apertura y cierre, ingresos y egresos, corte e historial.
+  - Facturación (módulo opcional): RFC, razón social, régimen fiscal, uso de CFDI y emisión de
+    CFDI 4.0 con un PAC.
+
+### 8. Profesionales y personal — Parcial
+
+- Hecho: perfil de médico con especialidad, cédula profesional, duración de consulta y horario;
+  alta de médicos por el administrador.
+- Falta:
+  - Pantalla de usuarios: altas, bajas y cambio de rol (hoy el admin inicial se crea con un script).
+  - Rol Enfermero.
+  - Fotografía, consultorios asignados, servicios y tarifas en el perfil.
+  - Asignar pacientes a profesionales, estadísticas por profesional y comisiones.
+
+### 9. Inventario e insumos — Pendiente
+
+Módulo activable: catálogo y existencias, entradas, salidas y ajustes, proveedores y costos, alertas
+de stock mínimo, lotes y caducidades, e historial de movimientos.
+
+### 10. Portal del paciente — Pendiente
+
+- Hecho: página pública del aviso de privacidad de cada clínica.
+- Falta: registro e inicio de sesión del paciente (aparte del personal); ver, agendar, cancelar y
+  reprogramar citas; historial de consultas y documentos compartidos; descargar recetas e
+  indicaciones; resultados de estudios autorizados; pagos y comprobantes; actualizar sus datos y
+  recibir notificaciones. Una app móvil puede venir después reutilizando la misma API.
+
+### 11. Reportes y estadísticas — Pendiente
+
+- Operativos: consultas por periodo, pacientes nuevos y recurrentes, cancelaciones, inasistencias,
+  consultas por profesional y servicios más solicitados.
+- Financieros: ingresos por periodo, profesional y servicio; pagos pendientes; gastos y utilidad
+  estimada.
+- Clínicos: evolución de pacientes, consultas por diagnóstico, tratamientos y seguimiento.
+- Exportación a Excel y PDF respetando los permisos sobre información clínica.
+
+### 12. Configuración de la clínica — Inicial
+
+- Hecho: datos del responsable para el aviso de privacidad (razón social, domicilio, correo y
+  teléfono). La zona horaria existe en la base, sin pantalla.
+- Falta:
+  - General: nombre comercial, logotipo, dirección, teléfono, datos fiscales, sucursales,
+    consultorios y horarios de atención.
+  - Clínica: especialidades, servicios, tipos y duración de consulta, formularios, plantillas de
+    documentos y catálogos de diagnósticos.
+  - Usuarios: crear, asignar roles y permisos, desactivar y consultar su actividad.
+
+### 13. Seguridad y cumplimiento normativo — Parcial
+
+Detalle por norma en [normativa](../cumplimiento/normativa.md).
+
+| Medida | Estado |
+|---|---|
+| Autenticación segura y recuperación de contraseña | Hecho (Clerk) |
+| Autenticación de dos factores | Disponible en Clerk; falta exigirla |
+| Control de sesiones | Hecho (Clerk) |
+| Permisos por rol | Hecho |
+| Permisos granulares (sucursal, expediente) | Pendiente |
+| Aislamiento entre clínicas | Hecho, con pruebas de acceso cruzado |
+| Registro de auditoría y de accesos a expedientes | Hecho para pacientes, citas y solicitudes ARCO |
+| Consulta de la bitácora desde la app | Pendiente |
+| Límites de uso por minuto | Hecho |
+| Aviso de privacidad y consentimiento | Hecho (plantilla; falta revisión legal) |
+| Solicitudes de derechos ARCO | Hecho |
+| Consentimientos informados clínicos | Pendiente |
+| Adendas en notas finalizadas | Pendiente (llega con el expediente) |
+| Cifrado en tránsito y en reposo, cifrado de archivos | Depende del despliegue; pendiente |
+| Copias de seguridad y recuperación ante desastres | Pendiente |
+| Conservación de 5 años (NOM-004) | Baja lógica hecha; supresión pendiente ([política](../cumplimiento/normativa.md#retención-de-5-años-pendiente)) |
+
+### 14. Funcionalidades avanzadas — Pendiente
+
+| Funcionalidad | Prioridad | Nota |
+|---|---|---|
+| Formularios dinámicos | Muy alta | Base del expediente; ver modelo híbrido |
+| WhatsApp Business | Alta | API de Meta o Twilio; plantillas aprobadas por Meta y costo por conversación |
+| Firma electrónica | Alta | Firma simple del profesional primero; la avanzada (e.firma) requiere validación legal |
+| Portal del paciente | Alta | Punto 10 |
+| Lista de espera | Alta | Punto 5 |
+| Paquetes de servicios | Alta | Punto 7 |
+| Multisucursal | Alta | Llega con sucursales y consultorios |
+| Telemedicina | Media | Proveedor de video (Daily, LiveKit o Twilio) |
+| Inteligencia artificial | Media | Siempre como asistente que el profesional revisa; enviar datos sensibles a un proveedor debe constar en el aviso de privacidad |
+| OCR | Media | Extraer datos de documentos y estudios |
+| Aplicación móvil | Media | Reutiliza la API |
+| Automatizaciones | Media | Acciones ante eventos del sistema |
+
+Ideas de IA: convertir dictado en una nota estructurada, resumir el expediente, detectar pacientes
+sin seguimiento y responder preguntas de gestión (consultas, ingresos, servicios).
+
+## Arquitectura funcional
+
+```text
+SaaS
+├── Administración global: clínicas, planes, suscripciones, facturación del SaaS, soporte
+└── Clínica (tenant)
+    ├── Configuración: sucursales, consultorios, servicios, especialidades
+    ├── Usuarios y permisos
+    ├── Pacientes: datos personales, antecedentes, expedientes (general y por especialidad)
+    ├── Atención clínica: agenda, consultas, diagnósticos, tratamientos, seguimiento
+    ├── Documentos: recetas, indicaciones, archivos
+    ├── Administración: pagos, caja, servicios, inventario
+    └── Reportes
+```
+
+### Modelo de datos híbrido
+
+- Tablas relacionales para lo central: pacientes, consultas, profesionales, citas, pagos, servicios,
+  diagnósticos y clínicas.
+- Formularios dinámicos para lo propio de cada especialidad: definición del formulario con
+  **versiones** y respuestas en JSON validadas contra la versión con la que se capturaron, para que
+  cambiar un formulario no altere expedientes anteriores.
+- Componentes propios donde un formulario no alcanza (odontograma).
+- Fotografías, radiografías y documentos en almacenamiento de objetos con acceso controlado
+  (Cloudflare R2 reservado).
+- Autorización en la API en cada operación, no solo en la interfaz.
+
+Antes de construir el expediente hay que escribir el ADR de este modelo.
+
+## MVP comercial
+
+Debe permitir que una clínica registre pacientes, agende, atienda la consulta, documente, genere
+documentos y cobre.
+
+| # | Componente | Importancia | Estado |
 |---|---|---|---|
-| 1 | Dashboard administrativo | Inicial | Inicio con saludo, rol, accesos rápidos y aviso de solicitudes ARCO vencidas o por vencer (admin) |
-| 2 | Gestión de pacientes | **Hecho** | API y pantallas: lista con búsqueda, alta, ficha, edición, baja lógica, oposición a recordatorios y copia de sus datos (derecho de acceso) |
-| 3 | Agenda médica | Hecho | Médicos, horario semanal, bloqueos y espacios libres; calendario por día y semana (uno o todos los médicos); agendar sin empalmes; ciclo de la cita (confirmar, en consulta, completar, cancelar, no asistió) y citas en la ficha del paciente. Falta reprogramar y los recordatorios (Notificaciones) |
-| 4 | Consultas médicas | Pendiente | — |
-| 5 | Expediente clínico | Pendiente (v2) | Notas SOAP y adjuntos planeados para v2 |
-| 6 | Recetas | Pendiente | — |
-| 7 | Estudios clínicos | Pendiente | — |
-| 8 | Pagos y facturación | Modelo de datos | Tabla `payments` (efectivo, transferencia, tarjeta). Sin CFDI |
-| 9 | Reportes | Pendiente | — |
-| 10 | Configuración del sistema | Inicial | Aviso de privacidad (datos del responsable) y solicitudes ARCO. Zona horaria y plan siguen sin pantalla |
-| 11 | Usuarios y permisos | Parcial | RBAC en la API; el admin se crea con un script. Sin pantalla de usuarios |
-| 12 | Notificaciones | Pendiente | Variables de Resend y Twilio reservadas; Redis en docker-compose |
+| 1 | Clínicas y sucursales | Indispensable | Clínicas hechas; sucursales pendientes |
+| 2 | Usuarios, roles y permisos | Indispensable | Parcial: falta la pantalla de usuarios |
+| 3 | Gestión de pacientes | Indispensable | Parcial |
+| 4 | Expediente clínico electrónico | Indispensable | Pendiente |
+| 5 | Gestión de consultas | Indispensable | Pendiente |
+| 6 | Agenda y citas | Indispensable | Parcial (lo principal hecho) |
+| 7 | Documentos y recetas | Indispensable | Pendiente |
+| 8 | Servicios y pagos | Indispensable | Pendiente |
+| 9 | Formularios por especialidad | Diferenciador | Pendiente |
+| 10 | Dashboard y reportes básicos | Indispensable | Inicial |
 
-Otros requerimientos del alcance que aún no tienen módulo: recordatorios automáticos de citas
-(dependen de Notificaciones), almacenamiento de documentos e imágenes (variables de Cloudflare R2
-reservadas) y la supresión de expedientes al cumplir la retención de 5 años (política decidida en
-[normativa](../cumplimiento/normativa.md#retención-de-5-años-pendiente)).
+## Fases
+
+| Fase | Módulos | Estado |
+|---|---|---|
+| 1 | Clínicas, usuarios, roles y permisos | Casi lista: faltan pantalla de usuarios y sucursales |
+| 2 | Pacientes y expedientes clínicos | Pacientes hecho; expediente pendiente |
+| 3 | Consultas y agenda | Agenda casi lista; consultas pendiente |
+| 4 | Documentos y recetas | Pendiente |
+| 5 | Pagos y servicios | Pendiente |
+| 6 | Formularios personalizados | Pendiente |
+| 7 | Reportes y estadísticas | Pendiente |
+| 8 | Portal del paciente y WhatsApp | Pendiente |
+| 9 | Inventario, IA y telemedicina | Pendiente |
+
+## Siguientes tareas, en orden
+
+Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migrar datos reales.
+
+1. **Sucursales y consultorios**: modelo, configuración y agenda por consultorio.
+2. **Servicios y tipos de consulta** con duración y precio; la agenda toma la duración del servicio.
+3. **Llegada del paciente**: estado "En espera" en la cita.
+4. **Usuarios**: pantalla de altas, bajas y roles; rol Enfermero.
+5. **ADR de formularios por especialidad** (modelo híbrido, versiones, odontograma, varios
+   expedientes por paciente).
+6. **Ficha ampliada**: antecedentes, alergias, contacto de emergencia y datos personales faltantes.
+7. **Consultas y expediente general**: notas, signos vitales, diagnósticos, cierre con adendas.
+8. **Documentos y recetas** en PDF.
+9. **Cobros y caja**.
+10. **Inicio por rol y reportes básicos**.
+
+Después del MVP: notificaciones y WhatsApp, portal del paciente, formularios avanzados, inventario,
+facturación CFDI, IA y telemedicina.
 
 ## Planes de suscripción
 
@@ -57,9 +326,7 @@ al crear registros.
 Se aplican los límites de pacientes y de médicos (perfiles en `providers`). El cobro de la suscripción (Stripe) está reservado en el
 esquema (`stripe_customer_id`, `stripe_subscription_id`) pero no implementado.
 
-## Pendiente de documentar
-
-- Roadmap por fases con fechas.
+## Notas
 
 Algunos commits antiguos citan secciones de un documento de arquitectura ("§5.5", "§8.1") que no se
 conservó. La referencia vigente es [`docs/arquitectura/`](../arquitectura/vision-general.md).
