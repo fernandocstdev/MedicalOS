@@ -12,7 +12,7 @@ concretos del proveedor.
 | Web | `apps/web` (`next build` + `next start`) | 3000 | Debe atender `*.medicalos.mx` |
 | API | `apps/api` (`nest build` + `node dist/main.js`) | `PORT` (3001) | Health check en `GET /health` |
 | PostgreSQL 16 | Servicio administrado | 5432 | Respaldos automáticos y cifrado en reposo |
-| Redis 7 | — | — | Aún sin uso; no hace falta desplegarlo |
+| Redis 7 | Servicio administrado | 6379 | Límites de uso de la API. Sin él la API no limita ([límites de uso](../arquitectura/limites-de-uso.md)) |
 | Migraciones | `packages/@medicalos/db` | — | Tarea de una sola corrida antes de cada release |
 
 ## Dominios
@@ -55,6 +55,7 @@ Ver la tabla completa en [Clínicas y migraciones](clinicas-y-migraciones.md#var
 | `DIRECT_URL` | | | ✓ |
 | `TENANT_DATABASE_URL` | | ✓ | ✓ |
 | `TENANT_DB_MAX_CLIENTS`, `TENANT_DB_CONNECTION_LIMIT` | | ✓ | |
+| `REDIS_URL`, `RATE_LIMIT_*` | | ✓ | |
 
 Los secretos van en el gestor del proveedor, nunca en el repo ni en la imagen. `NEXT_PUBLIC_*` se
 incrustan en el build del web: cambiarlas requiere reconstruir.

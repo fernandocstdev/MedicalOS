@@ -12,7 +12,26 @@ export interface ApiConfig {
   tenantDbMaxClients?:      number;
   /** Conexiones del pool de cada PrismaClient de clínica. Default del registro si no se define */
   tenantDbConnectionLimit?: number;
+  /** Redis para los límites de uso. Sin él, la API arranca sin límites (con un aviso en el log). */
+  redisUrl?:          string;
+  rateLimit:          RateLimitConfig;
 }
+
+/** Peticiones permitidas por minuto. Ver docs/arquitectura/limites-de-uso.md */
+export interface RateLimitConfig {
+  /** Por usuario: consultas (GET) */
+  readPerMinute:   number;
+  /** Por usuario: cambios (POST, PATCH, PUT, DELETE) */
+  writePerMinute:  number;
+  /** Por clínica: endpoints públicos (sin sesión), como el aviso de privacidad */
+  publicPerMinute: number;
+}
+
+export const RATE_LIMIT_DEFAULTS: RateLimitConfig = {
+  readPerMinute:   600,
+  writePerMinute:  60,
+  publicPerMinute: 120,
+};
 
 export const API_CONFIG = Symbol('API_CONFIG');
 
@@ -48,5 +67,11 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     tenantBaseDomain:  env.TENANT_BASE_DOMAIN?.trim() || 'localhost',
     tenantDbMaxClients:      optionalPositiveInt(env, 'TENANT_DB_MAX_CLIENTS'),
     tenantDbConnectionLimit: optionalPositiveInt(env, 'TENANT_DB_CONNECTION_LIMIT'),
+    redisUrl:                env.REDIS_URL?.trim() || undefined,
+    rateLimit: {
+      readPerMinute:   optionalPositiveInt(env, 'RATE_LIMIT_READ_PER_MINUTE')   ?? RATE_LIMIT_DEFAULTS.readPerMinute,
+      writePerMinute:  optionalPositiveInt(env, 'RATE_LIMIT_WRITE_PER_MINUTE')  ?? RATE_LIMIT_DEFAULTS.writePerMinute,
+      publicPerMinute: optionalPositiveInt(env, 'RATE_LIMIT_PUBLIC_PER_MINUTE') ?? RATE_LIMIT_DEFAULTS.publicPerMinute,
+    },
   };
 }

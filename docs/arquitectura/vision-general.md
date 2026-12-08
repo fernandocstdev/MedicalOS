@@ -9,7 +9,7 @@
 | API | REST con NestJS 10 sobre Express ([ADR 0006](../adr/0006-api-rest.md)) |
 | Validación | Zod, en un paquete compartido por web y API |
 | Base de datos | PostgreSQL 16 con Prisma 5, un schema por clínica |
-| Caché / colas | Redis 7 (levantado en local, aún sin uso) |
+| Caché / colas | Redis 7: contadores de los [límites de uso](limites-de-uso.md) |
 | Monorepo | Turborepo + pnpm 10, Node 22 |
 | CI | GitHub Actions |
 

@@ -79,7 +79,10 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `APP_URL` | api | Origen permitido por CORS |
 | `API_URL` | web | URL de la API para las llamadas server-side |
 | `PORT` | api | Default 3001 |
-| `REDIS_URL` | — | Reservada |
+| `REDIS_URL` | api | Redis para los límites de uso. Sin ella la API arranca sin límites (avisa en el log); en producción es obligatoria |
+| `RATE_LIMIT_READ_PER_MINUTE` | api | Consultas por usuario por minuto. Default 600 |
+| `RATE_LIMIT_WRITE_PER_MINUTE` | api | Cambios por usuario por minuto. Default 60 |
+| `RATE_LIMIT_PUBLIC_PER_MINUTE` | api | Peticiones sin sesión por clínica por minuto. Default 120 |
 | `STRIPE_*`, `RESEND_API_KEY`, `TWILIO_*`, `R2_*` | — | Reservadas para cobro, correo, SMS y archivos |
 
 Las variables que afectan el build están en `globalEnv` de [`turbo.json`](../../turbo.json); si

@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException, UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { ApiConfig } from '../config/api-config';
+import { RATE_LIMIT_DEFAULTS, type ApiConfig } from '../config/api-config';
 import type { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 import type { TenantPrismaService } from '../tenancy/tenant-prisma.service';
 import { AuthGuard } from './auth.guard';
@@ -12,6 +12,7 @@ const config: ApiConfig = {
   authorizedParties: ['http://localhost:3000'],
   tenantDatabaseUrl: 'postgresql://u:p@localhost/db?schema=tenant_template',
   tenantBaseDomain:  'localhost',
+  rateLimit:         RATE_LIMIT_DEFAULTS,
 };
 
 const activeTenant = {

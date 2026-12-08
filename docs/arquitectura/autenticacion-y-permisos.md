@@ -28,8 +28,9 @@ Clerk.
 
 ## En la API
 
-Dos guards globales, registrados en este orden en
-[`auth.module.ts`](../../apps/api/src/auth/auth.module.ts):
+Tres guards globales, registrados en este orden en
+[`auth.module.ts`](../../apps/api/src/auth/auth.module.ts): `AuthGuard`, `RateLimitGuard` y
+`RolesGuard`.
 
 ### `AuthGuard`
 
@@ -50,6 +51,12 @@ marcados con `@Public()` (hoy `GET /health` y `GET /clinic/privacy-notice`).
    `tenant.clerkOrganizationId`. No coincide → 403.
 5. Busca el usuario por `clerk_id` en el schema del tenant. No existe o `is_active = false` → 403.
 6. Adjunta `request.context = { tenant, user, db }`, accesible con `@CurrentContext()`.
+
+### `RateLimitGuard`
+
+Cuenta las peticiones por usuario (o por clínica en los endpoints públicos) y responde 429 al pasar
+el límite. Va antes del `RolesGuard` para que también cuenten los intentos sin permiso. Ver
+[límites de uso](limites-de-uso.md).
 
 ### `RolesGuard`
 

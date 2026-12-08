@@ -9,7 +9,7 @@ import {
   weeklyScheduleSchema,
 } from '@medicalos/validations';
 import type { ScheduleInterval } from '@/lib/agenda';
-import { ApiError, apiSend } from '@/lib/api-client';
+import { ApiError, apiSend, isRateLimited, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
 
 export interface FormState {
   values?:      Record<string, string>;
@@ -40,6 +40,7 @@ const readValues = (formData: FormData, fields: readonly string[]) =>
 /** Traduce los errores de la API de médicos a mensajes del formulario. */
 function providerErrorState(error: unknown, values: Record<string, string>): FormState {
   if (error instanceof ApiError) {
+    if (error.status === 429) return { values, formError: RATE_LIMITED_MESSAGE };
     if (error.status === 409) {
       const message = String((error.body as { message?: string } | undefined)?.message ?? '');
       return message.includes('license')
@@ -107,6 +108,7 @@ export async function saveSchedule(id: string, intervals: ScheduleInterval[]): P
   try {
     await apiSend('PUT', `/providers/${id}/schedule`, parsed.data);
   } catch (error) {
+    if (isRateLimited(error)) return { formError: RATE_LIMITED_MESSAGE };
     if (error instanceof ApiError && error.status === 403) return { formError: 'No tienes permiso para editar este horario.' };
     if (error instanceof ApiError && error.status === 400) return { fieldErrors: firstErrorPerField(apiIssues(error), 2) };
     throw error;
@@ -123,6 +125,7 @@ export async function addBlock(id: string, _prev: FormState, formData: FormData)
   try {
     await apiSend('POST', `/providers/${id}/blocks`, parsed.data);
   } catch (error) {
+    if (isRateLimited(error)) return { values, formError: RATE_LIMITED_MESSAGE };
     if (error instanceof ApiError && error.status === 403) return { values, formError: 'No tienes permiso para bloquear esta agenda.' };
     if (error instanceof ApiError && error.status === 400) return { values, fieldErrors: firstErrorPerField(apiIssues(error)) };
     throw error;
