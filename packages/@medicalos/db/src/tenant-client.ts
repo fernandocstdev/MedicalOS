@@ -3,8 +3,13 @@ import { PrismaClient } from '@prisma/client';
 /** Nombres de schema válidos: evita inyección vía URL y colisiones con schemas del sistema. */
 const TENANT_SCHEMA_PATTERN = /^tenant_[a-z0-9_]{1,56}$/;
 
-const DEFAULT_MAX_CLIENTS = 50;
-const DEFAULT_CONNECTION_LIMIT = 5;
+/**
+ * 20 clientes × 3 conexiones = 60 conexiones por instancia de la API: cabe en el
+ * `max_connections` por defecto de Postgres (100) dejando margen para migraciones y consola.
+ * Se ajustan con TENANT_DB_MAX_CLIENTS y TENANT_DB_CONNECTION_LIMIT.
+ */
+const DEFAULT_MAX_CLIENTS = 20;
+const DEFAULT_CONNECTION_LIMIT = 3;
 
 export function isValidTenantSchemaName(schemaName: string): boolean {
   return TENANT_SCHEMA_PATTERN.test(schemaName);
@@ -44,6 +49,15 @@ export class TenantClientRegistry {
   constructor(private readonly options: TenantClientRegistryOptions) {
     this.maxClients      = options.maxClients ?? DEFAULT_MAX_CLIENTS;
     this.connectionLimit = options.connectionLimit ?? DEFAULT_CONNECTION_LIMIT;
+  }
+
+  /** Tope de conexiones que este registro puede abrir contra Postgres. */
+  get limits(): { maxClients: number; connectionLimit: number; maxConnections: number } {
+    return {
+      maxClients:      this.maxClients,
+      connectionLimit: this.connectionLimit,
+      maxConnections:  this.maxClients * this.connectionLimit,
+    };
   }
 
   get(schemaName: string): PrismaClient {

@@ -1,0 +1,96 @@
+# Deploy
+
+Proceso de despliegue a un ambiente real (staging o producción), independiente del proveedor. La
+infraestructura todavía no está elegida: las opciones están en
+[ADR 0005](../adr/0005-infraestructura-de-despliegue.md). Cuando se decida, agrega aquí los comandos
+concretos del proveedor.
+
+## Qué se despliega
+
+| Componente | Origen | Puerto | Notas |
+|---|---|---|---|
+| Web | `apps/web` (`next build` + `next start`) | 3000 | Debe atender `*.medicalos.mx` |
+| API | `apps/api` (`nest build` + `node dist/main.js`) | `PORT` (3001) | Health check en `GET /health` |
+| PostgreSQL 16 | Servicio administrado | 5432 | Respaldos automáticos y cifrado en reposo |
+| Redis 7 | — | — | Aún sin uso; no hace falta desplegarlo |
+| Migraciones | `packages/@medicalos/db` | — | Tarea de una sola corrida antes de cada release |
+
+## Dominios
+
+| Host | Apunta a | Para qué |
+|---|---|---|
+| `*.medicalos.mx` (comodín) | Web | Un subdominio por clínica: `clinicaabc.medicalos.mx` |
+| `api.medicalos.mx` | API | Llamadas server-side del web |
+
+- Certificado TLS comodín para `*.medicalos.mx` (requiere validación por DNS).
+- `TENANT_BASE_DOMAIN=medicalos.mx` en web y API.
+- `api` y cualquier otro subdominio técnico (`www`, `app`, `admin`) no deben registrarse como slug
+  de clínica. Hoy el script de alta no lo impide: revísalo al dar de alta.
+
+## Clerk en producción
+
+- Instancia de **producción** de Clerk con dominio `medicalos.mx` (la sesión se comparte entre
+  subdominios).
+- **Pendiente importante:** la API valida el claim `azp` contra `CLERK_AUTHORIZED_PARTIES`, que es
+  una lista de orígenes exactos. Con un subdominio por clínica, cada clínica nueva tendría que
+  agregarse a esa lista. Antes del primer deploy hay que cambiar la validación para aceptar
+  `https://<slug>.<TENANT_BASE_DOMAIN>`.
+
+## Variables por componente
+
+Ver la tabla completa en [Clínicas y migraciones](clinicas-y-migraciones.md#variables-de-entorno).
+
+| Variable | Web | API | Migraciones |
+|---|:-:|:-:|:-:|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | build y runtime | | |
+| `CLERK_SECRET_KEY` | ✓ | ✓ | |
+| `CLERK_AUTHORIZED_PARTIES` | | ✓ | |
+| `TENANT_BASE_DOMAIN` | ✓ | ✓ | |
+| `API_URL` | ✓ | | |
+| `APP_URL` | | ✓ | |
+| `DATABASE_URL` | | ✓ | ✓ |
+| `DIRECT_URL` | | | ✓ |
+| `TENANT_DATABASE_URL` | | ✓ | ✓ |
+| `TENANT_DB_MAX_CLIENTS`, `TENANT_DB_CONNECTION_LIMIT` | | ✓ | |
+
+Los secretos van en el gestor del proveedor, nunca en el repo ni en la imagen. `NEXT_PUBLIC_*` se
+incrustan en el build del web: cambiarlas requiere reconstruir.
+
+## Orden de un release
+
+1. **CI en verde** en `main`.
+2. **Respaldo** (o confirmar el snapshot automático) de la base antes de migrar.
+3. **Migrar `public`:** `prisma migrate deploy --schema prisma/public/schema.prisma`.
+4. **Migrar `tenant_template` y todas las clínicas:**
+   `prisma migrate deploy --schema prisma/tenant/schema.prisma` y luego `pnpm db:migrate:tenants`.
+   Si falla, **detener el release**: ver [qué hacer](clinicas-y-migraciones.md#en-un-deploy).
+5. **Desplegar la API** y esperar a que `GET /health` responda `200`.
+6. **Desplegar el web.**
+7. **Prueba rápida:** entrar a una clínica de prueba, abrir la lista de pacientes y una ficha.
+
+Las migraciones corren con `DIRECT_URL` (conexión directa, sin pooler en modo transacción) porque
+`prisma migrate` usa advisory locks.
+
+Mientras se migra, la versión anterior sigue atendiendo: cada migración debe ser compatible con el
+código anterior (agregar antes de quitar).
+
+## Rollback
+
+- **Código:** volver a desplegar la imagen o build anterior. Es seguro si la migración fue compatible
+  hacia atrás.
+- **Base de datos:** Prisma no genera migraciones de reversa. Si una migración dañó datos, se corrige
+  con una migración nueva o restaurando el respaldo del paso 2. Restaurar implica perder lo escrito
+  después, así que es el último recurso.
+
+## Checklist del primer deploy
+
+- [ ] Infraestructura elegida ([ADR 0005](../adr/0005-infraestructura-de-despliegue.md)).
+- [ ] Validación de `azp` por subdominio en la API.
+- [ ] Slugs reservados (`api`, `www`, `app`, `admin`) bloqueados en el alta de clínicas.
+- [ ] DNS comodín y certificado TLS.
+- [ ] Instancia de producción de Clerk.
+- [ ] Respaldos automáticos probados con una restauración real.
+- [ ] Límite de conexiones de Postgres dimensionado
+      (ver [multi-tenancy](../arquitectura/multi-tenancy.md#un-prismaclient-por-schema)).
+- [ ] Monitoreo del health check y alertas de errores.
+- [ ] Aviso de privacidad de cada clínica completo antes de registrar pacientes reales.

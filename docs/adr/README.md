@@ -12,6 +12,7 @@ mensajes de commit. Si alguno no refleja el razonamiento original, corrígelo.
 | [0002](0002-clerk-organizaciones.md) | Clerk para identidad; una organización por clínica | Aceptada |
 | [0003](0003-cliente-prisma-por-schema.md) | Un PrismaClient por schema en lugar de `SET search_path` | Aceptada |
 | [0004](0004-bitacora-append-only.md) | Bitácora de auditoría obligatoria y append-only | Aceptada |
+| [0005](0005-infraestructura-de-despliegue.md) | Infraestructura de despliegue | Propuesta |
 
 ## Cómo escribir uno nuevo
 

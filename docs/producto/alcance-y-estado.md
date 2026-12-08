@@ -58,7 +58,7 @@ esquema (`stripe_customer_id`, `stripe_subscription_id`) pero no implementado.
 
 ## Pendiente de documentar
 
-- El documento de arquitectura original que citan algunos commits ("arquitectura §5.5", "§8.1") no
-  está en el repositorio. Conviene agregarlo en `docs/arquitectura/` para que esas referencias
-  tengan destino.
 - Roadmap por fases con fechas.
+
+Algunos commits antiguos citan secciones de un documento de arquitectura ("§5.5", "§8.1") que no se
+conservó. La referencia vigente es [`docs/arquitectura/`](../arquitectura/vision-general.md).
