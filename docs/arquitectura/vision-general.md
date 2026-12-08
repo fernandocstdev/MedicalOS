@@ -6,7 +6,7 @@
 |---|---|
 | Portal web | Next.js 16 (App Router, Server Components y Server Actions), React 19, Tailwind CSS v4, shadcn/ui |
 | Autenticación | Clerk (usuarios y organizaciones) |
-| API | NestJS 10 sobre Express |
+| API | REST con NestJS 10 sobre Express ([ADR 0006](../adr/0006-api-rest.md)) |
 | Validación | Zod, en un paquete compartido por web y API |
 | Base de datos | PostgreSQL 16 con Prisma 5, un schema por clínica |
 | Caché / colas | Redis 7 (levantado en local, aún sin uso) |
@@ -25,9 +25,8 @@ apps/
 packages/
   @medicalos/db/            Schemas Prisma, migraciones, scripts de clínicas, registro de clientes
   @medicalos/types/         Enums, límites por plan, resolución del slug de la clínica
-  @medicalos/validations/   Esquemas Zod (pacientes)
+  @medicalos/validations/   Esquemas Zod (pacientes, agenda, citas)
   @medicalos/ui/            Reservado
-  @medicalos/trpc/          Reservado
   config-typescript/        tsconfig base
 ```
 

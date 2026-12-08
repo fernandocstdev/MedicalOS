@@ -13,6 +13,7 @@ mensajes de commit. Si alguno no refleja el razonamiento original, corrígelo.
 | [0003](0003-cliente-prisma-por-schema.md) | Un PrismaClient por schema en lugar de `SET search_path` | Aceptada |
 | [0004](0004-bitacora-append-only.md) | Bitácora de auditoría obligatoria y append-only | Aceptada |
 | [0005](0005-infraestructura-de-despliegue.md) | Infraestructura de despliegue | Propuesta |
+| [0006](0006-api-rest.md) | API REST con NestJS; sin tRPC | Aceptada |
 
 ## Cómo escribir uno nuevo
 

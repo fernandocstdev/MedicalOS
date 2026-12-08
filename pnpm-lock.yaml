@@ -180,18 +180,6 @@ importers:
         specifier: ^5.4.0
         version: 5.9.2
 
-  packages/@medicalos/trpc:
-    devDependencies:
-      config-typescript:
-        specifier: workspace:*
-        version: link:../../config-typescript
-      tsup:
-        specifier: ^8.5.1
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.23)(tsx@4.23.15)(typescript@5.9.2)
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.2
-
   packages/@medicalos/types:
     devDependencies:
       config-typescript:

@@ -14,7 +14,7 @@ Monorepo con Turborepo + pnpm:
 | `packages/@medicalos/db` | Prisma: schema `public` (tenants) y schema de dominio por tenant |
 | `packages/@medicalos/types` | Enums, interfaces y límites por plan compartidos |
 | `packages/@medicalos/validations` | Esquemas Zod compartidos por web y API |
-| `packages/@medicalos/{ui,trpc}` | Reservados para sus fases |
+| `packages/@medicalos/ui` | Reservado para su fase |
 | `packages/config-typescript` | tsconfig base compartidos |
 
 ## Entorno local
