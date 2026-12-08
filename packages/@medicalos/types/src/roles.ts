@@ -21,6 +21,26 @@ export const PATIENT_DELETE_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly
 /** Roles que pueden modificar la configuración de la clínica (p. ej. el aviso de privacidad). */
 export const CLINIC_SETTINGS_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 
+/** Roles que usan la agenda: ven médicos, horarios y disponibilidad. El contador queda fuera. */
+export const AGENDA_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'] as const satisfies readonly UserRoleName[];
+
+/** Roles que pueden registrar médicos y editar su perfil (especialidad, cédula, duración). */
+export const PROVIDER_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
+
+/** Roles que pueden tener perfil de médico: un administrador también puede dar consulta. */
+export const PROVIDER_ELIGIBLE_ROLES = ['CLINIC_ADMIN', 'DOCTOR'] as const satisfies readonly UserRoleName[];
+
+/**
+ * Roles que pueden editar el horario y los bloqueos de cualquier médico.
+ * Además, cada médico puede editar los suyos (ver `canManageSchedule`).
+ */
+export const SCHEDULE_MANAGE_ROLES = ['CLINIC_ADMIN', 'RECEPTIONIST'] as const satisfies readonly UserRoleName[];
+
+/** ¿Puede este usuario editar el horario y los bloqueos de ese médico? */
+export function canManageSchedule(role: UserRoleName, isOwnProfile: boolean): boolean {
+  return hasRole(role, SCHEDULE_MANAGE_ROLES) || (role === 'DOCTOR' && isOwnProfile);
+}
+
 export function hasRole(role: UserRoleName, allowed: readonly UserRoleName[]): boolean {
   return allowed.includes(role);
 }

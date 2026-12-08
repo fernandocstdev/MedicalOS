@@ -1,0 +1,80 @@
+import type { UserRoleName } from '@medicalos/types';
+
+export interface Provider {
+  id:              string;
+  userId:          string;
+  firstName:       string;
+  lastName:        string;
+  specialty:       string;
+  licenseNumber:   string;
+  defaultDuration: number;
+}
+
+export interface ScheduleInterval { dayOfWeek: number; startTime: string; endTime: string }
+
+export interface ScheduleBlock { id: string; startsAt: string; endsAt: string; reason: string | null }
+
+export interface ProviderDetail extends Provider {
+  schedule: ScheduleInterval[];
+  blocks:   ScheduleBlock[];
+}
+
+export interface Availability {
+  providerId:      string;
+  date:            string;
+  timeZone:        string;
+  durationMinutes: number;
+  schedule:        { startTime: string; endTime: string }[];
+  blocks:          ScheduleBlock[];
+  slots:           { startsAt: string; endsAt: string }[];
+}
+
+export interface StaffUser {
+  id:         string;
+  firstName:  string;
+  lastName:   string;
+  email:      string;
+  role:       UserRoleName;
+  providerId: string | null;
+}
+
+/** Días en el orden de la semana laboral mexicana; `dayOfWeek` sigue la convención 0 = domingo. */
+export const WEEK_DAYS = [
+  { dayOfWeek: 1, label: 'Lunes',     short: 'Lun' },
+  { dayOfWeek: 2, label: 'Martes',    short: 'Mar' },
+  { dayOfWeek: 3, label: 'Miércoles', short: 'Mié' },
+  { dayOfWeek: 4, label: 'Jueves',    short: 'Jue' },
+  { dayOfWeek: 5, label: 'Viernes',   short: 'Vie' },
+  { dayOfWeek: 6, label: 'Sábado',    short: 'Sáb' },
+  { dayOfWeek: 0, label: 'Domingo',   short: 'Dom' },
+] as const;
+
+export const doctorName = (provider: Pick<Provider, 'firstName' | 'lastName'>) =>
+  `${provider.firstName} ${provider.lastName}`;
+
+/** Fecha de hoy (`AAAA-MM-DD`) en la zona horaria de la clínica. */
+export const todayIn = (timeZone: string, now = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+
+/** `2026-12-08` → `2026-12-09` (o `-1` para el día anterior). */
+export function shiftDate(date: string, days: number): string {
+  const value = new Date(`${date}T12:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+/** `2026-12-08` → `martes 8 de diciembre de 2026` */
+export const formatLongDate = (date: string) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString('es-MX', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  });
+
+/** Instante ISO → `09:30` en la hora de la clínica. */
+export const formatTime = (iso: string, timeZone: string) =>
+  new Date(iso).toLocaleTimeString('es-MX', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** Instante ISO → `24 dic 2026, 09:30` en la hora de la clínica. */
+export const formatDateTime = (iso: string, timeZone: string) =>
+  new Date(iso).toLocaleString('es-MX', {
+    timeZone, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });

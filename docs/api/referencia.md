@@ -20,7 +20,7 @@ CORS solo acepta el origen `APP_URL`. En la práctica la API la llama el servido
 | 401 | Sin token o token inválido | Formato estándar de Nest |
 | 403 | Clínica suspendida/cancelada, token de otra organización, usuario inactivo, rol insuficiente, límite del plan | `{ "message": "…" }` |
 | 404 | Clínica no indicada o inexistente; recurso inexistente o dado de baja | `{ "message": "…" }` |
-| 409 | CURP duplicada | `{ "message": "A patient with this CURP already exists" }` |
+| 409 | CURP o cédula duplicada; usuario que ya es médico | `{ "message": "A patient with this CURP already exists" }` |
 
 Los mensajes de error de la API están en inglés y no son para el usuario final: el web los traduce.
 
@@ -123,3 +123,81 @@ Auditado (`patient.update`, con los nombres de los campos enviados). Todos los r
 
 Solo `CLINIC_ADMIN`. Baja lógica (`deleted_at`); el registro se conserva. Responde `{ "id": "…" }`.
 Auditado (`patient.delete`).
+
+## Usuarios
+
+### `GET /users`
+
+Solo `CLINIC_ADMIN`. Personal activo de la clínica, ordenado por apellido: `id`, `firstName`,
+`lastName`, `email`, `role` y `providerId` (`null` si no tiene perfil de médico). Lo usa el alta de
+médicos; el alta de usuarios llegará con el módulo de Usuarios y permisos.
+
+## Agenda
+
+Validaciones en [`agenda.ts`](../../packages/@medicalos/validations/src/agenda.ts). Todos los
+endpoints de `/providers` exigen un rol de agenda (todos salvo Contador). Las horas de horarios y
+bloqueos se capturan en la hora local de la clínica (`tenant.timezone`); los instantes se responden
+en ISO 8601 UTC.
+
+### Objeto `Provider`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id`, `userId` | uuid | |
+| `firstName`, `lastName` | string | Del usuario |
+| `specialty` | string | 1–100 caracteres |
+| `licenseNumber` | string | Cédula profesional, 6 a 8 dígitos, única |
+| `defaultDuration` | número | Minutos, múltiplo de 5, de 5 a 240 |
+
+### `GET /providers`
+
+Médicos con usuario activo, ordenados por apellido.
+
+### `GET /providers/:id`
+
+`Provider` más `schedule` (`[{ dayOfWeek, startTime, endTime }]`, 0 = domingo) y `blocks` vigentes
+o futuros (`[{ id, startsAt, endsAt, reason }]`).
+
+### `GET /providers/:id/availability?date=AAAA-MM-DD&duration=30`
+
+Espacios libres de un día. `duration` es opcional (por defecto la del médico).
+
+```json
+{
+  "providerId": "…", "date": "2026-12-14", "timeZone": "America/Mexico_City", "durationMinutes": 30,
+  "schedule": [{ "startTime": "09:00", "endTime": "14:00" }],
+  "blocks":   [],
+  "slots":    [{ "startsAt": "2026-12-14T15:00:00.000Z", "endsAt": "2026-12-14T15:30:00.000Z" }]
+}
+```
+
+Cada turno se divide en espacios de `durationMinutes` desde su inicio; se quitan los que ya
+empezaron y los que tocan un bloqueo o una cita no cancelada.
+
+### `POST /providers`
+
+Solo `CLINIC_ADMIN`. Cuerpo: `userId` (usuario activo con rol `DOCTOR` o `CLINIC_ADMIN`),
+`specialty`, `licenseNumber`, `defaultDuration`. Auditado (`provider.create`). Errores: 400 si el
+rol no puede ser médico, 403 si se alcanzó `maxDoctors` del plan, 404 si el usuario no existe o está
+inactivo, 409 si ya es médico o la cédula está registrada.
+
+### `PATCH /providers/:id`
+
+Solo `CLINIC_ADMIN`. Uno o más de `specialty`, `licenseNumber`, `defaultDuration`. Auditado
+(`provider.update`).
+
+### `PUT /providers/:id/schedule`
+
+Administración, Recepción o el propio médico. Cuerpo: `{ "intervals": [{ "dayOfWeek": 1,
+"startTime": "09:00", "endTime": "14:00" }] }`, hasta 50. **Reemplaza** el horario completo; sin
+empalmes el mismo día. Responde los turnos guardados. Auditado (`provider.schedule.update`).
+
+### `POST /providers/:id/blocks`
+
+Mismos roles. Cuerpo: `startsAt` y `endsAt` en hora local (`AAAA-MM-DDTHH:mm`, fin posterior al
+inicio, hasta un año) y `reason` opcional (200 caracteres). Responde el bloqueo. Auditado
+(`schedule_block.create`).
+
+### `DELETE /providers/:id/blocks/:blockId`
+
+Mismos roles. Responde `{ "id": "…" }`. Auditado (`schedule_block.delete`).

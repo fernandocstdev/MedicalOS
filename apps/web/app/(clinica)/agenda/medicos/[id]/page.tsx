@@ -1,0 +1,93 @@
+import { ArrowLeftIcon } from 'lucide-react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { canManageSchedule, hasRole, PROVIDER_ADMIN_ROLES } from '@medicalos/types';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { doctorName, WEEK_DAYS, type ProviderDetail } from '@/lib/agenda';
+import { ApiError, apiFetch } from '@/lib/api-client';
+import { getMe } from '@/lib/session';
+import { updateProvider } from '../actions';
+import { ProviderProfileForm } from '../provider-profile-form';
+import { Blocks } from './blocks';
+import { ScheduleEditor } from './schedule-editor';
+
+async function loadProvider(id: string): Promise<ProviderDetail> {
+  try {
+    return await apiFetch<ProviderDetail>(`/providers/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
+    throw error;
+  }
+}
+
+export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id]'>) {
+  const { id } = await props.params;
+  const [me, provider] = await Promise.all([getMe(), loadProvider(id)]);
+  const isAdmin   = hasRole(me.user.role, PROVIDER_ADMIN_ROLES);
+  const canManage = canManageSchedule(me.user.role, provider.userId === me.user.id);
+  const profile   = {
+    specialty: provider.specialty, licenseNumber: provider.licenseNumber, defaultDuration: String(provider.defaultDuration),
+  };
+
+  return (
+    <>
+      <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
+        <Link href="/agenda/medicos"><ArrowLeftIcon /> Médicos</Link>
+      </Button>
+      <PageHeader
+        title={doctorName(provider)}
+        description={`${provider.specialty} · Cédula ${provider.licenseNumber}`}
+        actions={<Button asChild variant="outline"><Link href={`/agenda?medico=${provider.id}`}>Ver disponibilidad</Link></Button>}
+      />
+
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Horario semanal</CardTitle>
+            <CardDescription>Hora de la clínica ({me.tenant.timezone.replace('_', ' ')}).</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {canManage ? (
+              <ScheduleEditor providerId={provider.id} schedule={provider.schedule} />
+            ) : (
+              <dl className="flex flex-col divide-y">
+                {WEEK_DAYS.map(({ dayOfWeek, label }) => {
+                  const ranges = provider.schedule.filter((interval) => interval.dayOfWeek === dayOfWeek);
+                  return (
+                    <div key={dayOfWeek} className="flex gap-4 py-2 text-sm">
+                      <dt className="w-28 font-medium">{label}</dt>
+                      <dd className={ranges.length ? 'tabular-nums' : 'text-muted-foreground'}>
+                        {ranges.length ? ranges.map((r) => `${r.startTime}–${r.endTime}`).join(', ') : 'No consulta'}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Bloqueos</CardTitle>
+            <CardDescription>Periodos en los que no se agendan citas: vacaciones, congresos, juntas.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Blocks providerId={provider.id} blocks={provider.blocks} timeZone={me.tenant.timezone} canManage={canManage} />
+          </CardContent>
+        </Card>
+
+        {isAdmin && (
+          <Card>
+            <CardHeader><CardTitle>Perfil</CardTitle></CardHeader>
+            <CardContent>
+              <ProviderProfileForm action={updateProvider.bind(null, provider.id, profile)} initial={profile} />
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </>
+  );
+}
