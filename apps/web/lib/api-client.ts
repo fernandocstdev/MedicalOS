@@ -51,6 +51,25 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   return response.json() as Promise<T>;
 }
 
+/**
+ * Llamada server-side a un endpoint `@Public()` de la API: solo el tenant, sin token.
+ * Para páginas que ve alguien sin cuenta (el paciente), como el aviso de privacidad.
+ */
+export async function apiFetchPublic<T>(path: string): Promise<T> {
+  const tenantSlug = await currentTenantSlug();
+  if (!tenantSlug) throw new ApiError(404, 'Tenant not specified');
+
+  const response = await fetch(new URL(path, apiBaseUrl()), {
+    cache:   'no-store',
+    headers: { [TENANT_SLUG_HEADER]: tenantSlug },
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => undefined);
+    throw new ApiError(response.status, `API ${path} responded ${response.status}`, body);
+  }
+  return response.json() as Promise<T>;
+}
+
 /** Atajo para enviar JSON (POST/PATCH/DELETE). */
 export function apiSend<T>(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
   return apiFetch<T>(path, {

@@ -18,6 +18,9 @@ export const PATIENT_RECORD_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', '
 /** Roles que pueden dar de baja a un paciente. */
 export const PATIENT_DELETE_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 
+/** Roles que pueden modificar la configuración de la clínica (p. ej. el aviso de privacidad). */
+export const CLINIC_SETTINGS_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
+
 export function hasRole(role: UserRoleName, allowed: readonly UserRoleName[]): boolean {
   return allowed.includes(role);
 }

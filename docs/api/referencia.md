@@ -39,6 +39,28 @@ Usuario y clínica de la sesión.
 }
 ```
 
+## Clínica
+
+### `GET /clinic/privacy-notice`
+
+**Pública** (no requiere token; sí `X-Tenant-Slug` o subdominio). Datos del responsable para armar el
+aviso de privacidad. 404 si la clínica no existe o está suspendida/cancelada.
+
+```json
+{
+  "clinicName": "Clínica ABC", "legalName": "Clínica ABC, S.C.",
+  "privacyAddress": "Av. Reforma 100, …", "privacyEmail": "privacidad@clinicaabc.mx",
+  "privacyPhone": null, "updatedAt": "2026-12-01T18:00:00.000Z", "complete": true
+}
+```
+
+`complete` es `true` cuando razón social, domicilio y correo están capturados.
+
+### `PATCH /clinic/privacy-notice`
+
+Solo `CLINIC_ADMIN`. Cuerpo: `legalName`, `privacyAddress`, `privacyEmail` (obligatorios) y
+`privacyPhone` (opcional). Actualiza la fecha del aviso. Auditado (`clinic.privacy_notice.update`).
+
 ## Pacientes
 
 Validaciones en [`patient.ts`](../../packages/@medicalos/validations/src/patient.ts).

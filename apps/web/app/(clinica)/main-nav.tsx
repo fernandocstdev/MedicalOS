@@ -7,16 +7,17 @@ import { cn } from '@/lib/utils';
 const LINKS = [
   { href: '/', label: 'Inicio' },
   { href: '/pacientes', label: 'Pacientes' },
-] as const;
+];
+const ADMIN_LINKS = [{ href: '/configuracion/aviso-de-privacidad', label: 'Configuración' }];
 
 /** Navegación principal; marca la sección activa. */
-export function MainNav() {
+export function MainNav({ isAdmin }: { isAdmin: boolean }) {
   const pathname = usePathname();
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
   return (
     <nav className="flex flex-1 gap-1 text-sm">
-      {LINKS.map(({ href, label }) => (
+      {[...LINKS, ...(isAdmin ? ADMIN_LINKS : [])].map(({ href, label }) => (
         <Link
           key={href}
           href={href}

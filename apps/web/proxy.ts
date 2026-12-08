@@ -1,6 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
-const isPublicRoute = createRouteMatcher(['/sign-in(.*)', '/sign-up(.*)']);
+// El aviso de privacidad lo consulta el paciente, sin cuenta
+const isPublicRoute = createRouteMatcher(['/sign-in(.*)', '/sign-up(.*)', '/aviso-de-privacidad']);
 
 export default clerkMiddleware(async (auth, request) => {
   if (!isPublicRoute(request)) {
