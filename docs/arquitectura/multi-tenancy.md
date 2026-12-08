@@ -26,12 +26,19 @@ apuntando `?schema=` a esa clínica. Cada clínica tiene su propia tabla `_prism
 
 | Concepto | Ejemplo | Regla |
 |---|---|---|
-| Slug | `clinica-abc` | Label DNS: `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$` |
+| Slug | `clinica-abc` | Label DNS: `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$` y no reservado |
 | Subdominio | `clinica-abc.medicalos.mx` | `<slug>.<TENANT_BASE_DOMAIN>` |
 | Schema | `tenant_clinica_abc` | `tenant_` + slug con `-` → `_`; debe cumplir `^tenant_[a-z0-9_]{1,56}$` |
 
 La validación del nombre de schema impide inyectar SQL o apuntar a schemas del sistema. Es la razón
 por la que `provision-tenant` puede interpolarlo en `CREATE SCHEMA`.
+
+**Slugs reservados.** Los subdominios técnicos (`api`, `www`, `app`, `admin`, `static`, `mail`, …)
+están en `RESERVED_TENANT_SLUGS`
+([`tenant-slug.ts`](../../packages/@medicalos/types/src/tenant-slug.ts)). `isAssignableTenantSlug`
+(formato válido y no reservado) es la regla para dar de alta una clínica: `provision-tenant` rechaza
+un slug reservado y `resolveTenantSlug` nunca lo resuelve como clínica. Un subdominio de
+infraestructura nuevo se agrega a la lista antes de publicarlo.
 
 ## Resolución del tenant en cada request
 
@@ -40,14 +47,15 @@ por la que `provision-tenant` puede interpolarlo en `CREATE SCHEMA`.
 
 1. Si viene el header `X-Tenant-Slug`, se usa ese valor.
 2. Si no, se toma el subdominio inmediato bajo `TENANT_BASE_DOMAIN` (`a.b.medicalos.mx` no cuenta).
-3. Si el resultado no es un slug válido, no hay tenant (404).
+3. Si el resultado no es un slug válido o es reservado (p. ej. `api.medicalos.mx`), no hay tenant (404).
 
 El web siempre manda el header, calculado con el subdominio con el que se abrió el portal. Prefiere
 `x-forwarded-host` sobre `host` porque, tras un `redirect()` dentro de una Server Action, Next reescribe
 `host` sin subdominio.
 
 **El slug solo selecciona; no autoriza.** Falsificar el header no da acceso a otra clínica: el
-`AuthGuard` exige que la organización activa del token de Clerk sea `tenants.clerk_organization_id`.
+`AuthGuard` exige que la organización activa del token de Clerk sea `tenants.clerk_organization_id`
+y que el token se haya emitido en el subdominio de esa clínica (claim `azp`).
 Ver [autenticación](autenticacion-y-permisos.md).
 
 La búsqueda en `public.tenants` tiene una caché en memoria de 30 s

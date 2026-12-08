@@ -14,10 +14,23 @@ describe('ClerkSessionTokenVerifier', () => {
 
   it('lee la organización de tokens v2 (o.id) y v1 (org_id)', async () => {
     verifyTokenMock.mockResolvedValueOnce({ data: { sub: 'user_1', v: 2, o: { id: 'org_a' } } } as never);
-    await expect(verifier.verify('t')).resolves.toEqual({ clerkUserId: 'user_1', orgId: 'org_a' });
+    await expect(verifier.verify('t')).resolves.toEqual({ clerkUserId: 'user_1', orgId: 'org_a', authorizedParty: null });
 
     verifyTokenMock.mockResolvedValueOnce({ data: { sub: 'user_1', org_id: 'org_b' } } as never);
-    await expect(verifier.verify('t')).resolves.toEqual({ clerkUserId: 'user_1', orgId: 'org_b' });
+    await expect(verifier.verify('t')).resolves.toEqual({ clerkUserId: 'user_1', orgId: 'org_b', authorizedParty: null });
+  });
+
+  it('devuelve el azp sin validarlo (lo valida el AuthGuard contra el tenant)', async () => {
+    verifyTokenMock.mockResolvedValueOnce({ sub: 'user_1', azp: 'https://clinicaabc.medicalos.mx', v: 2, o: { id: 'org_a' } } as never);
+    await expect(verifier.verify('t')).resolves.toEqual({
+      clerkUserId: 'user_1', orgId: 'org_a', authorizedParty: 'https://clinicaabc.medicalos.mx',
+    });
+  });
+
+  it('no delega la validación de azp a Clerk (solo admite una lista exacta)', async () => {
+    verifyTokenMock.mockResolvedValueOnce({ sub: 'user_1' } as never);
+    await verifier.verify('t');
+    expect(verifyTokenMock).toHaveBeenCalledWith('t', { secretKey: 'sk_test' });
   });
 
   it('devuelve null si Clerk reporta error o lanza (JWT malformado)', async () => {
@@ -31,11 +44,6 @@ describe('ClerkSessionTokenVerifier', () => {
   // @clerk/backend 3.x: en runtime devuelve el payload directo (sin `data`) y lanza si es inválido
   it('acepta el payload directo que devuelve @clerk/backend 3.x', async () => {
     verifyTokenMock.mockResolvedValueOnce({ sub: 'user_1', v: 2, o: { id: 'org_a' } } as never);
-    await expect(verifier.verify('t')).resolves.toEqual({ clerkUserId: 'user_1', orgId: 'org_a' });
-  });
-
-  it('devuelve null cuando @clerk/backend 3.x lanza por azp no autorizado', async () => {
-    verifyTokenMock.mockRejectedValueOnce(new Error('Invalid JWT Authorized party claim (azp)'));
-    await expect(verifier.verify('t')).resolves.toBeNull();
+    await expect(verifier.verify('t')).resolves.toEqual({ clerkUserId: 'user_1', orgId: 'org_a', authorizedParty: null });
   });
 });

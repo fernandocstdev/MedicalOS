@@ -7,6 +7,29 @@ export function isValidTenantSlug(slug: string): boolean {
   return SLUG_PATTERN.test(slug);
 }
 
+/**
+ * Subdominios técnicos que nunca pueden ser una clínica: la API vive en `api.<dominio>`,
+ * el sitio público en `www`, etc. Agregar aquí cualquier subdominio nuevo de infraestructura
+ * ANTES de publicarlo, para que ninguna clínica pueda ocuparlo.
+ */
+export const RESERVED_TENANT_SLUGS: readonly string[] = Object.freeze([
+  'admin', 'api', 'app', 'assets', 'auth', 'billing', 'blog', 'cdn', 'clerk', 'dashboard',
+  'dev', 'docs', 'ftp', 'help', 'imap', 'localhost', 'mail', 'medicalos', 'ns1', 'ns2',
+  'pop', 'portal', 'preview', 'qa', 'smtp', 'staging', 'static', 'status', 'support',
+  'test', 'webmail', 'www',
+]);
+
+const RESERVED_SET = new Set(RESERVED_TENANT_SLUGS);
+
+export function isReservedTenantSlug(slug: string): boolean {
+  return RESERVED_SET.has(slug.trim().toLowerCase());
+}
+
+/** Un slug que puede asignarse a una clínica nueva: formato válido y no reservado. */
+export function isAssignableTenantSlug(slug: string): boolean {
+  return isValidTenantSlug(slug) && !isReservedTenantSlug(slug);
+}
+
 /** Extrae el subdominio inmediato bajo `baseDomain` (clinicaabc.medicalos.mx → clinicaabc). */
 export function slugFromHost(host: string | undefined, baseDomain: string): string | null {
   if (!host) return null;
@@ -30,5 +53,6 @@ export function resolveTenantSlug(
 ): string | null {
   const header = Array.isArray(headerValue) ? headerValue[0] : headerValue;
   const slug   = header?.trim().toLowerCase() || slugFromHost(host, baseDomain);
-  return slug && isValidTenantSlug(slug) ? slug : null;
+  // Un slug reservado (api, www…) nunca es una clínica: p. ej. un request a api.<dominio> sin header
+  return slug && isAssignableTenantSlug(slug) ? slug : null;
 }

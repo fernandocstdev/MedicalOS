@@ -17,7 +17,8 @@ pnpm db:tenant:provision --slug clinicaabc --name "Clínica ABC" --org org_xxx \
 
 El script ([`provision-tenant.ts`](../../packages/@medicalos/db/scripts/provision-tenant.ts)):
 
-1. Valida el slug y deriva el schema (`tenant_clinicaabc`).
+1. Valida el slug (formato y que no sea reservado, como `api` o `www`) y deriva el schema
+   (`tenant_clinicaabc`).
 2. `CREATE SCHEMA IF NOT EXISTS`.
 3. Aplica las migraciones del dominio a ese schema.
 4. Crea o actualiza la fila en `public.tenants` (estado inicial `TRIALING`, plan `STARTER`).
@@ -73,7 +74,7 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `TENANT_DB_CONNECTION_LIMIT` | api | Conexiones del pool de cada clínica. Default 3 |
 | `CLERK_SECRET_KEY` | api, web | Obligatoria: la API no arranca sin ella |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | web | |
-| `CLERK_AUTHORIZED_PARTIES` | api | Orígenes aceptados en el claim `azp`, separados por coma. Default: `APP_URL` |
+| `CLERK_AUTHORIZED_PARTIES` | api | Orígenes exactos aceptados en el claim `azp`, separados por coma, además del subdominio de la clínica del request. Default: `APP_URL` |
 | `TENANT_BASE_DOMAIN` | api, web | Dominio raíz para el subdominio de la clínica (`localhost`, `medicalos.mx`) |
 | `APP_URL` | api | Origen permitido por CORS |
 | `API_URL` | web | URL de la API para las llamadas server-side |

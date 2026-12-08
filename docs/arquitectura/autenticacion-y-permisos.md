@@ -37,12 +37,19 @@ Dos guards globales, registrados en este orden en
 marcados con `@Public()` (hoy `GET /health` y `GET /clinic/privacy-notice`).
 
 1. Resuelve el tenant por slug. No existe → 404. `SUSPENDED`/`CANCELLED` → 403.
-2. Lee `Authorization: Bearer <token>` y lo verifica con Clerk (`verifyToken`, con
-   `CLERK_AUTHORIZED_PARTIES` como `azp` aceptados). Falta o es inválido → 401.
-3. Compara la organización del token (`o.id` en tokens v2, `org_id` en v1) con
+2. Lee `Authorization: Bearer <token>` y lo verifica con Clerk (`verifyToken`: firma, expiración).
+   Falta o es inválido → 401.
+3. Valida el claim `azp` (origen donde se emitió el token) con
+   [`isAuthorizedParty`](../../apps/api/src/auth/authorized-party.ts). Se acepta si es el subdominio
+   de **la clínica del request** (`http(s)://<slug>.<TENANT_BASE_DOMAIN>[:puerto]`), uno de los
+   orígenes exactos de `CLERK_AUTHORIZED_PARTIES` (default `APP_URL`), o si el token no trae `azp`
+   (mismo criterio que Clerk). Otro origen, incluido el subdominio de otra clínica → 401.
+   No se usa `authorizedParties` de Clerk porque solo admite una lista exacta y cada clínica tiene su
+   propio subdominio.
+4. Compara la organización del token (`o.id` en tokens v2, `org_id` en v1) con
    `tenant.clerkOrganizationId`. No coincide → 403.
-4. Busca el usuario por `clerk_id` en el schema del tenant. No existe o `is_active = false` → 403.
-5. Adjunta `request.context = { tenant, user, db }`, accesible con `@CurrentContext()`.
+5. Busca el usuario por `clerk_id` en el schema del tenant. No existe o `is_active = false` → 403.
+6. Adjunta `request.context = { tenant, user, db }`, accesible con `@CurrentContext()`.
 
 ### `RolesGuard`
 

@@ -13,6 +13,7 @@ import { API_CONFIG, type ApiConfig } from '../config/api-config';
 import { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 import { TenantPrismaService } from '../tenancy/tenant-prisma.service';
 import { resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
+import { isAuthorizedParty } from './authorized-party';
 import { SessionTokenVerifier } from './clerk-token.verifier';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import type { RequestWithContext } from './request-context';
@@ -20,8 +21,9 @@ import type { RequestWithContext } from './request-context';
 const BLOCKED_TENANT_STATUSES = new Set<Tenant['status']>(['SUSPENDED', 'CANCELLED']);
 
 /**
- * Guard global: resuelve el tenant, valida la sesión de Clerk, verifica que la organización
- * del token sea la del tenant y carga el usuario desde el schema del tenant.
+ * Guard global: resuelve el tenant, valida la sesión de Clerk, verifica que el token se haya
+ * emitido en el subdominio de la clínica (`azp`) y que su organización sea la del tenant, y carga
+ * el usuario desde el schema del tenant.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -39,6 +41,13 @@ export class AuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<RequestWithContext>();
     const tenant  = await this.resolveTenant(request);
     const session = await this.verifySession(request);
+
+    // El token debe venir del portal de esta clínica (o de un origen configurado explícitamente)
+    const authorized = isAuthorizedParty(session.authorizedParty, tenant.slug, {
+      exactOrigins:     this.config.authorizedParties,
+      tenantBaseDomain: this.config.tenantBaseDomain,
+    });
+    if (!authorized) throw new UnauthorizedException('Invalid authorized party');
 
     if (!tenant.clerkOrganizationId || session.orgId !== tenant.clerkOrganizationId) {
       throw new ForbiddenException('Session does not belong to this tenant');

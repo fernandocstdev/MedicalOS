@@ -9,7 +9,7 @@
  */
 import { parseArgs } from 'node:util';
 import { PrismaClient as TenantPrismaClient } from '@prisma/client';
-import { isValidTenantSlug } from '@medicalos/types';
+import { isReservedTenantSlug, isValidTenantSlug } from '@medicalos/types';
 import { PrismaClient as PublicPrismaClient } from '../generated/public-client';
 import { buildTenantDatabaseUrl, isValidTenantSchemaName } from '../src/tenant-client';
 import { migrateTenantSchema } from './migrate-tenant-schema';
@@ -36,6 +36,9 @@ function schemaNameFor(slug: string): string {
   const schemaName = `tenant_${slug.replace(/-/g, '_')}`;
   if (!isValidTenantSlug(slug) || !isValidTenantSchemaName(schemaName)) {
     throw new Error(`Invalid slug: "${slug}"`);
+  }
+  if (isReservedTenantSlug(slug)) {
+    throw new Error(`Reserved slug: "${slug}" is a technical subdomain and cannot be used by a clinic`);
   }
   return schemaName;
 }

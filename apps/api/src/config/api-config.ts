@@ -1,6 +1,9 @@
 export interface ApiConfig {
   clerkSecretKey:      string;
-  /** Orígenes permitidos en el claim `azp` del token de Clerk */
+  /**
+   * Orígenes exactos permitidos en el claim `azp` del token de Clerk, además del subdominio de la
+   * clínica del request (`https://<slug>.<tenantBaseDomain>`), que siempre se acepta.
+   */
   authorizedParties:   string[];
   tenantDatabaseUrl:   string;
   /** Dominio raíz para extraer el subdominio del tenant (p. ej. medicalos.mx o localhost) */

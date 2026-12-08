@@ -4,7 +4,7 @@ import type { ApiConfig } from '../config/api-config';
 import type { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 import type { TenantPrismaService } from '../tenancy/tenant-prisma.service';
 import { AuthGuard } from './auth.guard';
-import type { SessionTokenVerifier } from './clerk-token.verifier';
+import type { SessionTokenVerifier, VerifiedSession } from './clerk-token.verifier';
 import type { RequestWithContext } from './request-context';
 
 const config: ApiConfig = {
@@ -18,15 +18,21 @@ const activeTenant = {
   id: 't1', slug: 'clinicaa', schemaName: 'tenant_clinicaa', status: 'ACTIVE', clerkOrganizationId: 'org_a',
 };
 const activeUser = { id: 'u1', clerkId: 'user_1', isActive: true, role: 'DOCTOR' };
+const defaultSession: VerifiedSession = {
+  clerkUserId: 'user_1', orgId: 'org_a', authorizedParty: 'http://clinicaa.localhost:3000',
+};
 
 function setup(overrides: {
   isPublic?: boolean;
-  session?:  { clerkUserId: string; orgId: string | null } | null;
+  session?:  Partial<VerifiedSession> | null;
   tenant?:   Record<string, unknown> | null;
   user?:     Record<string, unknown> | null;
 } = {}) {
   const reflector       = { getAllAndOverride: jest.fn().mockReturnValue(overrides.isPublic ?? false) } as unknown as Reflector;
-  const tokenVerifier   = { verify: jest.fn().mockResolvedValue('session' in overrides ? overrides.session : { clerkUserId: 'user_1', orgId: 'org_a' }) } as unknown as SessionTokenVerifier;
+  const session         = 'session' in overrides
+    ? overrides.session && { ...defaultSession, ...overrides.session }
+    : defaultSession;
+  const tokenVerifier   = { verify: jest.fn().mockResolvedValue(session) } as unknown as SessionTokenVerifier;
   const tenantDirectory = { findBySlug: jest.fn().mockResolvedValue('tenant' in overrides ? overrides.tenant : activeTenant) } as unknown as TenantDirectoryService;
   const db              = { user: { findUnique: jest.fn().mockResolvedValue('user' in overrides ? overrides.user : activeUser) } };
   const tenantPrisma    = { forSchema: jest.fn().mockReturnValue(db) } as unknown as TenantPrismaService;
@@ -87,14 +93,29 @@ describe('AuthGuard', () => {
     await expect(invalid.guard.canActivate(contextFor(validHeaders).ctx)).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
+  it('acepta un azp de origen configurado o sin azp', async () => {
+    for (const authorizedParty of ['http://localhost:3000', null]) {
+      const { guard } = setup({ session: { authorizedParty } });
+      await expect(guard.canActivate(contextFor(validHeaders).ctx)).resolves.toBe(true);
+    }
+  });
+
+  it('401 si el token se emitió en el subdominio de otra clínica o en un origen ajeno', async () => {
+    for (const authorizedParty of ['http://clinicab.localhost:3000', 'https://evil.com']) {
+      const { guard, tenantPrisma } = setup({ session: { authorizedParty } });
+      await expect(guard.canActivate(contextFor(validHeaders).ctx)).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(tenantPrisma.forSchema).not.toHaveBeenCalled();
+    }
+  });
+
   it('403 si la organización del token no es la del tenant (header falsificado)', async () => {
-    const { guard, tenantPrisma } = setup({ session: { clerkUserId: 'user_1', orgId: 'org_b' } });
+    const { guard, tenantPrisma } = setup({ session: { orgId: 'org_b' } });
     await expect(guard.canActivate(contextFor(validHeaders).ctx)).rejects.toBeInstanceOf(ForbiddenException);
     expect(tenantPrisma.forSchema).not.toHaveBeenCalled();
   });
 
   it('403 si el tenant no tiene organización de Clerk vinculada', async () => {
-    const { guard } = setup({ tenant: { ...activeTenant, clerkOrganizationId: null }, session: { clerkUserId: 'user_1', orgId: null } });
+    const { guard } = setup({ tenant: { ...activeTenant, clerkOrganizationId: null }, session: { orgId: null } });
     await expect(guard.canActivate(contextFor(validHeaders).ctx)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
