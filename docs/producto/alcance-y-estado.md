@@ -34,7 +34,7 @@ Estado al 7 de diciembre de 2026.
 | 7 | Estudios clínicos | Pendiente | — |
 | 8 | Pagos y facturación | Modelo de datos | Tabla `payments` (efectivo, transferencia, tarjeta). Sin CFDI |
 | 9 | Reportes | Pendiente | — |
-| 10 | Configuración del sistema | Pendiente | Zona horaria y plan viven en `public.tenants`, sin pantalla |
+| 10 | Configuración del sistema | Inicial | Aviso de privacidad (datos del responsable). Zona horaria y plan siguen sin pantalla |
 | 11 | Usuarios y permisos | Parcial | RBAC en la API; el admin se crea con un script. Sin pantalla de usuarios |
 | 12 | Notificaciones | Pendiente | Variables de Resend y Twilio reservadas; Redis en docker-compose |
 

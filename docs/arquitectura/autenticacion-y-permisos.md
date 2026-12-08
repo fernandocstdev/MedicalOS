@@ -18,7 +18,8 @@ Clerk.
 
 ## En el web
 
-- [`proxy.ts`](../../apps/web/proxy.ts): `clerkMiddleware` protege todo excepto `/sign-in` y `/sign-up`.
+- [`proxy.ts`](../../apps/web/proxy.ts): `clerkMiddleware` protege todo excepto `/sign-in`, `/sign-up`
+  y `/aviso-de-privacidad` (la consulta el paciente, sin cuenta).
 - [`(clinica)/layout.tsx`](<../../apps/web/app/(clinica)/layout.tsx>): sin organización activa,
   redirige a [`/seleccionar-clinica`](../../apps/web/app/seleccionar-clinica/page.tsx) (componente
   `OrganizationList` de Clerk). Con organización, llama a `GET /me`.
@@ -33,7 +34,7 @@ Dos guards globales, registrados en este orden en
 ### `AuthGuard`
 
 [`auth.guard.ts`](../../apps/api/src/auth/auth.guard.ts). Todo endpoint es privado salvo los
-marcados con `@Public()` (hoy solo `GET /health`).
+marcados con `@Public()` (hoy `GET /health` y `GET /clinic/privacy-notice`).
 
 1. Resuelve el tenant por slug. No existe → 404. `SUSPENDED`/`CANCELLED` → 403.
 2. Lee `Authorization: Bearer <token>` y lo verifica con Clerk (`verifyToken`, con
@@ -77,6 +78,7 @@ Mantener esta tabla al agregar endpoints.
 | `POST /patients` | ✓ | ✓ | ✓ |
 | `PATCH /patients/:id` | ✓ | ✓ | ✓ |
 | `DELETE /patients/:id` | ✓ | — | — |
+| `PATCH /clinic/privacy-notice` | ✓ | — | — |
 
 ## Pendiente
 

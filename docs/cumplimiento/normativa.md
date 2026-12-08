@@ -30,12 +30,18 @@ accede o modifica la información.
 ## LFPDPPP — Ley Federal de Protección de Datos Personales en Posesión de los Particulares
 
 Los datos de salud son **datos personales sensibles**: requieren consentimiento expreso y medidas
-de seguridad reforzadas.
+de seguridad reforzadas. La ley se reemplazó en marzo de 2025 por una nueva LFPDPPP; el texto del
+aviso evita citar artículos para no depender de la numeración.
+
+**Responsable y encargado.** Cada clínica es la **responsable** del tratamiento de los datos de sus
+pacientes; MedicalOS actúa como **encargado** (trata los datos por cuenta de la clínica). Por eso el
+aviso se publica con la razón social y el domicilio de cada clínica.
 
 | Requisito | Estado | Dónde |
 |---|---|---|
 | Consentimiento expreso del aviso de privacidad | Hecho | `privacyConsent: true` obligatorio al crear; se guarda `consent_given_at` |
-| Texto del aviso de privacidad | Pendiente | El formulario pide aceptar, pero no hay aviso publicado |
+| Aviso de privacidad integral | Hecho (plantilla) | Página pública `/aviso-de-privacidad` por clínica; el admin captura los datos del responsable en Configuración |
+| Validación legal del texto del aviso | Pendiente | La plantilla base debe revisarla un abogado |
 | Derechos ARCO (acceso, rectificación, cancelación, oposición) | Pendiente (v2) | La baja lógica es la base de la cancelación |
 | Minimizar exposición de datos | Parcial | Listas sin CURP ni correo; bitácora sin valores |
 | Aislamiento entre clínicas | Hecho | Schema por clínica + verificación de organización |

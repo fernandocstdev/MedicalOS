@@ -36,7 +36,7 @@ export default async function ClinicLayout({ children }: { children: ReactNode }
       <header className="sticky top-0 z-10 border-b bg-card">
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
           <span className="truncate font-semibold">{me.tenant.name}</span>
-          <MainNav />
+          <MainNav isAdmin={me.user.role === 'CLINIC_ADMIN'} />
           <UserButton />
         </div>
       </header>

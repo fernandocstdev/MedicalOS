@@ -42,6 +42,17 @@ model Tenant {
   clerkOrganizationId  String?      @unique @map("clerk_organization_id")
   stripeCustomerId     String?      @unique @map("stripe_customer_id")
   stripeSubscriptionId String?      @unique @map("stripe_subscription_id")
+
+  // Aviso de privacidad: la clínica es la responsable del tratamiento (LFPDPPP).
+  // El aviso se publica cuando los tres datos obligatorios están completos.
+  /// Razón social o nombre del responsable
+  legalName              String?   @map("legal_name") @db.VarChar(200)
+  /// Domicilio del responsable
+  privacyAddress         String?   @map("privacy_address") @db.VarChar(500)
+  /// Correo para solicitudes ARCO y revocación del consentimiento
+  privacyEmail           String?   @map("privacy_email") @db.VarChar(320)
+  privacyPhone           String?   @map("privacy_phone") @db.VarChar(20)
+  privacyNoticeUpdatedAt DateTime? @map("privacy_notice_updated_at") @db.Timestamptz(3)
   createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 

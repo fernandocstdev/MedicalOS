@@ -22,4 +22,9 @@ export class TenantDirectoryService {
     this.cache.set(slug, { tenant, expiresAt: now + CACHE_TTL_MS });
     return tenant;
   }
+
+  /** Descarta la caché de una clínica tras modificarla en esta instancia. */
+  invalidate(slug: string): void {
+    this.cache.delete(slug);
+  }
 }
