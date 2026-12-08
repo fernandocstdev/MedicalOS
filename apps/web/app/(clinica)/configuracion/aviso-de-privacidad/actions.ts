@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { privacyNoticeSettingsSchema } from '@medicalos/validations';
-import { ApiError, apiSend } from '@/lib/api-client';
+import { ApiError, apiSend, isRateLimited, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
 
 export interface PrivacySettingsState {
   values?:      Record<string, string>;
@@ -27,6 +27,7 @@ export async function savePrivacySettings(_prev: PrivacySettingsState, formData:
   try {
     await apiSend('PATCH', '/clinic/privacy-notice', parsed.data);
   } catch (error) {
+    if (isRateLimited(error)) return { values, formError: RATE_LIMITED_MESSAGE };
     if (error instanceof ApiError && error.status === 403) {
       return { values, formError: 'Solo un administrador puede modificar el aviso de privacidad.' };
     }

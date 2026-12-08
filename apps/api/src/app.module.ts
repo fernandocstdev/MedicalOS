@@ -8,10 +8,11 @@ import { ConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { PatientsModule } from './patients/patients.module';
+import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { TenancyModule } from './tenancy/tenancy.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
-  imports: [ConfigModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, AgendaModule, AppointmentsModule, UsersModule],
+  imports: [ConfigModule, RateLimitModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, AgendaModule, AppointmentsModule, UsersModule],
 })
 export class AppModule {}

@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { publicPrisma, type Tenant } from '@medicalos/db';
 
 const CACHE_TTL_MS = 30_000;
+/** Tope de entradas: también se guardan los slugs inexistentes, que cualquiera puede inventar */
+const CACHE_MAX_ENTRIES = 1_000;
 
 interface CacheEntry {
   tenant:    Tenant | null;
@@ -19,6 +21,12 @@ export class TenantDirectoryService {
     if (cached && cached.expiresAt > now) return cached.tenant;
 
     const tenant = await publicPrisma.tenant.findUnique({ where: { slug } });
+    this.cache.delete(slug);
+    if (this.cache.size >= CACHE_MAX_ENTRIES) {
+      // Map conserva el orden de inserción: se descarta la entrada más antigua
+      const oldest = this.cache.keys().next().value;
+      if (oldest !== undefined) this.cache.delete(oldest);
+    }
     this.cache.set(slug, { tenant, expiresAt: now + CACHE_TTL_MS });
     return tenant;
   }

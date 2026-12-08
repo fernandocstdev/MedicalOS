@@ -9,6 +9,12 @@ export class ApiError extends Error {
   }
 }
 
+/** La API respondió 429: el usuario hizo demasiadas solicitudes en el último minuto. */
+export const isRateLimited = (error: unknown): error is ApiError =>
+  error instanceof ApiError && error.status === 429;
+
+export const RATE_LIMITED_MESSAGE = 'Se hicieron demasiadas solicitudes seguidas. Espera un minuto e intenta de nuevo.';
+
 function apiBaseUrl(): string {
   const url = process.env.API_URL;
   if (!url) throw new Error('Missing required environment variable: API_URL');

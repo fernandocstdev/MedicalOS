@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createPatientSchema, updatePatientSchema } from '@medicalos/validations';
-import { ApiError, apiSend } from '@/lib/api-client';
+import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
 import type { Patient } from '@/lib/patients';
 
 export interface PatientFormState {
@@ -32,6 +32,7 @@ function firstErrorPerField(issues: { path: (string | number)[]; message: string
 /** Traduce errores de la API a mensajes del formulario. */
 function apiErrorState(error: unknown, values: Record<string, string>): PatientFormState {
   if (error instanceof ApiError) {
+    if (error.status === 429) return { values, formError: RATE_LIMITED_MESSAGE };
     if (error.status === 409) return { values, fieldErrors: { curp: 'Ya existe un paciente con esta CURP' } };
     if (error.status === 403) return { values, formError: 'No tienes permiso o se alcanzó el límite de pacientes de tu plan.' };
     if (error.status === 400) {

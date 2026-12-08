@@ -20,13 +20,17 @@ CORS solo acepta el origen `APP_URL`. En la práctica la API la llama el servido
 | 401 | Sin token o token inválido | Formato estándar de Nest |
 | 403 | Clínica suspendida/cancelada, token de otra organización, usuario inactivo, rol insuficiente, límite del plan | `{ "message": "…" }` |
 | 404 | Clínica no indicada o inexistente; recurso inexistente o dado de baja | `{ "message": "…" }` |
-| 409 | CURP o cédula duplicada; usuario que ya es médico | `{ "message": "A patient with this CURP already exists" }` |
+| 409 | CURP o cédula duplicada; usuario que ya es médico; conflictos de agenda (ver [Citas](#citas)) | `{ "message": "A patient with this CURP already exists" }` |
+| 429 | Se pasó el límite de peticiones por minuto. Incluye `Retry-After` | `{ "statusCode": 429, "code": "RATE_LIMITED", "message": "Too many requests" }` |
 
 Los mensajes de error de la API están en inglés y no son para el usuario final: el web los traduce.
 
+Las respuestas llevan `RateLimit-Limit`, `RateLimit-Remaining` y `RateLimit-Reset`. Los límites
+están en [límites de uso](../arquitectura/limites-de-uso.md).
+
 ## `GET /health`
 
-Pública. Responde `{ "status": "ok" }`.
+Pública y sin límite de uso. Responde `{ "status": "ok" }`.
 
 ## `GET /me`
 

@@ -1,5 +1,5 @@
 import { TenantClientRegistry } from '@medicalos/db';
-import { loadApiConfig } from './api-config';
+import { loadApiConfig, RATE_LIMIT_DEFAULTS } from './api-config';
 
 const BASE_ENV = {
   CLERK_SECRET_KEY:    'sk_test_x',
@@ -34,5 +34,29 @@ describe('TenantClientRegistry.limits', () => {
   it('calcula el tope con los valores configurados', () => {
     expect(new TenantClientRegistry({ baseUrl, maxClients: 10, connectionLimit: 4 }).limits)
       .toEqual({ maxClients: 10, connectionLimit: 4, maxConnections: 40 });
+  });
+});
+
+describe('loadApiConfig: límites de uso', () => {
+  it('usa los valores por defecto y deja Redis sin configurar si no hay variables', () => {
+    const config = loadApiConfig({ ...BASE_ENV });
+    expect(config.redisUrl).toBeUndefined();
+    expect(config.rateLimit).toEqual(RATE_LIMIT_DEFAULTS);
+  });
+
+  it('lee REDIS_URL y los límites de las variables', () => {
+    const config = loadApiConfig({
+      ...BASE_ENV,
+      REDIS_URL:                    'redis://localhost:6379',
+      RATE_LIMIT_READ_PER_MINUTE:   '1000',
+      RATE_LIMIT_WRITE_PER_MINUTE:  '30',
+      RATE_LIMIT_PUBLIC_PER_MINUTE: '10',
+    });
+    expect(config.redisUrl).toBe('redis://localhost:6379');
+    expect(config.rateLimit).toEqual({ readPerMinute: 1000, writePerMinute: 30, publicPerMinute: 10 });
+  });
+
+  it('falla al arrancar con un límite inválido', () => {
+    expect(() => loadApiConfig({ ...BASE_ENV, RATE_LIMIT_WRITE_PER_MINUTE: '0' })).toThrow(/RATE_LIMIT_WRITE_PER_MINUTE/);
   });
 });
