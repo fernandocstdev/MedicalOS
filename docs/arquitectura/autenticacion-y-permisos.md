@@ -67,9 +67,9 @@ remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) 
 | Rol | Etiqueta en UI | Hoy puede |
 |---|---|---|
 | `CLINIC_ADMIN` | Administrador | Todo, incluida la baja de pacientes y el alta de médicos |
-| `DOCTOR` | Médico | Ver, crear y editar pacientes; ver la agenda y editar **su propio** horario y bloqueos |
-| `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes; ver la agenda y editar horarios y bloqueos de cualquier médico |
-| `ASSISTANT` | Asistente | Ver, crear y editar pacientes; ver la agenda |
+| `DOCTOR` | Médico | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar **su propio** horario y bloqueos |
+| `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar horarios y bloqueos de cualquier médico |
+| `ASSISTANT` | Asistente | Ver, crear y editar pacientes; agendar y llevar el estado de las citas |
 | `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición ni agenda. Su acceso real llega con Pagos y Reportes |
 
 Los grupos de roles por permiso (`PATIENT_RECORD_ROLES`, `PATIENT_DELETE_ROLES`, `CLINIC_SETTINGS_ROLES`) y las etiquetas
@@ -98,6 +98,7 @@ Mantener esta tabla al agregar endpoints. La de pacientes está verificada por
 | `GET /providers`, `GET /providers/:id`, `GET /providers/:id/availability` | ✓ | ✓ | ✓ | ✓ | — |
 | `POST /providers`, `PATCH /providers/:id` | ✓ | — | — | — | — |
 | `PUT /providers/:id/schedule`, `POST`/`DELETE /providers/:id/blocks` | ✓ | Solo el suyo | ✓ | — | — |
+| `GET /appointments`, `GET /appointments/:id`, `POST /appointments`, `PATCH /appointments/:id/status` | ✓ | ✓ | ✓ | ✓ | — |
 
 "Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil
 sea suyo (`canManageSchedule` en `@medicalos/types`); si no, 403.

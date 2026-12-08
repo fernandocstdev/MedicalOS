@@ -27,7 +27,7 @@ Estado al 7 de diciembre de 2026.
 |---|---|---|---|
 | 1 | Dashboard administrativo | Inicial | Inicio con saludo, rol y accesos rápidos |
 | 2 | Gestión de pacientes | **Hecho** | API y pantallas: lista con búsqueda, alta, ficha, edición, baja lógica |
-| 3 | Agenda médica | Parcial | Médicos, horario semanal, bloqueos y espacios libres (API y pantallas). Falta agendar citas, calendario de recepción y ciclo de la cita |
+| 3 | Agenda médica | Hecho | Médicos, horario semanal, bloqueos y espacios libres; calendario por día y semana (uno o todos los médicos); agendar sin empalmes; ciclo de la cita (confirmar, en consulta, completar, cancelar, no asistió) y citas en la ficha del paciente. Falta reprogramar y los recordatorios (Notificaciones) |
 | 4 | Consultas médicas | Pendiente | — |
 | 5 | Expediente clínico | Pendiente (v2) | Notas SOAP y adjuntos planeados para v2 |
 | 6 | Recetas | Pendiente | — |

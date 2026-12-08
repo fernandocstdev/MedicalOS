@@ -1,0 +1,102 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { createAppointmentSchema, updateAppointmentStatusSchema } from '@medicalos/validations';
+import type { AppointmentStatusName } from '@medicalos/types';
+import type { Appointment, Availability } from '@/lib/agenda';
+import { ApiError, apiFetch, apiSend } from '@/lib/api-client';
+import type { PatientPage, PatientSummary } from '@/lib/patients';
+
+/** Mensajes para los conflictos que devuelve la API al agendar o cambiar el estado. */
+const CONFLICT_MESSAGES: Record<string, string> = {
+  OUTSIDE_SCHEDULE:   'Ese horario está fuera de la consulta del médico.',
+  BLOCKED:            'La agenda del médico está bloqueada en ese horario.',
+  SLOT_TAKEN:         'Alguien más acaba de ocupar ese horario. Elige otro.',
+  IN_PAST:            'Ese horario ya pasó. Elige otro.',
+  INVALID_TRANSITION: 'La cita cambió de estado mientras tanto. Recarga la página.',
+  TOO_EARLY:          'Solo se puede marcar "No asistió" después de la hora de la cita.',
+};
+
+function conflictMessage(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  if (error.status === 409) {
+    const code = (error.body as { code?: string } | undefined)?.code ?? '';
+    return CONFLICT_MESSAGES[code] ?? 'No se pudo guardar. Revisa los datos e intenta de nuevo.';
+  }
+  if (error.status === 404) return 'El médico o el paciente ya no está disponible.';
+  if (error.status === 403) return 'Tu rol no puede modificar la agenda.';
+  return null;
+}
+
+export interface AppointmentFormState {
+  fieldErrors?:  Record<string, string>;
+  formError?:    string;
+  /** El horario elegido ya no sirve (lo ocuparon, se bloqueó o ya pasó): hay que recargar los libres. */
+  staleSlots?:   boolean;
+}
+
+export async function createAppointment(_prev: AppointmentFormState, formData: FormData): Promise<AppointmentFormState> {
+  const values = {
+    providerId: String(formData.get('providerId') ?? ''),
+    patientId:  String(formData.get('patientId') ?? ''),
+    startsAt:   String(formData.get('startsAt') ?? ''),
+    reason:     String(formData.get('reason') ?? ''),
+  };
+  const parsed = createAppointmentSchema.safeParse(values);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
+    return { fieldErrors };
+  }
+
+  let appointment: Appointment;
+  try {
+    appointment = await apiSend<Appointment>('POST', '/appointments', parsed.data);
+  } catch (error) {
+    const message = conflictMessage(error);
+    if (message) return { formError: message, staleSlots: error instanceof ApiError && error.status === 409 };
+    throw error;
+  }
+  revalidatePath('/agenda', 'layout');
+  revalidatePath(`/pacientes/${appointment.patient.id}`);
+  redirect(`/agenda/citas/${appointment.id}`);
+}
+
+/** Espacios libres de un médico en una fecha, para el selector de horario. */
+export async function loadSlots(providerId: string, date: string): Promise<Availability['slots']> {
+  if (!/^[\da-f-]{36}$/i.test(providerId) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+  const availability = await apiFetch<Availability>(
+    `/providers/${providerId}/availability?${new URLSearchParams({ date })}`,
+  );
+  return availability.slots;
+}
+
+/** Búsqueda de pacientes para elegir a quién se agenda (mismos criterios que la lista). */
+export async function searchPatients(q: string): Promise<PatientSummary[]> {
+  const query = q.trim();
+  if (query.length < 2) return [];
+  const page = await apiFetch<PatientPage>(`/patients?${new URLSearchParams({ q: query.slice(0, 100), pageSize: '8' })}`);
+  return page.items;
+}
+
+export interface StatusActionState { error?: string }
+
+export async function changeStatus(
+  id: string,
+  status: Exclude<AppointmentStatusName, 'PENDING'>,
+  cancellationReason?: string,
+): Promise<StatusActionState> {
+  const parsed = updateAppointmentStatusSchema.safeParse({ status, ...(status === 'CANCELLED' ? { cancellationReason } : {}) });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
+  try {
+    await apiSend('PATCH', `/appointments/${id}/status`, parsed.data);
+  } catch (error) {
+    const message = conflictMessage(error);
+    if (message) return { error: message };
+    throw error;
+  }
+  revalidatePath('/agenda', 'layout');
+  revalidatePath('/pacientes', 'layout');
+  return {};
+}
