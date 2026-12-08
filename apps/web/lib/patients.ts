@@ -13,6 +13,8 @@ export interface Patient extends PatientSummary {
   curp:           string | null;
   email:          string | null;
   consentGivenAt: string | null;
+  /** Desde cuándo se opone a recibir recordatorios y avisos; null = los acepta */
+  remindersOptOutAt: string | null;
   createdAt:      string;
   updatedAt:      string;
 }

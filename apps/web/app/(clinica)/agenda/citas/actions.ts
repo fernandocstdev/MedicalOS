@@ -6,7 +6,6 @@ import { createAppointmentSchema, updateAppointmentStatusSchema } from '@medical
 import type { AppointmentStatusName } from '@medicalos/types';
 import type { Appointment, Availability } from '@/lib/agenda';
 import { ApiError, apiFetch, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
-import type { PatientPage, PatientSummary } from '@/lib/patients';
 
 /** Mensajes para los conflictos que devuelve la API al agendar o cambiar el estado. */
 const CONFLICT_MESSAGES: Record<string, string> = {
@@ -71,14 +70,6 @@ export async function loadSlots(providerId: string, date: string): Promise<Avail
     `/providers/${providerId}/availability?${new URLSearchParams({ date })}`,
   );
   return availability.slots;
-}
-
-/** Búsqueda de pacientes para elegir a quién se agenda (mismos criterios que la lista). */
-export async function searchPatients(q: string): Promise<PatientSummary[]> {
-  const query = q.trim();
-  if (query.length < 2) return [];
-  const page = await apiFetch<PatientPage>(`/patients?${new URLSearchParams({ q: query.slice(0, 100), pageSize: '8' })}`);
-  return page.items;
 }
 
 export interface StatusActionState { error?: string }

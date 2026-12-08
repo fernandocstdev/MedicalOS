@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES, type PlanType } from '@medicalos/types';
+import { ARCO_ROLES, PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES, type PlanType } from '@medicalos/types';
 import {
   createPatientSchema,
   listPatientsQuerySchema,
@@ -20,7 +20,7 @@ const uuid = new ParseUUIDPipe({ version: '4' });
  * Pacientes de la clínica.
  * - Lista (datos mínimos): todo el personal, incluido el contador.
  * - Ficha, alta y edición: personal clínico y de recepción (`PATIENT_RECORD_ROLES`).
- * - Baja: solo administradores.
+ * - Baja y exportación de sus datos (derecho de acceso ARCO): solo administradores.
  */
 @Controller('patients')
 export class PatientsController {
@@ -39,6 +39,14 @@ export class PatientsController {
   @Audit({ action: 'patient.read', entityType: 'Patient' })
   get(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) {
     return this.patients.get(db, id);
+  }
+
+  /** Derecho de acceso (ARCO): todo lo que se guarda del paciente, aunque esté dado de baja. */
+  @Get(':id/export')
+  @Roles(...ARCO_ROLES)
+  @Audit({ action: 'patient.export', entityType: 'Patient' })
+  export(@CurrentContext() { db, tenant }: RequestContext, @Param('id', uuid) id: string) {
+    return this.patients.export(db, tenant, id);
   }
 
   @Post()

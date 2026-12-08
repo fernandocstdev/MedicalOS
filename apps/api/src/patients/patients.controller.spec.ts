@@ -4,7 +4,7 @@ import type { UserRoleName } from '@medicalos/types';
 import { RolesGuard } from '../auth/roles.guard';
 import { PatientsController } from './patients.controller';
 
-type Handler = 'list' | 'get' | 'create' | 'update' | 'remove';
+type Handler = 'list' | 'get' | 'create' | 'update' | 'remove' | 'export';
 
 /** Matriz de permisos esperada; debe coincidir con docs/arquitectura/autenticacion-y-permisos.md. */
 const MATRIX: Record<Handler, UserRoleName[]> = {
@@ -13,6 +13,7 @@ const MATRIX: Record<Handler, UserRoleName[]> = {
   create: ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'],
   update: ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'],
   remove: ['CLINIC_ADMIN'],
+  export: ['CLINIC_ADMIN'],
 };
 const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT'];
 

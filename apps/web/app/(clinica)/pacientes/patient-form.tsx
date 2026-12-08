@@ -66,6 +66,19 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
             {field('curp', 'CURP', <Input {...controlProps('curp')} maxLength={18} className="uppercase" />, 'Opcional, 18 caracteres')}
           </div>
 
+          <Field orientation="horizontal">
+            <Checkbox
+              id="remindersOptOut" name="remindersOptOut"
+              defaultChecked={state.values ? state.values.remindersOptOut === 'on' : Boolean(patient?.remindersOptOutAt)}
+            />
+            <div className="flex flex-col gap-1">
+              <FieldLabel htmlFor="remindersOptOut" className="font-normal">No desea recibir recordatorios ni avisos</FieldLabel>
+              <FieldDescription>
+                Oposición del paciente (derecho ARCO). Sus citas se siguen agendando normalmente.
+              </FieldDescription>
+            </div>
+          </Field>
+
           {isNew && (
             <Field orientation="horizontal" data-invalid={error('privacyConsent') ? true : undefined}>
               <Checkbox

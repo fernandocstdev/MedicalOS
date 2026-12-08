@@ -1,7 +1,7 @@
 'use client';
 
 import { UserButton } from '@clerk/nextjs';
-import { CalendarDaysIcon, ChevronRightIcon, HouseIcon, MenuIcon, PanelLeftIcon, SettingsIcon, UsersIcon, XIcon, type LucideIcon } from 'lucide-react';
+import { CalendarDaysIcon, ChevronRightIcon, HouseIcon, MenuIcon, PanelLeftIcon, SettingsIcon, ShieldCheckIcon, UsersIcon, XIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
@@ -35,13 +35,17 @@ const SEGMENT_LABELS: Record<string, string> = {
   editar: 'Editar',
   configuracion: 'Configuración',
   'aviso-de-privacidad': 'Aviso de privacidad',
+  'solicitudes-arco': 'Solicitudes ARCO',
+  datos: 'Datos del paciente',
 };
 /** Segmentos sin página propia: se muestran pero no enlazan. */
 const UNLINKED_SEGMENTS = new Set(['configuracion', 'citas']);
 /** Etiqueta de un id dinámico según la colección que lo contiene. */
-const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita' };
+const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', 'solicitudes-arco': 'Solicitud' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
-const SECTION_ICONS: Record<string, LucideIcon> = { agenda: CalendarDaysIcon, pacientes: UsersIcon, configuracion: SettingsIcon };
+const SECTION_ICONS: Record<string, LucideIcon> = {
+  agenda: CalendarDaysIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon,
+};
 
 function navGroups(isAdmin: boolean, showAgenda: boolean): NavGroup[] {
   const groups: NavGroup[] = [{
@@ -53,7 +57,13 @@ function navGroups(isAdmin: boolean, showAgenda: boolean): NavGroup[] {
     ],
   }];
   if (isAdmin) {
-    groups.push({ label: 'Ajustes', items: [{ href: '/configuracion/aviso-de-privacidad', label: 'Configuración', icon: SettingsIcon }] });
+    groups.push({
+      label: 'Ajustes',
+      items: [
+        { href: '/solicitudes-arco', label: 'Solicitudes ARCO', icon: ShieldCheckIcon },
+        { href: '/configuracion/aviso-de-privacidad', label: 'Configuración', icon: SettingsIcon },
+      ],
+    });
   }
   return groups;
 }
@@ -103,7 +113,7 @@ export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgen
   return (
     <div className="min-h-svh bg-background md:flex">
       {/* Tablet y escritorio */}
-      <aside className={cn('sticky top-0 hidden h-svh shrink-0 transition-[width] duration-200 md:block md:w-[76px]', !collapsed && 'lg:w-60')}>
+      <aside className={cn('sticky top-0 hidden h-svh shrink-0 print:hidden transition-[width] duration-200 md:block md:w-[76px]', !collapsed && 'lg:w-60')}>
         <Sidebar groups={groups} isActive={isActive} tenantName={tenantName} userName={userName} roleLabel={roleLabel}
           compact collapsed={collapsed} onToggle={toggleSidebar} />
       </aside>
@@ -122,8 +132,8 @@ export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgen
         </div>
       )}
 
-      <div className="flex min-h-svh min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4 md:pl-0">
-        <header className="flex min-h-10 items-center gap-2">
+      <div className="flex min-h-svh min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4 md:pl-0 print:p-0">
+        <header className="flex min-h-10 items-center gap-2 print:hidden">
           <button type="button" aria-label="Abrir menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}
             className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-card md:hidden">
             <MenuIcon className="size-4" strokeWidth={1.75} />
@@ -150,7 +160,7 @@ export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgen
           </nav>
         </header>
 
-        <main className="flex-1 rounded-3xl border bg-panel p-4 shadow-xs sm:p-6">
+        <main className="flex-1 rounded-3xl border bg-panel p-4 shadow-xs sm:p-6 print:border-0 print:bg-transparent print:p-0 print:shadow-none">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>
