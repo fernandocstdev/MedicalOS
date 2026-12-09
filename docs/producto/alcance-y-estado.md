@@ -318,6 +318,10 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 9. **Documentos y recetas** en PDF.
 10. **Cobros y caja**.
 11. **Inicio por rol y reportes básicos**.
+12. **Diseño de inicio de sesión y registro**: rediseñar las pantallas de entrar y crear cuenta
+    (`/sign-in`, `/sign-up`, la invitación) con el logo y los colores de MedicalOS, y alinear
+    `/cuenta` y `/registro` al mismo estilo. Hoy usan los componentes de Clerk sin personalizar y,
+    en desarrollo, la página alojada de Clerk. Hace falta el logo y la paleta de la marca.
 
 Después del MVP: notificaciones y WhatsApp, portal del paciente, formularios avanzados, inventario,
 facturación CFDI, IA y telemedicina.
