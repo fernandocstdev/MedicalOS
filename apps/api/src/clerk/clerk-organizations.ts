@@ -33,8 +33,22 @@ export interface InviteParams {
   redirectUrl:    string;
 }
 
+/** Datos de una cuenta de Clerk para darla de alta en una clínica. */
+export interface ClerkUserProfile {
+  firstName: string | null;
+  lastName:  string | null;
+  /** Correo principal en minúsculas, solo si está verificado */
+  email:     string | null;
+}
+
 /** Abstracción sobre la API de organizaciones de Clerk para poder sustituirla en pruebas. */
 export abstract class ClerkOrganizations {
+  abstract userProfile(clerkUserId: string): Promise<ClerkUserProfile>;
+  /** Crea la organización de una clínica nueva; `createdBy` queda como su administrador en Clerk. */
+  abstract createOrganization(name: string, createdBy: string): Promise<string>;
+  abstract deleteOrganization(organizationId: string): Promise<void>;
+  /** Organizaciones a las que pertenece una cuenta. */
+  abstract organizationIdsOf(clerkUserId: string): Promise<string[]>;
   /** Manda la invitación y devuelve su id. Lanza `ClerkInvitationError`. */
   abstract invite(params: InviteParams): Promise<string>;
   /** Revoca una invitación; si ya no estaba pendiente no hace nada. */
@@ -72,6 +86,30 @@ export class ClerkBackendOrganizations extends ClerkOrganizations {
       if ((clerkApiError(error)?.status ?? 500) < 500) return;
       throw error;
     }
+  }
+
+  async userProfile(clerkUserId: string): Promise<ClerkUserProfile> {
+    const user    = await this.clerk.users.getUser(clerkUserId);
+    const primary = user.emailAddresses.find((email) => email.id === user.primaryEmailAddressId);
+    return {
+      firstName: user.firstName,
+      lastName:  user.lastName,
+      email:     primary?.verification?.status === 'verified' ? primary.emailAddress.toLowerCase() : null,
+    };
+  }
+
+  async createOrganization(name: string, createdBy: string): Promise<string> {
+    const organization = await this.clerk.organizations.createOrganization({ name, createdBy });
+    return organization.id;
+  }
+
+  async deleteOrganization(organizationId: string): Promise<void> {
+    await this.clerk.organizations.deleteOrganization(organizationId);
+  }
+
+  async organizationIdsOf(clerkUserId: string): Promise<string[]> {
+    const memberships = await this.clerk.users.getOrganizationMembershipList({ userId: clerkUserId, limit: 100 });
+    return memberships.data.map((membership) => membership.organization.id);
   }
 
   async verifiedEmails(clerkUserId: string): Promise<string[]> {

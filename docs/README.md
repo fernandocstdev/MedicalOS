@@ -11,6 +11,7 @@ rápido; aquí está el detalle.
 | Arquitectura | [Visión general](arquitectura/vision-general.md) | Stack, monorepo, cómo viaja un request de punta a punta |
 | | [Multi-tenancy](arquitectura/multi-tenancy.md) | Schema por clínica, resolución del tenant, clientes Prisma |
 | | [Autenticación y permisos](arquitectura/autenticacion-y-permisos.md) | Clerk, organizaciones, guards y roles |
+| | [Registro de clínicas](arquitectura/registro-de-clinicas.md) | Alta de una clínica por autoservicio desde el portal raíz, prueba y código de acceso |
 | | [Auditoría](arquitectura/auditoria.md) | Bitácora append-only y cómo auditar un endpoint nuevo |
 | | [Límites de uso](arquitectura/limites-de-uso.md) | Rate limiting con Redis: qué se cuenta, respuestas 429 y qué pasa si Redis falla |
 | | [Modelo de datos](arquitectura/modelo-de-datos.md) | Tablas de `public` y del schema de tenant |

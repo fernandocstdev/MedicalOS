@@ -34,20 +34,43 @@ async function currentTenantSlug(): Promise<string | null> {
   return resolveTenantSlug(undefined, host, process.env.TENANT_BASE_DOMAIN ?? 'localhost');
 }
 
+/** El portal se abrió sin subdominio de clínica (`localhost:3000`, `medicalos.mx`): la cuenta, no una clínica. */
+export async function isRootPortal(): Promise<boolean> {
+  return (await currentTenantSlug()) === null;
+}
+
 /** Llamada server-side a la API con el token de Clerk y el tenant del request actual. */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const [{ getToken }, tenantSlug] = await Promise.all([auth(), currentTenantSlug()]);
-  const token = await getToken();
-  if (!token)      throw new ApiError(401, 'No active session');
+  const tenantSlug = await currentTenantSlug();
   if (!tenantSlug) throw new ApiError(404, 'Tenant not specified');
+  return authorizedFetch<T>(path, init, { [TENANT_SLUG_HEADER]: tenantSlug });
+}
+
+/**
+ * Llamada server-side a los endpoints de la cuenta (`/account/*`, `@SessionOnly()` en la API):
+ * con el token de Clerk y sin clínica. Solo desde el portal raíz, cuyo origen acepta la API.
+ */
+export function accountFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return authorizedFetch<T>(path, init, {});
+}
+
+/** Atajo de `accountFetch` para enviar JSON. */
+export function accountSend<T>(method: 'POST' | 'PATCH', path: string, body: unknown): Promise<T> {
+  return accountFetch<T>(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+async function authorizedFetch<T>(path: string, init: RequestInit, extraHeaders: Record<string, string>): Promise<T> {
+  const { getToken } = await auth();
+  const token = await getToken();
+  if (!token) throw new ApiError(401, 'No active session');
 
   const response = await fetch(new URL(path, apiBaseUrl()), {
     ...init,
     cache: 'no-store',
     headers: {
       ...init.headers,
-      Authorization:        `Bearer ${token}`,
-      [TENANT_SLUG_HEADER]: tenantSlug,
+      ...extraHeaders,
+      Authorization: `Bearer ${token}`,
     },
   });
   if (!response.ok) {

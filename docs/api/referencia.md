@@ -452,3 +452,32 @@ Responden `{ "code": "…", "message": "…" }` para que la interfaz muestre su 
 | `INVALID_TRANSITION` | El cambio de estado no está permitido o la cita cambió mientras tanto |
 | `TOO_EARLY` | Marcar `NO_SHOW` antes de la hora de inicio, o `WAITING` antes del día de la cita |
 | `ALREADY_RESOLVED` | Resolver una solicitud ARCO que ya no está pendiente |
+
+## Cuenta
+
+Endpoints del portal raíz, fuera de cualquier clínica: `@SessionOnly()` (token de Clerk del portal
+raíz, sin `x-tenant-slug`). Validaciones en
+[`signup.ts`](../../packages/@medicalos/validations/src/signup.ts). Flujo completo en
+[registro de clínicas](../arquitectura/registro-de-clinicas.md).
+
+### `GET /account/signup-config`
+
+`{ accessCodeRequired, trialDays }`.
+
+### `GET /account/slug-availability?slug=`
+
+`{ slug, available, reason? }`; `reason` es `TAKEN` o `RESERVED`. Slug de 3–30 caracteres, letras
+minúsculas sin acentos, números y guiones (400 si no).
+
+### `GET /account/clinics`
+
+Clínicas de las organizaciones de Clerk de la persona, salvo `SUSPENDED`/`CANCELLED`:
+`[{ name, slug, url }]`.
+
+### `POST /account/clinics`
+
+Cuerpo: `clinicName` (2–200), `slug`, `firstName`, `lastName` (1–100) y `accessCode` (si se pide).
+Responde 201 con `{ name, slug, url, organizationId }`. Errores: 400 (código de acceso incorrecto,
+slug reservado o inválido), 403 `CLINIC_LIMIT`, 409 `SLUG_TAKEN` o `EMAIL_NOT_VERIFIED`, 502 si falló
+un paso del alta (ya se deshizo).
+

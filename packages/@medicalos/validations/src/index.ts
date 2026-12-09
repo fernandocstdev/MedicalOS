@@ -6,4 +6,5 @@ export * from './arco';
 export * from './branch';
 export * from './service';
 export * from './user';
+export * from './signup';
 export { z } from 'zod';

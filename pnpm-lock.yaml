@@ -160,6 +160,9 @@ importers:
       '@prisma/client':
         specifier: ^5.14.0
         version: 5.22.0(prisma@5.22.0)
+      prisma:
+        specifier: ^5.14.0
+        version: 5.22.0
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -170,9 +173,6 @@ importers:
       dotenv-cli:
         specifier: ^11.1.0
         version: 11.1.0
-      prisma:
-        specifier: ^5.14.0
-        version: 5.22.0
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(jiti@2.7.0)(postcss@8.5.23)(tsx@4.23.15)(typescript@5.9.2)

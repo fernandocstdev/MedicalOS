@@ -56,3 +56,21 @@ export function resolveTenantSlug(
   // Un slug reservado (api, www…) nunca es una clínica: p. ej. un request a api.<dominio> sin header
   return slug && isAssignableTenantSlug(slug) ? slug : null;
 }
+
+/** Longitud del subdominio que puede elegir una clínica al registrarse. */
+export const SIGNUP_SLUG_MIN = 3;
+export const SIGNUP_SLUG_MAX = 30;
+
+/**
+ * Subdominio sugerido a partir del nombre de la clínica: "Clínica Dental Sonrisa" → "clinica-dental-sonrisa".
+ * Quita acentos y signos, junta con guiones y recorta; puede quedar vacío o corto (la persona lo ajusta).
+ */
+export function suggestTenantSlug(name: string): string {
+  return name
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, SIGNUP_SLUG_MAX)
+    .replace(/-+$/, '');
+}

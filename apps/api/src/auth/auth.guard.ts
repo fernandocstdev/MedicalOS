@@ -17,7 +17,7 @@ import { TenantPrismaService } from '../tenancy/tenant-prisma.service';
 import { resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
 import { isAuthorizedParty } from './authorized-party';
 import { SessionTokenVerifier } from './clerk-token.verifier';
-import { IS_PUBLIC_KEY } from './public.decorator';
+import { IS_PUBLIC_KEY, IS_SESSION_ONLY_KEY } from './public.decorator';
 import type { RequestWithContext } from './request-context';
 
 const BLOCKED_TENANT_STATUSES = new Set<Tenant['status']>(['SUSPENDED', 'CANCELLED']);
@@ -42,9 +42,19 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (this.isPublic(context)) return true;
+    if (this.hasFlag(context, IS_PUBLIC_KEY)) return true;
 
     const request = context.switchToHttp().getRequest<RequestWithContext>();
+    if (this.hasFlag(context, IS_SESSION_ONLY_KEY)) {
+      // Portal raíz: el token debe venir de un origen configurado (no del subdominio de una clínica)
+      const session = await this.verifySession(request);
+      if (session.authorizedParty && !this.config.authorizedParties.includes(session.authorizedParty)) {
+        throw new UnauthorizedException('Invalid authorized party');
+      }
+      request.session = { clerkUserId: session.clerkUserId };
+      return true;
+    }
+
     const tenant  = await this.resolveTenant(request);
     const session = await this.verifySession(request);
 
@@ -94,8 +104,8 @@ export class AuthGuard implements CanActivate {
     return db.user.findUnique({ where: { clerkId: clerkUserId } });
   }
 
-  private isPublic(context: ExecutionContext): boolean {
-    return this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+  private hasFlag(context: ExecutionContext, key: string): boolean {
+    return this.reflector.getAllAndOverride<boolean>(key, [
       context.getHandler(),
       context.getClass(),
     ]) === true;

@@ -51,7 +51,10 @@ Tres guards globales, registrados en este orden en
 ### `AuthGuard`
 
 [`auth.guard.ts`](../../apps/api/src/auth/auth.guard.ts). Todo endpoint es privado salvo los
-marcados con `@Public()` (hoy `GET /health` y `GET /clinic/privacy-notice`).
+marcados con `@Public()` (hoy `GET /health` y `GET /clinic/privacy-notice`). Los endpoints de la
+cuenta (`/account`, fuera de cualquier clínica) llevan `@SessionOnly()`: solo verifican el token y
+que su `azp` sea uno de `CLERK_AUTHORIZED_PARTIES`, y adjuntan `request.session`
+([registro de clínicas](registro-de-clinicas.md)).
 
 1. Resuelve el tenant por slug. No existe → 404. `SUSPENDED`/`CANCELLED` → 403.
 2. Lee `Authorization: Bearer <token>` y lo verifica con Clerk (`verifyToken`: firma, expiración).

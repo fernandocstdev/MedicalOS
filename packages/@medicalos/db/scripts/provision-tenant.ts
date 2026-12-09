@@ -9,9 +9,9 @@
  */
 import { parseArgs } from 'node:util';
 import { PrismaClient as TenantPrismaClient } from '@prisma/client';
-import { isReservedTenantSlug, isValidTenantSlug } from '@medicalos/types';
 import { PrismaClient as PublicPrismaClient } from '../generated/public-client';
-import { buildTenantDatabaseUrl, isValidTenantSchemaName } from '../src/tenant-client';
+import { createSchemaSql, tenantSchemaNameFor } from '../src/provisioning';
+import { buildTenantDatabaseUrl } from '../src/tenant-client';
 import { migrateTenantSchema } from './migrate-tenant-schema';
 
 const REQUIRED_ARGS = ['slug', 'name', 'org', 'admin-clerk-id', 'admin-email', 'admin-first-name', 'admin-last-name'] as const;
@@ -32,28 +32,16 @@ function requireEnv(key: string): string {
   return value;
 }
 
-function schemaNameFor(slug: string): string {
-  const schemaName = `tenant_${slug.replace(/-/g, '_')}`;
-  if (!isValidTenantSlug(slug) || !isValidTenantSchemaName(schemaName)) {
-    throw new Error(`Invalid slug: "${slug}"`);
-  }
-  if (isReservedTenantSlug(slug)) {
-    throw new Error(`Reserved slug: "${slug}" is a technical subdomain and cannot be used by a clinic`);
-  }
-  return schemaName;
-}
-
 async function main(): Promise<void> {
   const args       = readArgs();
   const slug       = args.slug.toLowerCase();
-  const schemaName = schemaNameFor(slug);
+  const schemaName = tenantSchemaNameFor(slug);
   const tenantUrl  = buildTenantDatabaseUrl(requireEnv('TENANT_DATABASE_URL'), schemaName);
 
   const publicDb = new PublicPrismaClient();
   const tenantDb = new TenantPrismaClient({ datasourceUrl: tenantUrl });
   try {
-    // schemaName ya está validado contra ^tenant_[a-z0-9_]+$, por eso es seguro interpolarlo
-    await publicDb.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS "${schemaName}"`);
+    await publicDb.$executeRawUnsafe(createSchemaSql(schemaName));
     migrateTenantSchema(tenantUrl);
 
     const tenant = await publicDb.tenant.upsert({
