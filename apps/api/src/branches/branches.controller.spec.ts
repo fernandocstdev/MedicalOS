@@ -7,9 +7,9 @@ import { BranchesController } from './branches.controller';
 type Handler = 'list' | 'create' | 'update' | 'createRoom' | 'updateRoom';
 
 /** Debe coincidir con docs/arquitectura/autenticacion-y-permisos.md. */
-const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT'];
+const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
 const ALLOWED: Record<Handler, UserRoleName[]> = {
-  list:       ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'],
+  list:       ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'],
   create:     ['CLINIC_ADMIN'],
   update:     ['CLINIC_ADMIN'],
   createRoom: ['CLINIC_ADMIN'],

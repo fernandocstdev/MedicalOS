@@ -8,14 +8,14 @@ type Handler = 'list' | 'get' | 'create' | 'update' | 'remove' | 'export';
 
 /** Matriz de permisos esperada; debe coincidir con docs/arquitectura/autenticacion-y-permisos.md. */
 const MATRIX: Record<Handler, UserRoleName[]> = {
-  list:   ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT'],
-  get:    ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'],
-  create: ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'],
-  update: ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'],
+  list:   ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'],
+  get:    ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'],
+  create: ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'],
+  update: ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'],
   remove: ['CLINIC_ADMIN'],
   export: ['CLINIC_ADMIN'],
 };
-const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT'];
+const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
 
 const guard = new RolesGuard(new Reflector());
 

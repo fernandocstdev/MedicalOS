@@ -64,7 +64,7 @@ describe('ClinicController: permisos por rol', () => {
 
   it('solo el administrador modifica el aviso de privacidad', () => {
     expect(guard.canActivate(contextFor('CLINIC_ADMIN'))).toBe(true);
-    for (const role of ['DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT']) {
+    for (const role of ['DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT']) {
       expect(() => guard.canActivate(contextFor(role))).toThrow(ForbiddenException);
     }
   });

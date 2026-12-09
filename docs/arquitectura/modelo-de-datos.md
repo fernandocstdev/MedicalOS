@@ -64,7 +64,12 @@ erDiagram
 
 ### `users`
 Personal de la clínica. `clerk_id` liga con Clerk; `role` (`CLINIC_ADMIN`, `DOCTOR`,
-`RECEPTIONIST`, `ASSISTANT`, `ACCOUNTANT`) es el que evalúa la API. `is_active = false` corta el acceso sin borrar historial.
+`RECEPTIONIST`, `ASSISTANT`, `NURSE`, `ACCOUNTANT`) es el que evalúa la API. `is_active = false` corta el acceso sin borrar historial.
+
+- Invitación pendiente: `clerk_id` vacío, con `clerk_invitation_id` e `invited_at`. Se liga sola la
+  primera vez que la persona entra con ese correo verificado (ver
+  [autenticación](autenticacion-y-permisos.md#invitar-al-personal)).
+- `email` siempre en minúsculas (`CHECK users_email_lowercase_check`) y único.
 
 ### `providers`
 Perfil clínico de un usuario con rol `DOCTOR` (o `CLINIC_ADMIN` que también da consulta):

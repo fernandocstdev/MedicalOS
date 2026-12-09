@@ -45,6 +45,7 @@ export interface StaffUser {
   lastName:   string;
   email:      string;
   role:       UserRoleName;
+  isActive:   boolean;
   providerId: string | null;
 }
 

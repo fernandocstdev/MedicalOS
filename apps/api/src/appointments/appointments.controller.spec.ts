@@ -7,7 +7,7 @@ import { AppointmentsController } from './appointments.controller';
 type Handler = 'list' | 'get' | 'create' | 'updateStatus';
 
 /** Toda la agenda es para el personal de atención; el contador no. Debe coincidir con docs/arquitectura/autenticacion-y-permisos.md. */
-const ALLOWED: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'];
+const ALLOWED: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'];
 const ALL_ROLES: UserRoleName[] = [...ALLOWED, 'ACCOUNTANT'];
 const HANDLERS: Handler[] = ['list', 'get', 'create', 'updateStatus'];
 

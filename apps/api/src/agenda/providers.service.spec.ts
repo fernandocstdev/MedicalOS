@@ -84,6 +84,7 @@ describe('ProvidersService: quién gestiona la agenda', () => {
     ['DOCTOR', DOCTOR_USER, true],
     ['DOCTOR', OTHER_USER, false],
     ['ASSISTANT', OTHER_USER, false],
+    ['NURSE', OTHER_USER, false],
   ] as const)('%s (usuario %s) → puede editar: %s', async (role, userId, allowed) => {
     const { db, $transaction } = mockDb();
     const run = service.replaceSchedule(db, actor(role, userId), PROVIDER_ID, schedule);

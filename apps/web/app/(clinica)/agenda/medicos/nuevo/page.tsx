@@ -16,7 +16,7 @@ export default async function NewProviderPage() {
   if (!hasRole(me.user.role, PROVIDER_ADMIN_ROLES)) redirect('/agenda/medicos');
 
   const users = (await apiFetch<StaffUser[]>('/users'))
-    .filter((user) => !user.providerId && hasRole(user.role, PROVIDER_ELIGIBLE_ROLES));
+    .filter((user) => user.isActive && !user.providerId && hasRole(user.role, PROVIDER_ELIGIBLE_ROLES));
 
   return (
     <>
@@ -28,7 +28,8 @@ export default async function NewProviderPage() {
         <CardContent>
           {users.length === 0 ? (
             <p className="py-4 text-center text-muted-foreground">
-              Todas las cuentas de médico ya tienen perfil. Para agregar a otro médico, primero necesita una cuenta en la clínica.
+              Todas las cuentas de médico ya tienen perfil. Para agregar a otro médico, primero invítalo en{' '}
+              <Link href="/configuracion/usuarios/nuevo" className="text-primary hover:underline">Configuración → Usuarios</Link>.
             </p>
           ) : (
             <ProviderProfileForm action={createProvider} users={users} cancelHref="/agenda/medicos" />

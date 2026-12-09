@@ -6,7 +6,7 @@ import { ProvidersController } from './providers.controller';
 
 type Handler = 'list' | 'get' | 'availability' | 'create' | 'update' | 'replaceSchedule' | 'addBlock' | 'removeBlock';
 
-const AGENDA: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'];
+const AGENDA: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'];
 /** El médico pasa este filtro, pero el servicio solo le deja editar su propia agenda. */
 const SCHEDULE: UserRoleName[] = ['CLINIC_ADMIN', 'RECEPTIONIST', 'DOCTOR'];
 
@@ -21,7 +21,7 @@ const MATRIX: Record<Handler, UserRoleName[]> = {
   addBlock:        SCHEDULE,
   removeBlock:     SCHEDULE,
 };
-const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT'];
+const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
 
 const guard = new RolesGuard(new Reflector());
 

@@ -67,7 +67,7 @@ async function main(): Promise<void> {
       update: { role: 'CLINIC_ADMIN', isActive: true },
       create: {
         clerkId:   args['admin-clerk-id'],
-        email:     args['admin-email'],
+        email:     args['admin-email'].trim().toLowerCase(),
         firstName: args['admin-first-name'],
         lastName:  args['admin-last-name'],
         role:      'CLINIC_ADMIN',
