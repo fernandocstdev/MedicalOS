@@ -1,9 +1,11 @@
 /** Estado de una cita como texto, compatible con el enum de Prisma y con JSON de la API. */
-export type AppointmentStatusName = 'PENDING' | 'CONFIRMED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+export type AppointmentStatusName =
+  | 'PENDING' | 'CONFIRMED' | 'WAITING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
 
 export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatusName, string> = {
   PENDING:     'Programada',
   CONFIRMED:   'Confirmada',
+  WAITING:     'En espera',
   IN_PROGRESS: 'En consulta',
   COMPLETED:   'Completada',
   CANCELLED:   'Cancelada',
@@ -12,12 +14,14 @@ export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatusName, string> = 
 
 /**
  * Ciclo de la cita: a qué estados puede pasar desde cada uno.
- * Programada → confirmada → en consulta → completada; se puede cancelar o marcar "no asistió"
- * mientras no haya empezado. Completada, cancelada y no asistió son finales.
+ * Programada → confirmada → en espera (llegó) → en consulta → completada. Se puede pasar a consulta
+ * sin registrar la llegada; se puede cancelar mientras no haya empezado y marcar "no asistió" si no
+ * llegó. Completada, cancelada y no asistió son finales.
  */
 export const APPOINTMENT_TRANSITIONS: Record<AppointmentStatusName, readonly AppointmentStatusName[]> = {
-  PENDING:     ['CONFIRMED', 'IN_PROGRESS', 'CANCELLED', 'NO_SHOW'],
-  CONFIRMED:   ['IN_PROGRESS', 'CANCELLED', 'NO_SHOW'],
+  PENDING:     ['CONFIRMED', 'WAITING', 'IN_PROGRESS', 'CANCELLED', 'NO_SHOW'],
+  CONFIRMED:   ['WAITING', 'IN_PROGRESS', 'CANCELLED', 'NO_SHOW'],
+  WAITING:     ['IN_PROGRESS', 'CANCELLED'],
   IN_PROGRESS: ['COMPLETED'],
   COMPLETED:   [],
   CANCELLED:   [],

@@ -16,6 +16,8 @@ export interface AppointmentDto {
   endsAt:             string;
   status:             AppointmentStatus;
   reason:             string | null;
+  /** Hora en que se registró la llegada del paciente (pasó a "En espera") */
+  arrivedAt:          string | null;
   cancelledAt:        string | null;
   cancellationReason: string | null;
   createdAt:          string;
@@ -34,7 +36,8 @@ export interface AppointmentDto {
  * - SLOT_TAKEN: choca con otra cita activa del médico
  * - ROOM_TAKEN: el consultorio del turno ya tiene otra cita a esa hora (de otro médico)
  * - IN_PAST: el horario ya pasó
- * - INVALID_TRANSITION / TOO_EARLY: cambio de estado no permitido o antes de tiempo
+ * - INVALID_TRANSITION / TOO_EARLY: cambio de estado no permitido o antes de tiempo (la llegada solo
+ *   se registra el día de la cita y "no asistió", cuando ya pasó la hora)
  */
 export type AppointmentConflictCode =
   | 'OUTSIDE_SCHEDULE' | 'BLOCKED' | 'SLOT_TAKEN' | 'ROOM_TAKEN' | 'IN_PAST' | 'INVALID_TRANSITION' | 'TOO_EARLY';
@@ -142,7 +145,7 @@ export class AppointmentsService {
 
   /** Mueve la cita por su ciclo: confirmar, iniciar, completar, cancelar o marcar "no asistió". */
   async updateStatus(
-    db: PrismaClient, id: string, input: UpdateAppointmentStatusInput, now = new Date(),
+    db: PrismaClient, timeZone: string, id: string, input: UpdateAppointmentStatusInput, now = new Date(),
   ): Promise<AppointmentDto> {
     const current = await db.appointment.findUnique({ where: { id } });
     if (!current) throw new NotFoundException('Appointment not found');
@@ -151,6 +154,9 @@ export class AppointmentsService {
     }
     if (input.status === 'NO_SHOW' && now < current.startsAt) {
       throw conflict('TOO_EARLY', 'Cannot mark as no-show before the appointment starts');
+    }
+    if (input.status === 'WAITING' && utcToZoned(now, timeZone).date < utcToZoned(current.startsAt, timeZone).date) {
+      throw conflict('TOO_EARLY', 'Arrival can only be registered on the day of the appointment');
     }
     if (input.cancellationReason && input.status !== 'CANCELLED') {
       throw new BadRequestException('Cancellation reason only applies when cancelling');
@@ -161,6 +167,7 @@ export class AppointmentsService {
       where: { id, status: current.status },
       data:  {
         status: input.status,
+        ...(input.status === 'WAITING' ? { arrivedAt: now } : {}),
         ...(input.status === 'CANCELLED' ? { cancelledAt: now, cancellationReason: input.cancellationReason ?? null } : {}),
       },
     });
@@ -176,6 +183,7 @@ function toDto(appointment: AppointmentWithRelations): AppointmentDto {
     endsAt:             appointment.endsAt.toISOString(),
     status:             appointment.status,
     reason:             appointment.reason,
+    arrivedAt:          appointment.arrivedAt?.toISOString() ?? null,
     cancelledAt:        appointment.cancelledAt?.toISOString() ?? null,
     cancellationReason: appointment.cancellationReason,
     createdAt:          appointment.createdAt.toISOString(),

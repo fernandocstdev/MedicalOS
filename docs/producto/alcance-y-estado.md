@@ -115,13 +115,12 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
   - Horario semanal por médico (turnos partidos), bloqueos y días no disponibles.
   - Espacios libres según la duración de consulta del médico; agendar sin empalmes (también si dos
     personas agendan a la vez).
-  - Estados: pendiente de confirmación, confirmada, en consulta, finalizada, cancelada (con motivo)
-    y no asistió.
+  - Estados: pendiente de confirmación, confirmada, en espera (el paciente llegó, con hora de
+    llegada), en consulta, finalizada, cancelada (con motivo) y no asistió.
   - Sucursal y consultorio por turno del médico; la cita los hereda. Filtro por sucursal y vista
     del día por consultorio; dos médicos no pueden ocupar el mismo consultorio a la misma hora.
   - Servicio opcional al agendar: la cita dura lo que dura el servicio.
 - Falta:
-  - Estado "En espera" (el paciente llegó).
   - Vista mensual.
   - Editar y reprogramar (idealmente arrastrando la cita).
   - Citas recurrentes y lista de espera.
@@ -188,6 +187,7 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
   - Datos del responsable para el aviso de privacidad (razón social, domicilio, correo y teléfono).
   - Sucursales (nombre, domicilio, teléfono) y sus consultorios; alta, edición y desactivación.
   - Catálogo de servicios y tipos de consulta con duración, precio y médicos que los ofrecen.
+  - Apariencia: modo claro, oscuro o el del sistema, por persona y navegador (cualquier rol).
   - La zona horaria existe en la base, sin pantalla.
 - Falta:
   - General: nombre comercial, logotipo, datos fiscales y horarios de atención.
@@ -305,7 +305,7 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 
 1. ~~**Sucursales y consultorios**~~: hecho.
 2. ~~**Servicios y tipos de consulta**~~: hecho.
-3. **Llegada del paciente**: estado "En espera" en la cita.
+3. ~~**Llegada del paciente**~~: hecho.
 4. **Usuarios**: pantalla de altas, bajas y roles; rol Enfermero.
 5. **ADR de formularios por especialidad** (modelo híbrido, versiones, odontograma, varios
    expedientes por paciente).

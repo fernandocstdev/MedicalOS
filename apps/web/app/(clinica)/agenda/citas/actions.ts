@@ -99,7 +99,11 @@ export async function changeStatus(
     await apiSend('PATCH', `/appointments/${id}/status`, parsed.data);
   } catch (error) {
     const message = conflictMessage(error);
-    if (message) return { error: message };
+    if (message) {
+      // TOO_EARLY también aplica a la llegada, que solo se registra el día de la cita
+      return { error: status === 'WAITING' && message === CONFLICT_MESSAGES.TOO_EARLY
+        ? 'La llegada solo se registra el día de la cita.' : message };
+    }
     throw error;
   }
   revalidatePath('/agenda', 'layout');

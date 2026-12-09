@@ -2,8 +2,18 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Modo oscuro según la preferencia del sistema operativo (no hay selector manual) */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Modo oscuro: lo elige cada persona en Configuración > Apariencia (cookie `theme`, ver lib/theme.ts).
+   <html class="dark"> o "light" fuerzan el tema; sin clase se sigue la preferencia del sistema. */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -106,52 +116,53 @@
     --sidebar-accent-foreground: #050505;
     --sidebar-border: #E8E8EB;
     --sidebar-ring: #0040A8;
+    color-scheme: light;
+
+    @variant dark {
+        color-scheme: dark;
+        --background: #050505;
+        --foreground: #F2F6FF;
+        --panel: #0B0B0C;
+        --card: #121214;
+        --card-foreground: #F2F6FF;
+        --popover: #121214;
+        --popover-foreground: #F2F6FF;
+        --primary: #7AA7FF;
+        --primary-foreground: #072971;
+        --secondary: #072971;
+        --secondary-foreground: #D9E8FF;
+        --muted: #1C1C1F;
+        --muted-foreground: #A1A3AA;
+        --subtle-foreground: #8E9098;
+        --accent: #072971;
+        --accent-foreground: #D9E8FF;
+        --destructive: #FF8A80;
+        --destructive-soft: #341514;
+        --success: #6FD6A0;
+        --success-soft: #0F2A1F;
+        --warning: #F5B95C;
+        --warning-soft: #2E2110;
+        --info: #7AA7FF;
+        --info-soft: #072971;
+        --border: rgb(255 255 255 / 9%);
+        --input: rgb(255 255 255 / 14%);
+        --ring: #7AA7FF;
+        --chart-1: #7AA7FF;
+        --chart-2: #4F7FE0;
+        --chart-3: #C3D7FF;
+        --chart-4: #2D5BC4;
+        --chart-5: #6FD6A0;
+        --sidebar: #050505;
+        --sidebar-foreground: #F2F6FF;
+        --sidebar-primary: #7AA7FF;
+        --sidebar-primary-foreground: #072971;
+        --sidebar-accent: #1C1C1F;
+        --sidebar-accent-foreground: #F2F6FF;
+        --sidebar-border: rgb(255 255 255 / 9%);
+        --sidebar-ring: #7AA7FF;
+    }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #050505;
-    --foreground: #F2F6FF;
-    --panel: #0B0B0C;
-    --card: #121214;
-    --card-foreground: #F2F6FF;
-    --popover: #121214;
-    --popover-foreground: #F2F6FF;
-    --primary: #7AA7FF;
-    --primary-foreground: #072971;
-    --secondary: #072971;
-    --secondary-foreground: #D9E8FF;
-    --muted: #1C1C1F;
-    --muted-foreground: #A1A3AA;
-    --subtle-foreground: #8E9098;
-    --accent: #072971;
-    --accent-foreground: #D9E8FF;
-    --destructive: #FF8A80;
-    --destructive-soft: #341514;
-    --success: #6FD6A0;
-    --success-soft: #0F2A1F;
-    --warning: #F5B95C;
-    --warning-soft: #2E2110;
-    --info: #7AA7FF;
-    --info-soft: #072971;
-    --border: rgb(255 255 255 / 9%);
-    --input: rgb(255 255 255 / 14%);
-    --ring: #7AA7FF;
-    --chart-1: #7AA7FF;
-    --chart-2: #4F7FE0;
-    --chart-3: #C3D7FF;
-    --chart-4: #2D5BC4;
-    --chart-5: #6FD6A0;
-    --sidebar: #050505;
-    --sidebar-foreground: #F2F6FF;
-    --sidebar-primary: #7AA7FF;
-    --sidebar-primary-foreground: #072971;
-    --sidebar-accent: #1C1C1F;
-    --sidebar-accent-foreground: #F2F6FF;
-    --sidebar-border: rgb(255 255 255 / 9%);
-    --sidebar-ring: #7AA7FF;
-  }
-}
 
 @layer base {
   * {

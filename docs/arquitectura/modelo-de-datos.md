@@ -129,12 +129,16 @@ Cita entre un médico y un paciente. Estados (`AppointmentStatus`):
 stateDiagram-v2
   [*] --> PENDING
   PENDING --> CONFIRMED
+  PENDING --> WAITING
   PENDING --> IN_PROGRESS
   PENDING --> CANCELLED
   PENDING --> NO_SHOW
+  CONFIRMED --> WAITING
   CONFIRMED --> IN_PROGRESS
   CONFIRMED --> CANCELLED
   CONFIRMED --> NO_SHOW
+  WAITING --> IN_PROGRESS
+  WAITING --> CANCELLED
   IN_PROGRESS --> COMPLETED
   COMPLETED --> [*]
   CANCELLED --> [*]
@@ -142,9 +146,12 @@ stateDiagram-v2
 ```
 
 - Las transiciones viven en `APPOINTMENT_TRANSITIONS` (`@medicalos/types`) y la API las hace cumplir.
-  Se puede pasar a consulta sin confirmar (el paciente llegó sin que nadie confirmara) y `NO_SHOW`
-  solo se permite después de la hora de inicio. El cambio es optimista: se actualiza solo si el
+  Se puede pasar a consulta sin confirmar ni registrar la llegada, y `NO_SHOW` solo se permite
+  después de la hora de inicio (y no si el paciente ya llegó). El cambio es optimista: se actualiza solo si el
   estado sigue siendo el que se leyó.
+- `WAITING` (en espera) es que el paciente llegó: guarda `arrived_at` y solo se registra el día de la
+  cita, en la zona horaria de la clínica. `CHECK appointments_arrival_check` exige `arrived_at` en ese
+  estado.
 - Al cancelar se guardan `cancelled_at` y `cancellation_reason`. Una cita cancelada libera su horario.
 - La restricción `appointments_no_overlap` (`EXCLUDE USING gist`, con la extensión `btree_gist` en
   `public`) impide en la base que un médico tenga dos citas no canceladas encimadas, aunque dos

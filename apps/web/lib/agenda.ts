@@ -97,6 +97,7 @@ export interface Appointment {
   endsAt:             string;
   status:             AppointmentStatus;
   reason:             string | null;
+  arrivedAt:          string | null;
   cancelledAt:        string | null;
   cancellationReason: string | null;
   createdAt:          string;

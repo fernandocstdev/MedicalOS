@@ -48,10 +48,10 @@ export class AppointmentsController {
   @Patch(':id/status')
   @Audit({ action: 'appointment.status.update', entityType: 'Appointment' })
   updateStatus(
-    @CurrentContext() { db }: RequestContext,
+    @CurrentContext() { db, tenant }: RequestContext,
     @Param('id', uuid) id: string,
     @Body(new ZodValidationPipe(updateAppointmentStatusSchema)) input: UpdateAppointmentStatusInput,
   ) {
-    return this.appointments.updateStatus(db, id, input);
+    return this.appointments.updateStatus(db, tenant.timezone, id, input);
   }
 }

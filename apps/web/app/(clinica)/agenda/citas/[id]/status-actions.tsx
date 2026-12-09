@@ -16,7 +16,8 @@ type Target = Exclude<AppointmentStatusName, 'PENDING'>;
 
 /** Acción principal según el estado; el resto van como secundarias. */
 const ACTIONS: Record<Target, { label: string; pending: string; variant: 'default' | 'outline' | 'destructive' }> = {
-  CONFIRMED:   { label: 'Confirmar',        pending: 'Confirmando…',  variant: 'default' },
+  CONFIRMED:   { label: 'Confirmar',        pending: 'Confirmando…',  variant: 'outline' },
+  WAITING:     { label: 'Registrar llegada', pending: 'Registrando…', variant: 'outline' },
   IN_PROGRESS: { label: 'Iniciar consulta', pending: 'Iniciando…',    variant: 'outline' },
   COMPLETED:   { label: 'Completar',        pending: 'Completando…',  variant: 'default' },
   NO_SHOW:     { label: 'No asistió',       pending: 'Guardando…',    variant: 'outline' },
@@ -28,16 +29,27 @@ interface Props {
   status:  AppointmentStatusName;
   /** La cita ya empezó: habilita "No asistió" */
   started: boolean;
+  /** Hoy es el día de la cita: habilita "Registrar llegada" */
+  today:   boolean;
 }
 
-export function StatusActions({ id, status, started }: Props) {
+/**
+ * El botón principal es el siguiente paso más probable; el resto van de contorno. El día de la cita
+ * es registrar la llegada; antes, confirmarla.
+ */
+const PRIMARY_ORDER: Record<'today' | 'other', Target[]> = {
+  today: ['COMPLETED', 'WAITING', 'IN_PROGRESS', 'CONFIRMED'],
+  other: ['COMPLETED', 'CONFIRMED', 'IN_PROGRESS'],
+};
+
+export function StatusActions({ id, status, started, today }: Props) {
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<Target | null>(null);
   const [error, setError]     = useState<string>();
   const [reason, setReason]   = useState('');
 
   const targets = APPOINTMENT_TRANSITIONS[status].filter((target): target is Target =>
-    target !== 'PENDING' && (target !== 'NO_SHOW' || started));
+    target !== 'PENDING' && (target !== 'NO_SHOW' || started) && (target !== 'WAITING' || today));
   if (targets.length === 0) return null;
 
   const run = (target: Target, cancellationReason?: string) => {
@@ -49,9 +61,8 @@ export function StatusActions({ id, status, started }: Props) {
       setRunning(null);
     });
   };
-  // Un solo primario: si hay "Confirmar", "Iniciar consulta" queda de contorno; si no, pasa a primario
-  const variantOf = (target: Target) =>
-    target === 'IN_PROGRESS' && !targets.includes('CONFIRMED') ? 'default' : ACTIONS[target].variant;
+  const primary = PRIMARY_ORDER[today ? 'today' : 'other'].find((target) => targets.includes(target));
+  const variantOf = (target: Target) => (target === primary ? 'default' : ACTIONS[target].variant);
 
   return (
     <div className="flex flex-col gap-3">
