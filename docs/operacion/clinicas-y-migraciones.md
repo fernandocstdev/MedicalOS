@@ -2,6 +2,10 @@
 
 ## Dar de alta una clínica
 
+Lo normal es que la clínica se registre sola desde el portal raíz
+([registro de clínicas](../arquitectura/registro-de-clinicas.md)). El script de abajo queda para
+altas manuales (por ejemplo, migrar una clínica con datos o recuperar un alta que falló).
+
 Cada clínica es una organización de Clerk. Primero, en el dashboard de Clerk:
 
 1. Crea la organización (anota su id, `org_…`).
@@ -76,7 +80,8 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | web | |
 | `CLERK_AUTHORIZED_PARTIES` | api | Orígenes exactos aceptados en el claim `azp`, separados por coma, además del subdominio de la clínica del request. Default: `APP_URL` |
 | `TENANT_BASE_DOMAIN` | api, web | Dominio raíz para el subdominio de la clínica (`localhost`, `medicalos.mx`) |
-| `APP_URL` | api | Origen permitido por CORS |
+| `APP_URL` | api, web | Origen permitido por CORS y portal raíz; los enlaces a cada clínica se arman con su subdominio |
+| `SIGNUP_ACCESS_CODE` | api | Si se define, registrar una clínica pide este código (piloto). Vacía = registro abierto |
 | `API_URL` | web | URL de la API para las llamadas server-side |
 | `PORT` | api | Default 3001 |
 | `REDIS_URL` | api | Redis para los límites de uso. Sin ella la API arranca sin límites (avisa en el log); en producción es obligatoria |

@@ -9,10 +9,24 @@ export interface RequestContext {
   db:     PrismaClient;
 }
 
+/** Sesión sin clínica, en endpoints `@SessionOnly()`. */
+export interface AccountSession {
+  clerkUserId: string;
+}
+
 export interface RequestWithContext {
   headers: Record<string, string | string[] | undefined>;
   context?: RequestContext;
+  session?: AccountSession;
 }
+
+export const CurrentSession = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): AccountSession => {
+    const request = ctx.switchToHttp().getRequest<RequestWithContext>();
+    if (!request.session) throw new Error('AccountSession missing: endpoint is not @SessionOnly()');
+    return request.session;
+  },
+);
 
 export const CurrentContext = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): RequestContext => {

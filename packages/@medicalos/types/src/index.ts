@@ -75,6 +75,12 @@ export interface Provider {
 
 // Límites por plan — fuente de verdad compartida
 // Las sucursales cuentan solo las activas; los consultorios no tienen límite.
+/** Días de prueba gratis de una clínica que se registra sola (plan Starter). */
+export const TRIAL_DAYS = 14;
+
+/** Cuántas clínicas puede registrar una misma cuenta por autoservicio (evita abusos). */
+export const MAX_CLINICS_PER_ACCOUNT = 3;
+
 export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxPatients: number; maxBranches: number }> = {
   [PlanType.STARTER]: { maxDoctors: 1,  maxPatients: 200,      maxBranches: 1        },
   [PlanType.CLINICA]: { maxDoctors: 3,  maxPatients: 800,      maxBranches: 2        },

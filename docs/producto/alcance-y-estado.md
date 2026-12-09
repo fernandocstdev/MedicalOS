@@ -309,10 +309,8 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 2. ~~**Servicios y tipos de consulta**~~: hecho.
 3. ~~**Llegada del paciente**~~: hecho.
 4. ~~**Usuarios**~~: hecho.
-5. **Registro de clínicas (autoservicio)**: crear cuenta, nombre y subdominio de la clínica; el
-   sistema crea la organización en Clerk, el schema y el administrador. Sustituye al script de alta
-   y quita la opción de crear organizaciones directo en Clerk. El cobro (Stripe) va aparte, antes
-   de abrirlo al público.
+5. ~~**Registro de clínicas (autoservicio)**~~: hecho ([detalle](../arquitectura/registro-de-clinicas.md)).
+   El cobro (Stripe) va aparte, antes de abrirlo al público.
 6. **ADR de formularios por especialidad** (modelo híbrido, versiones, odontograma, varios
    expedientes por paciente).
 7. **Ficha ampliada**: antecedentes, alergias, contacto de emergencia y datos personales faltantes.

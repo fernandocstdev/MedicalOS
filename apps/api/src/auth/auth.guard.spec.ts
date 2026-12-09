@@ -4,6 +4,7 @@ import { RATE_LIMIT_DEFAULTS, type ApiConfig } from '../config/api-config';
 import type { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 import type { TenantPrismaService } from '../tenancy/tenant-prisma.service';
 import { AuthGuard } from './auth.guard';
+import { IS_SESSION_ONLY_KEY } from './public.decorator';
 import type { SessionTokenVerifier, VerifiedSession } from './clerk-token.verifier';
 import type { RequestWithContext } from './request-context';
 import type { ClerkOrganizations } from '../clerk/clerk-organizations';
@@ -27,6 +28,8 @@ const defaultSession: VerifiedSession = {
 
 function setup(overrides: {
   isPublic?: boolean;
+  /** Endpoint `@SessionOnly()` (cuenta, sin clínica) */
+  sessionOnly?: boolean;
   session?:  Partial<VerifiedSession> | null;
   tenant?:   Record<string, unknown> | null;
   user?:     Record<string, unknown> | null;
@@ -34,7 +37,9 @@ function setup(overrides: {
   emails?:   string[] | Error;
   pending?:  Record<string, unknown> | null;
 } = {}) {
-  const reflector       = { getAllAndOverride: jest.fn().mockReturnValue(overrides.isPublic ?? false) } as unknown as Reflector;
+  const reflector       = {
+    getAllAndOverride: jest.fn((key: string) => key === IS_SESSION_ONLY_KEY ? overrides.sessionOnly ?? false : overrides.isPublic ?? false),
+  } as unknown as Reflector;
   const session         = 'session' in overrides
     ? overrides.session && { ...defaultSession, ...overrides.session }
     : defaultSession;
@@ -181,4 +186,28 @@ describe('AuthGuard', () => {
       expect(verifiedEmails).not.toHaveBeenCalled();
     });
   });
+
+  describe('endpoints de la cuenta (@SessionOnly)', () => {
+    const rootSession = { orgId: null, authorizedParty: 'http://localhost:3000' };
+
+    it('adjunta la sesión sin exigir clínica ni organización', async () => {
+      const { guard, tenantPrisma } = setup({ sessionOnly: true, session: rootSession });
+      const { ctx, request } = contextFor({ host: 'localhost:3001', authorization: 'Bearer tok' });
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+      expect(request.session).toEqual({ clerkUserId: 'user_1' });
+      expect(request.context).toBeUndefined();
+      expect(tenantPrisma.forSchema).not.toHaveBeenCalled();
+    });
+
+    it('rechaza un token emitido en el portal de una clínica', async () => {
+      const { guard } = setup({ sessionOnly: true, session: { authorizedParty: 'http://clinicaa.localhost:3000' } });
+      await expect(guard.canActivate(contextFor({ authorization: 'Bearer tok' }).ctx)).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('exige sesión', async () => {
+      const { guard } = setup({ sessionOnly: true, session: null });
+      await expect(guard.canActivate(contextFor({}).ctx)).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+  });
 });
+

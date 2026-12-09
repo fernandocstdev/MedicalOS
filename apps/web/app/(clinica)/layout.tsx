@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AGENDA_ROLES, CLINIC_SETTINGS_ROLES, hasRole, ROLE_LABELS } from '@medicalos/types';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { ApiError } from '@/lib/api-client';
+import { ApiError, isRootPortal } from '@/lib/api-client';
 import { getMe } from '@/lib/session';
 import { ClinicShell } from './clinic-shell';
 
@@ -15,6 +15,8 @@ const ACCESS_ERRORS: Record<number, string> = {
 
 /** Marco de las pantallas de la clínica: exige organización activa y acceso al tenant. */
 export default async function ClinicLayout({ children }: { children: ReactNode }) {
+  // Sin subdominio de clínica es el portal de la cuenta: elegir clínica o registrar una
+  if (await isRootPortal()) redirect('/cuenta');
   const { orgId } = await auth();
   if (!orgId) redirect('/seleccionar-clinica');
 

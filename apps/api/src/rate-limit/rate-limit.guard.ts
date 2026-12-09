@@ -81,6 +81,14 @@ export class RateLimitGuard implements CanActivate {
         limit: write ? limits.writePerMinute : limits.readPerMinute,
       };
     }
+    if (request.session) {
+      // Endpoints de la cuenta (sin clínica): por usuario de Clerk
+      const write = !READ_METHODS.has(request.method.toUpperCase());
+      return {
+        key:   `rl:account:${request.session.clerkUserId}:${write ? 'write' : 'read'}`,
+        limit: write ? limits.writePerMinute : limits.readPerMinute,
+      };
+    }
     // Sin sesión (endpoints públicos): por clínica; sin clínica reconocible, por IP
     const slug = resolveTenantSlug(
       request.headers[TENANT_SLUG_HEADER],

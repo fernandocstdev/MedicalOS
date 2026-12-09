@@ -12,7 +12,7 @@ const tenant = (overrides: Partial<Tenant> = {}): Tenant => ({
   schemaName: 'tenant_clinicaabc', status: 'ACTIVE', plan: 'STARTER', timezone: 'America/Mexico_City',
   trialEndsAt: null, clerkOrganizationId: 'org_1', stripeCustomerId: null, stripeSubscriptionId: null,
   legalName: null, privacyAddress: null, privacyEmail: null, privacyPhone: null, privacyNoticeUpdatedAt: null,
-  createdAt: new Date(), updatedAt: new Date(), ...overrides,
+  createdByClerkUserId: null, createdAt: new Date(), updatedAt: new Date(), ...overrides,
 });
 
 function controllerWith(found: Tenant | null) {

@@ -3,6 +3,7 @@ import { Prisma, type PrismaClient, type Tenant, type User, type UserRole } from
 import { hasRole, PROVIDER_ELIGIBLE_ROLES } from '@medicalos/types';
 import type { InviteUserInput, UpdateUserInput } from '@medicalos/validations';
 import { ClerkInvitationError, ClerkOrganizations } from '../clerk/clerk-organizations';
+import { tenantPortalUrl } from '../common/portal-url';
 import { API_CONFIG, type ApiConfig } from '../config/api-config';
 
 /** Activo (ya entró), invitado (aún no acepta) o desactivado. */
@@ -40,11 +41,7 @@ const WITH_PROVIDER = { provider: { select: { id: true } } } satisfies Prisma.Us
 type UserWithProvider = Prisma.UserGetPayload<{ include: typeof WITH_PROVIDER }>;
 
 /** Página del portal de la clínica que recibe al invitado: `http://localhost:3000` → `http://demo.localhost:3000/invitacion`. */
-export function invitationUrl(appUrl: string, slug: string): string {
-  const url = new URL('/invitacion', appUrl);
-  url.hostname = `${slug}.${url.hostname}`;
-  return url.toString();
-}
+export const invitationUrl = (appUrl: string, slug: string) => tenantPortalUrl(appUrl, slug, '/invitacion');
 
 @Injectable()
 export class UsersService {

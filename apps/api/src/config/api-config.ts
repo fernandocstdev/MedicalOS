@@ -2,6 +2,8 @@ export interface ApiConfig {
   clerkSecretKey:      string;
   /** URL del portal (`APP_URL`); el de cada clínica es su subdominio. Se usa en los enlaces de invitación. */
   appUrl:              string;
+  /** Si está definido, registrar una clínica exige este código (piloto); sin él, el registro es abierto */
+  signupAccessCode?:   string;
   /**
    * Orígenes exactos permitidos en el claim `azp` del token de Clerk, además del subdominio de la
    * clínica del request (`https://<slug>.<tenantBaseDomain>`), que siempre se acepta.
@@ -62,6 +64,7 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   return {
     clerkSecretKey:    requireEnv(env, 'CLERK_SECRET_KEY'),
     appUrl,
+    signupAccessCode:  env.SIGNUP_ACCESS_CODE?.trim() || undefined,
     authorizedParties: (env.CLERK_AUTHORIZED_PARTIES?.trim() || appUrl)
       .split(',')
       .map((origin) => origin.trim())
