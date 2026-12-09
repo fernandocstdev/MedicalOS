@@ -37,6 +37,7 @@ export const listAppointmentsQuerySchema = z.object({
   to:         calendarDateSchema.optional(),
   providerId: z.string().uuid().optional(),
   patientId:  z.string().uuid().optional(),
+  branchId:   z.string().uuid().optional(),
 })
   .refine((query) => Boolean(query.patientId) || (Boolean(query.from) && Boolean(query.to)), {
     message: 'Indica el rango de fechas', path: ['from'],

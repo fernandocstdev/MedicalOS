@@ -219,24 +219,26 @@ Médicos con usuario activo, ordenados por apellido.
 
 ### `GET /providers/:id`
 
-`Provider` más `schedule` (`[{ dayOfWeek, startTime, endTime }]`, 0 = domingo) y `blocks` vigentes
-o futuros (`[{ id, startsAt, endsAt, reason }]`).
+`Provider` más `schedule` (`[{ dayOfWeek, startTime, endTime, branchId, roomId }]`, 0 = domingo) y
+`blocks` vigentes o futuros (`[{ id, startsAt, endsAt, reason }]`).
 
-### `GET /providers/:id/availability?date=AAAA-MM-DD&duration=30`
+### `GET /providers/:id/availability?date=AAAA-MM-DD&duration=30&branchId=…`
 
-Espacios libres de un día. `duration` es opcional (por defecto la del médico).
+Espacios libres de un día. `duration` es opcional (por defecto la del médico); `branchId` deja solo
+los turnos de esa sucursal.
 
 ```json
 {
   "providerId": "…", "date": "2026-12-14", "timeZone": "America/Mexico_City", "durationMinutes": 30,
-  "schedule": [{ "startTime": "09:00", "endTime": "14:00" }],
+  "schedule": [{ "startTime": "09:00", "endTime": "14:00", "branchId": "…", "roomId": "…" }],
   "blocks":   [],
-  "slots":    [{ "startsAt": "2026-12-14T15:00:00.000Z", "endsAt": "2026-12-14T15:30:00.000Z" }]
+  "slots":    [{ "startsAt": "2026-12-14T15:00:00.000Z", "endsAt": "2026-12-14T15:30:00.000Z", "branchId": "…", "roomId": "…" }]
 }
 ```
 
 Cada turno se divide en espacios de `durationMinutes` desde su inicio; se quitan los que ya
-empezaron y los que tocan un bloqueo o una cita no cancelada.
+empezaron y los que tocan un bloqueo, una cita no cancelada del médico o una cita de otro médico en
+el consultorio del turno. Cada espacio lleva la sucursal y el consultorio de su turno.
 
 ### `POST /providers`
 
@@ -253,8 +255,16 @@ Solo `CLINIC_ADMIN`. Uno o más de `specialty`, `licenseNumber`, `defaultDuratio
 ### `PUT /providers/:id/schedule`
 
 Administración, Recepción o el propio médico. Cuerpo: `{ "intervals": [{ "dayOfWeek": 1,
-"startTime": "09:00", "endTime": "14:00" }] }`, hasta 50. **Reemplaza** el horario completo; sin
-empalmes el mismo día. Responde los turnos guardados. Auditado (`provider.schedule.update`).
+"startTime": "09:00", "endTime": "14:00", "branchId": "…", "roomId": "…" }] }`, hasta 50.
+`branchId` es obligatorio; `roomId` es opcional y debe ser de esa sucursal. **Reemplaza** el horario
+completo; sin empalmes el mismo día. Responde los turnos guardados. Auditado
+(`provider.schedule.update`).
+
+- 400 con `errors[].path` `intervals.N.branchId` o `intervals.N.roomId` si la sucursal o el
+  consultorio no existe, está inactivo o no corresponde.
+- 409 `ROOM_TAKEN` si otro médico ocupa ese consultorio el mismo día a horas encimadas. Incluye
+  `conflicts: [{ index, providerId, startTime, endTime }]` (`index` es la posición en `intervals`;
+  vacío si el choque lo detectó la base porque dos personas guardaron a la vez).
 
 ### `POST /providers/:id/blocks`
 
@@ -265,6 +275,51 @@ inicio, hasta un año) y `reason` opcional (200 caracteres). Responde el bloqueo
 ### `DELETE /providers/:id/blocks/:blockId`
 
 Mismos roles. Responde `{ "id": "…" }`. Auditado (`schedule_block.delete`).
+
+## Sucursales y consultorios
+
+Validaciones en [`branch.ts`](../../packages/@medicalos/validations/src/branch.ts). Consultar exige un
+rol de agenda; crear y editar, `CLINIC_ADMIN`. No hay borrado: se desactiva con `isActive: false`.
+
+### Objeto `Branch`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | uuid | |
+| `name` | string | 1–100 caracteres, único sin distinguir mayúsculas |
+| `address` | string \| null | Hasta 300 caracteres |
+| `phone` | string \| null | 10 dígitos |
+| `isActive` | boolean | |
+| `rooms` | arreglo | `[{ id, name, isActive }]`, por nombre; `name` de 1–60, único en la sucursal |
+
+### `GET /branches`
+
+Todas las sucursales con sus consultorios, activas primero y por nombre.
+
+### `POST /branches`
+
+Cuerpo: `name`, `address` y `phone` opcionales. Responde la sucursal. Auditado (`branch.create`).
+403 `PLAN_LIMIT` si ya se tienen las sucursales activas que permite el plan (`maxBranches`).
+
+### `PATCH /branches/:id`
+
+Uno o más de `name`, `address`, `phone`, `isActive`. Auditado (`branch.update`).
+
+- Reactivar revisa el límite del plan (403 `PLAN_LIMIT`).
+- Desactivar: 409 `LAST_BRANCH` si es la única activa; 409 `IN_USE` si tiene turnos activos o citas
+  próximas no canceladas (responde también `schedules` y `appointments` con cuántos son).
+
+### `POST /branches/:id/rooms`
+
+Cuerpo: `name`. Responde `{ id, name, isActive }`. Auditado (`room.create`). 404 si la sucursal no
+existe.
+
+### `PATCH /branches/:id/rooms/:roomId`
+
+Uno o ambos de `name`, `isActive`. Auditado (`room.update`). 404 si el consultorio no es de esa
+sucursal; desactivar responde 409 `IN_USE` como la sucursal.
+
+Nombres repetidos responden 409 `NAME_TAKEN`.
 
 ## Citas
 
@@ -284,12 +339,15 @@ endpoints de `/appointments` exigen un rol de agenda (todos salvo Contador).
 | `createdAt` | ISO 8601 UTC | |
 | `provider` | objeto | `id`, `firstName`, `lastName`, `specialty` |
 | `patient` | objeto | `id`, `firstName`, `lastName`, `phone` |
+| `branch` | objeto | `id`, `name` |
+| `room` | objeto \| null | `id`, `name`; `null` si el turno no tiene consultorio |
 
-### `GET /appointments?from=…&to=…&providerId=…&patientId=…`
+### `GET /appointments?from=…&to=…&providerId=…&patientId=…&branchId=…`
 
 Sin `patientId`, `from` y `to` (ISO 8601 con zona) son obligatorios, el rango es menor a 42 días y
 la respuesta va en orden cronológico; incluye las canceladas. Con `patientId` el rango es opcional y
-se responden las 100 más recientes primero. `providerId` filtra por médico.
+se responden las 100 más recientes primero. `providerId` filtra por médico y `branchId` por
+sucursal.
 
 ### `GET /appointments/:id`
 
@@ -300,6 +358,7 @@ Una cita. Auditado (`appointment.read`).
 Cuerpo: `providerId`, `patientId`, `startsAt` (ISO 8601 con zona), `durationMinutes` opcional (por
 defecto la del médico) y `reason` opcional. Responde la cita en `PENDING`. Auditado
 (`appointment.create`). 404 si el médico no existe o el paciente no existe o está dado de baja.
+La sucursal y el consultorio se toman del turno del médico en el que cae la cita.
 
 ### `PATCH /appointments/:id/status`
 
@@ -316,6 +375,8 @@ Responden `{ "code": "…", "message": "…" }` para que la interfaz muestre su 
 | `OUTSIDE_SCHEDULE` | La cita no cabe completa en un turno del médico ese día |
 | `BLOCKED` | Se encima con un bloqueo de agenda |
 | `SLOT_TAKEN` | Se encima con otra cita no cancelada del médico (también si dos personas agendan a la vez) |
+| `ROOM_TAKEN` | El consultorio del turno ya está ocupado a esa hora (por una cita o, en el horario, por el turno de otro médico) |
+| `NAME_TAKEN`, `LAST_BRANCH`, `IN_USE` | Ver [sucursales y consultorios](#sucursales-y-consultorios) |
 | `INVALID_TRANSITION` | El cambio de estado no está permitido o la cita cambió mientras tanto |
 | `TOO_EARLY` | Marcar `NO_SHOW` antes de la hora de inicio |
 | `ALREADY_RESOLVED` | Resolver una solicitud ARCO que ya no está pendiente |

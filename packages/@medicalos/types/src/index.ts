@@ -74,10 +74,11 @@ export interface Provider {
 }
 
 // Límites por plan — fuente de verdad compartida
-export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxPatients: number }> = {
-  [PlanType.STARTER]: { maxDoctors: 1,  maxPatients: 200        },
-  [PlanType.CLINICA]: { maxDoctors: 3,  maxPatients: 800        },
-  [PlanType.PRO]:     { maxDoctors: 10, maxPatients: Infinity   },
+// Las sucursales cuentan solo las activas; los consultorios no tienen límite.
+export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxPatients: number; maxBranches: number }> = {
+  [PlanType.STARTER]: { maxDoctors: 1,  maxPatients: 200,      maxBranches: 1        },
+  [PlanType.CLINICA]: { maxDoctors: 3,  maxPatients: 800,      maxBranches: 2        },
+  [PlanType.PRO]:     { maxDoctors: 10, maxPatients: Infinity, maxBranches: Infinity },
 };
 // Roles y permisos (compartidos por web y API)
 export * from './roles';

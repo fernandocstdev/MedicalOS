@@ -29,6 +29,11 @@ Planes (`PlanType`): `STARTER`, `CLINICA`, `PRO`.
 ```mermaid
 erDiagram
   users ||--o| providers : "es médico"
+  branches ||--o{ rooms : "tiene"
+  branches ||--o{ schedules : "turnos en"
+  rooms ||--o{ schedules : "turnos en"
+  branches ||--o{ appointments : "citas en"
+  rooms ||--o{ appointments : "citas en"
   users ||--o{ audit_logs : "hace"
   providers ||--o{ schedules : "disponibilidad semanal"
   providers ||--o{ schedule_blocks : "bloqueos"
@@ -41,10 +46,12 @@ erDiagram
 
   users { uuid id string clerk_id string email enum role bool is_active }
   providers { uuid id uuid user_id string specialty string license_number int default_duration }
-  schedules { uuid id uuid provider_id smallint day_of_week char start_time char end_time }
+  branches { uuid id string name string address char phone bool is_active }
+  rooms { uuid id uuid branch_id string name bool is_active }
+  schedules { uuid id uuid provider_id uuid branch_id uuid room_id smallint day_of_week char start_time char end_time }
   schedule_blocks { uuid id uuid provider_id timestamptz starts_at timestamptz ends_at }
   patients { uuid id string first_name string last_name date date_of_birth enum sex char curp string phone timestamptz deleted_at }
-  appointments { uuid id uuid provider_id uuid patient_id timestamptz starts_at timestamptz ends_at enum status }
+  appointments { uuid id uuid provider_id uuid patient_id uuid branch_id uuid room_id timestamptz starts_at timestamptz ends_at enum status }
   payments { uuid id uuid patient_id uuid appointment_id decimal amount enum method enum status }
   audit_logs { uuid id uuid user_id string action string entity_type uuid entity_id json changes }
   arco_requests { uuid id uuid patient_id enum type enum status date received_on date due_on }
@@ -59,6 +66,19 @@ Perfil clínico de un usuario con rol `DOCTOR` (o `CLINIC_ADMIN` que también da
 especialidad, **cédula profesional** (única) y duración estándar de consulta (5 a 240 min, 30 por
 defecto). El plan limita cuántos perfiles hay (`maxDoctors`).
 
+### `branches` y `rooms`
+Sucursales de la clínica y sus consultorios. Toda clínica tiene al menos una sucursal: la migración
+`sucursales_y_consultorios` crea "Principal" (también en clínicas nuevas, porque el alta aplica todas
+las migraciones) y le asigna los horarios y citas que ya existían.
+
+- Los nombres son únicos sin distinguir mayúsculas: por clínica en `branches` y por sucursal en
+  `rooms`. La base tiene el índice único exacto; la API además compara sin mayúsculas.
+- No se borran, se desactivan (`is_active`). La API no deja desactivar la última sucursal activa ni
+  una sucursal o consultorio con turnos activos o citas próximas.
+- `PLAN_LIMITS.maxBranches` limita las sucursales **activas** (1, 2 o sin límite). Los consultorios no
+  tienen límite.
+- `CHECK branches_phone_check`: teléfono de 10 dígitos.
+
 ### `schedules` y `schedule_blocks`
 Disponibilidad semanal recurrente (`day_of_week` 0 = domingo … 6 = sábado, horas locales `HH:mm`)
 y bloqueos puntuales (vacaciones, juntas) guardados en UTC. Se permiten turnos partidos; la API
@@ -69,6 +89,11 @@ horaria de la clínica (`tenants.timezone`).
 
 Restricciones `CHECK` en la base (migración `agenda_checks`): día 0–6, horas `HH:mm` válidas,
 inicio antes del fin en horarios, bloqueos y citas, y duración de consulta 5–240.
+
+Cada turno tiene sucursal (`branch_id`, obligatoria) y consultorio opcional (`room_id`), que debe ser
+de esa sucursal (lo valida la API). `schedules_room_no_overlap` (`EXCLUDE USING gist`) impide que dos
+turnos activos usen el mismo consultorio el mismo día a horas encimadas. La disponibilidad también
+descuenta las citas de otros médicos en el consultorio del turno.
 
 ### `patients`
 Datos de identificación. Notas:
@@ -110,6 +135,8 @@ stateDiagram-v2
   `public`) impide en la base que un médico tenga dos citas no canceladas encimadas, aunque dos
   personas agenden al mismo tiempo. Rangos `[inicio, fin)`: una cita puede empezar justo cuando
   termina otra.
+- La cita hereda `branch_id` y `room_id` del turno en el que cae; no se eligen por separado.
+  `appointments_room_no_overlap` impide dos citas no canceladas encimadas en el mismo consultorio.
 
 ### `payments`
 Cobro a un paciente, opcionalmente ligado a una cita. Métodos `CASH`, `TRANSFER`, `CARD`; estados
@@ -132,8 +159,7 @@ Bitácora append-only. Ver [auditoría](auditoria.md).
 
 ## Fuera del modelo por ahora
 
-Expediente clínico (notas SOAP), diagnósticos, recetas, órdenes de estudios, adjuntos, sucursales y
-consultorios y facturas.
+Expediente clínico (notas SOAP), diagnósticos, recetas, órdenes de estudios, adjuntos y facturas.
 
 ## Tipos duplicados
 

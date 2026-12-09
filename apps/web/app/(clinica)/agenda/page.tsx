@@ -10,33 +10,49 @@ import {
   type Appointment, type Availability, type Provider,
 } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
+import { activeBranches, placeLabel, usesPlaces, type Branch, type Room } from '@/lib/branches';
 import { getMe } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { CalendarGrid, type CalendarColumn } from './calendar-grid';
-import { ProviderPicker } from './provider-picker';
+import { UrlSelect } from './url-select';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-type View = 'dia' | 'semana';
+type View = 'dia' | 'semana' | 'consultorios';
+const VIEW_LABELS: Record<View, string> = { dia: 'Día', semana: 'Semana', consultorios: 'Consultorios' };
 
 /**
  * Calendario de recepción.
  * - Día: un médico o todos (una columna por médico).
  * - Semana: un médico, una columna por día (sábado y domingo solo si consulta o tiene citas).
+ * - Consultorios: los consultorios de una sucursal en un día, con los médicos que consultan en cada uno.
+ * Con varias sucursales se puede filtrar por una (`sucursal`); la vista por consultorio siempre es de una.
  */
 export default async function CalendarPage(props: PageProps<'/agenda'>) {
   const params = await props.searchParams;
-  const [me, providers] = await Promise.all([getMe(), apiFetch<Provider[]>('/providers')]);
+  const [me, providers, allBranches] = await Promise.all([
+    getMe(), apiFetch<Provider[]>('/providers'), apiFetch<Branch[]>('/branches'),
+  ]);
   const timeZone = me.tenant.timezone;
 
   if (providers.length === 0) return <NoProviders isAdmin={hasRole(me.user.role, PROVIDER_ADMIN_ROLES)} />;
 
+  const branches   = activeBranches(allBranches);
+  const showPlaces = usesPlaces(branches);
+  const branch     = branches.length === 1 ? branches[0] : branches.find((item) => item.id === params.sucursal);
+  // Sucursal de la vista por consultorio: la elegida, o la primera que tenga consultorios
+  const roomBranch = branch ?? branches.find((item) => item.rooms.length > 0);
+  const canRoomView = Boolean(roomBranch && roomBranch.rooms.length > 0);
+
   const today = todayIn(timeZone);
   const date  = typeof params.fecha === 'string' && DATE_PATTERN.test(params.fecha) ? params.fecha : today;
-  const view: View = params.vista === 'semana' ? 'semana' : 'dia';
+  const view: View = params.vista === 'semana' ? 'semana' : params.vista === 'consultorios' && canRoomView ? 'consultorios' : 'dia';
+  const byRoom = view === 'consultorios';
+  const filterBranch = byRoom ? roomBranch : branch;
+
   const own   = providers.find((provider) => provider.userId === me.user.id);
   const requested = providers.find((provider) => provider.id === params.medico);
   // Día: por omisión el propio médico; si quien entra no consulta (recepción), todos
-  const showAll = view === 'dia' && (params.medico === 'todos' || (!requested && !own && providers.length > 1));
+  const showAll = byRoom || (view === 'dia' && (params.medico === 'todos' || (!requested && !own && providers.length > 1)));
   const provider = requested ?? own ?? providers[0];
 
   const days = view === 'semana'
@@ -46,33 +62,52 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
 
   const range = new URLSearchParams({ from: days[0], to: days.at(-1)! });
   if (!showAll) range.set('providerId', provider.id);
+  if (filterBranch) range.set('branchId', filterBranch.id);
   const [appointments, ...availabilities] = await Promise.all([
     apiFetch<Appointment[]>(`/appointments?${range}`),
     ...shown.flatMap((item) => days.map((day) =>
-      apiFetch<Availability>(`/providers/${item.id}/availability?${new URLSearchParams({ date: day })}`))),
+      apiFetch<Availability>(`/providers/${item.id}/availability?${new URLSearchParams({
+        date: day, ...(filterBranch ? { branchId: filterBranch.id } : {}),
+      })}`))),
   ]);
+  const nameOf = (providerId: string) => doctorName(providers.find((p) => p.id === providerId)!);
 
-  const columns: CalendarColumn[] = availabilities.map((availability) => {
-    const item = providers.find((p) => p.id === availability.providerId)!;
-    return {
-      key:          `${item.id}-${availability.date}`,
-      title:        showAll ? doctorName(item) : formatShortDay(availability.date),
-      subtitle:     showAll ? item.specialty : undefined,
-      isToday:      availability.date === today && (view === 'semana' || !showAll),
-      providerId:   item.id,
-      providerName: doctorName(item),
-      availability,
-      appointments: appointments.filter((a) => a.provider.id === item.id && localDateOf(a.startsAt, timeZone) === availability.date),
-    };
-  }).filter((column, index) => {
-    // Fin de semana sin horario ni citas: no ocupa columna
-    if (view !== 'semana' || index < 5) return true;
-    return column.availability.schedule.length > 0 || column.appointments.length > 0;
-  });
+  const columns: CalendarColumn[] = byRoom
+    ? roomColumns(allBranches.find((item) => item.id === roomBranch!.id)!.rooms, availabilities, appointments, nameOf, date === today)
+    : availabilities.map((availability) => {
+        const item = providers.find((p) => p.id === availability.providerId)!;
+        return {
+          key:          `${item.id}-${availability.date}`,
+          title:        showAll ? doctorName(item) : formatShortDay(availability.date),
+          subtitle:     showAll ? item.specialty : undefined,
+          isToday:      availability.date === today && (view === 'semana' || !showAll),
+          date:         availability.date,
+          schedule:     availability.schedule,
+          blocks:       availability.blocks,
+          slots:        availability.slots.map((slot) => ({ ...slot, providerId: item.id, providerName: doctorName(item) })),
+          appointments: appointments.filter((a) => a.provider.id === item.id && localDateOf(a.startsAt, timeZone) === availability.date),
+        };
+      }).filter((column, index) => {
+        const used = column.schedule.length > 0 || column.appointments.length > 0;
+        // Todos los médicos en una sucursal: solo los que consultan ahí ese día
+        if (showAll && filterBranch && branches.length > 1) return used;
+        // Fin de semana sin horario ni citas: no ocupa columna
+        return view !== 'semana' || index < 5 || used;
+      });
+
+  const where = (appointment: Appointment) =>
+    placeLabel(allBranches, { branchId: appointment.branch.id, roomId: appointment.room?.id ?? null });
+  const describe = byRoom
+    ? (appointment: Appointment) => doctorName(appointment.provider)
+    : showPlaces ? where : undefined;
 
   const step = view === 'semana' ? 7 : 1;
   const href = (changes: Record<string, string>) => {
-    const next = new URLSearchParams({ vista: view, fecha: date, medico: showAll ? 'todos' : provider.id, ...changes });
+    const next = new URLSearchParams({
+      vista: view, fecha: date, medico: showAll && !byRoom ? 'todos' : provider.id,
+      ...(filterBranch && branches.length > 1 ? { sucursal: filterBranch.id } : {}),
+      ...changes,
+    });
     // En semana no hay "todos": se queda con el médico mostrado
     if (next.get('vista') === 'semana' && next.get('medico') === 'todos') next.set('medico', own?.id ?? providers[0].id);
     return `/agenda?${next}`;
@@ -81,23 +116,27 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
   const title  = view === 'semana'
     ? `Semana del ${formatLongDate(days[0]).replace(/^\w+, /, '')}`
     : formatLongDate(date);
+  const scope = byRoom
+    ? `consultorios de ${roomBranch!.name}`
+    : `${showAll ? 'todos los médicos' : doctorName(provider)}${filterBranch && branches.length > 1 ? ` · ${filterBranch.name}` : ''}`;
   const newHref = `/agenda/citas/nueva?${new URLSearchParams({ ...(showAll ? {} : { medico: provider.id }), fecha: date })}`;
+  const views: View[] = canRoomView ? ['dia', 'semana', 'consultorios'] : ['dia', 'semana'];
 
   return (
     <>
       <PageHeader
         title={capitalize(title)}
-        description={`${active} cita${active === 1 ? '' : 's'}${showAll ? ' · todos los médicos' : ` · ${doctorName(provider)}`}`}
+        description={`${active} cita${active === 1 ? '' : 's'} · ${scope}`}
         actions={<Button asChild><Link href={newHref}><PlusIcon /> Agendar cita</Link></Button>}
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <nav aria-label="Vista" className="inline-flex rounded-full bg-muted p-1 text-sm">
-          {(['dia', 'semana'] as const).map((option) => (
+          {views.map((option) => (
             <Link key={option} href={href({ vista: option })} aria-current={view === option ? 'page' : undefined}
               className={cn('rounded-full px-4 py-1 text-muted-foreground transition-colors hover:text-foreground',
                 view === option && 'bg-card font-medium text-foreground shadow-xs')}>
-              {option === 'dia' ? 'Día' : 'Semana'}
+              {VIEW_LABELS[option]}
             </Link>
           ))}
         </nav>
@@ -112,16 +151,31 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
             <Link href={href({ fecha: shiftDate(date, step) })}><ChevronRightIcon /></Link>
           </Button>
         </div>
-        <div className="w-full sm:ml-auto sm:w-auto">
-          <ProviderPicker
-            providers={providers.map((item) => ({ id: item.id, name: `${doctorName(item)} · ${item.specialty}` }))}
-            value={showAll ? 'todos' : provider.id}
-            allowAll={view === 'dia' && providers.length > 1}
-          />
+        <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row">
+          {branches.length > 1 && (
+            <UrlSelect
+              param="sucursal" label="Sucursal" value={filterBranch?.id ?? 'todas'}
+              options={[
+                ...(byRoom ? [] : [{ value: 'todas', label: 'Todas las sucursales' }]),
+                ...branches.filter((item) => !byRoom || item.rooms.length > 0).map((item) => ({ value: item.id, label: item.name })),
+              ]}
+            />
+          )}
+          {!byRoom && (
+            <UrlSelect
+              param="medico" label="Médico" value={showAll ? 'todos' : provider.id}
+              options={[
+                ...(view === 'dia' && providers.length > 1 ? [{ value: 'todos', label: 'Todos los médicos' }] : []),
+                ...providers.map((item) => ({ value: item.id, label: `${doctorName(item)} · ${item.specialty}` })),
+              ]}
+            />
+          )}
         </div>
       </div>
 
-      <CalendarGrid columns={columns} timeZone={timeZone} now={new Date()} />
+      {columns.length === 0
+        ? <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">{byRoom ? 'Sin consultorios activos en esta sucursal.' : 'Ningún médico consulta en esta sucursal ese día.'}</CardContent></Card>
+        : <CalendarGrid columns={columns} timeZone={timeZone} now={new Date()} describe={describe} />}
 
       <Card className="mt-4">
         <CardHeader><CardTitle>Citas {view === 'semana' ? 'de la semana' : 'del día'}</CardTitle></CardHeader>
@@ -143,6 +197,7 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
                     </span>
                     <span className="min-w-40 flex-1 font-medium">{appointment.patient.firstName} {appointment.patient.lastName}</span>
                     {showAll && <span className="text-muted-foreground">{doctorName(appointment.provider)}</span>}
+                    {showPlaces && <span className="text-muted-foreground">{where(appointment)}</span>}
                     <AppointmentStatusChip status={appointment.status} />
                   </Link>
                 </li>
@@ -153,6 +208,45 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
       </Card>
     </>
   );
+}
+
+/**
+ * Una columna por consultorio de la sucursal: los turnos, espacios libres y bloqueos de cada médico
+ * que consulta ahí ese día, y las citas agendadas en él. Los turnos sin consultorio van en una columna aparte.
+ */
+function roomColumns(
+  branchRooms: Room[],
+  availabilities: Availability[],
+  appointments: Appointment[],
+  nameOf: (providerId: string) => string,
+  isToday: boolean,
+): CalendarColumn[] {
+  const column = (key: string, title: string, roomId: string | null): CalendarColumn => {
+    const here = availabilities.filter((availability) => availability.schedule.some((window) => window.roomId === roomId));
+    const providerIds = [...new Set([
+      ...here.map((availability) => availability.providerId),
+      ...appointments.filter((a) => (a.room?.id ?? null) === roomId).map((a) => a.provider.id),
+    ])];
+    return {
+      key, title, isToday,
+      subtitle:     providerIds.length > 0 ? providerIds.map(nameOf).join(', ') : 'Libre',
+      date:         availabilities[0]?.date ?? '',
+      schedule:     here.flatMap((availability) => availability.schedule.filter((window) => window.roomId === roomId)),
+      blocks:       here.flatMap((availability) => availability.blocks),
+      slots:        here.flatMap((availability) => availability.slots
+        .filter((slot) => slot.roomId === roomId)
+        .map((slot) => ({ ...slot, providerId: availability.providerId, providerName: nameOf(availability.providerId) }))),
+      appointments: appointments.filter((a) => (a.room?.id ?? null) === roomId),
+      mixedProviders: true,
+    };
+  };
+  // Consultorios activos, y los ya desactivados solo si tienen citas ese día
+  const columns = branchRooms
+    .filter((room) => room.isActive || appointments.some((a) => a.room?.id === room.id))
+    .map((room) => column(room.id, room.name, room.id));
+  const unassigned = column('sin-consultorio', 'Sin consultorio', null);
+  if (unassigned.schedule.length > 0 || unassigned.appointments.length > 0) columns.push(unassigned);
+  return columns;
 }
 
 function NoProviders({ isAdmin }: { isAdmin: boolean }) {

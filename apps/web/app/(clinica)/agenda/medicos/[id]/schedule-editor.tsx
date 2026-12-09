@@ -5,14 +5,16 @@ import { useState, useTransition } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { WEEK_DAYS, type ScheduleInterval } from '@/lib/agenda';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { WEEK_DAYS, type Place, type ScheduleInterval } from '@/lib/agenda';
+import type { Branch } from '@/lib/branches';
 import { saveSchedule, type ScheduleState } from '../actions';
 
-type Row = { key: number; startTime: string; endTime: string };
+type Row = { key: number; startTime: string; endTime: string } & Place;
 type Week = Record<number, Row[]>;
 
 let nextKey = 0;
-const row = (startTime: string, endTime: string): Row => ({ key: nextKey++, startTime, endTime });
+const row = (startTime: string, endTime: string, place: Place): Row => ({ key: nextKey++, startTime, endTime, ...place });
 
 /** `09:30` + 60 → `10:30`, sin pasar de `23:55`. */
 function addMinutes(time: string, minutes: number): string {
@@ -21,26 +23,39 @@ function addMinutes(time: string, minutes: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** Turno sugerido: 09:00–14:00 el primero; los siguientes, después del último (por la tarde si se puede). */
-function suggestRow(rows: Row[]): Row {
+/**
+ * Turno sugerido: 09:00–14:00 el primero; los siguientes, después del último (por la tarde si se puede).
+ * Toma el lugar del turno anterior del día, o el del último turno capturado en la semana.
+ */
+function suggestRow(rows: Row[], fallback: Place): Row {
   const last = rows.at(-1);
-  if (!last) return row('09:00', '14:00');
+  if (!last) return row('09:00', '14:00', fallback);
   const start = last.endTime < '16:00' ? '16:00' : last.endTime;
-  return row(start, start < '20:00' ? '20:00' : addMinutes(start, 60));
+  return row(start, start < '20:00' ? '20:00' : addMinutes(start, 60), { branchId: last.branchId, roomId: last.roomId });
 }
 
 function toWeek(schedule: ScheduleInterval[]): Week {
   const week: Week = Object.fromEntries(WEEK_DAYS.map(({ dayOfWeek }) => [dayOfWeek, []]));
-  for (const interval of schedule) week[interval.dayOfWeek].push(row(interval.startTime, interval.endTime));
+  for (const interval of schedule) week[interval.dayOfWeek].push(row(interval.startTime, interval.endTime, interval));
   return week;
 }
 
 /** Lista plana en el orden de la semana; el índice coincide con el de los errores de validación. */
 const toIntervals = (week: Week): ScheduleInterval[] =>
-  WEEK_DAYS.flatMap(({ dayOfWeek }) => week[dayOfWeek].map(({ startTime, endTime }) => ({ dayOfWeek, startTime, endTime })));
+  WEEK_DAYS.flatMap(({ dayOfWeek }) =>
+    week[dayOfWeek].map(({ startTime, endTime, branchId, roomId }) => ({ dayOfWeek, startTime, endTime, branchId, roomId })));
 
-/** Editor del horario semanal: turnos por día (se permiten turnos partidos). */
-export function ScheduleEditor({ providerId, schedule }: { providerId: string; schedule: ScheduleInterval[] }) {
+interface Props {
+  providerId: string;
+  schedule:   ScheduleInterval[];
+  /** Sucursales activas con sus consultorios activos */
+  branches:   Branch[];
+  /** Mostrar sucursal y consultorio por turno (la clínica tiene más de una sucursal o consultorios) */
+  showPlaces: boolean;
+}
+
+/** Editor del horario semanal: turnos por día (se permiten turnos partidos), cada uno en su sucursal y consultorio. */
+export function ScheduleEditor({ providerId, schedule, branches, showPlaces }: Props) {
   const [week, setWeek] = useState(() => toWeek(schedule));
   const [state, setState] = useState<ScheduleState>({});
   const [dirty, setDirty] = useState(false);
@@ -49,10 +64,14 @@ export function ScheduleEditor({ providerId, schedule }: { providerId: string; s
   const update = (next: Week) => { setWeek(next); setDirty(true); setState({}); };
   const setDay = (day: number, rows: Row[]) => update({ ...week, [day]: rows });
 
-  const addRow = (day: number) => setDay(day, [...week[day], suggestRow(week[day])]);
+  const lastPlace = (): Place => {
+    const last = toIntervals(week).at(-1);
+    return last ? { branchId: last.branchId, roomId: last.roomId } : { branchId: branches[0]?.id ?? '', roomId: null };
+  };
+  const addRow = (day: number) => setDay(day, [...week[day], suggestRow(week[day], lastPlace())]);
   const copyMondayToWeekdays = () => {
     const monday = week[1];
-    update({ ...week, ...Object.fromEntries([2, 3, 4, 5].map((day) => [day, monday.map((r) => row(r.startTime, r.endTime))])) });
+    update({ ...week, ...Object.fromEntries([2, 3, 4, 5].map((day) => [day, monday.map((r) => row(r.startTime, r.endTime, r))])) });
   };
   const save = () => startTransition(async () => {
     const result = await saveSchedule(providerId, toIntervals(week));
@@ -94,6 +113,12 @@ export function ScheduleEditor({ providerId, schedule }: { providerId: string; s
                         <XIcon />
                       </Button>
                     </div>
+                    {showPlaces && (
+                      <PlacePicker
+                        branches={branches} value={current} label={`${label}, turno ${position + 1}`}
+                        onChange={(place) => change(place)}
+                      />
+                    )}
                     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                   </div>
                 );
@@ -114,6 +139,34 @@ export function ScheduleEditor({ providerId, schedule }: { providerId: string; s
           {pending ? 'Guardando…' : 'Guardar horario'}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Sucursal (si hay más de una) y consultorio de un turno; al cambiar de sucursal se quita el consultorio. */
+function PlacePicker({ branches, value, label, onChange }: {
+  branches: Branch[];
+  value:    Place;
+  label:    string;
+  onChange: (place: Place) => void;
+}) {
+  const branch = branches.find((item) => item.id === value.branchId);
+  return (
+    <div className="flex flex-wrap gap-2">
+      {branches.length > 1 && (
+        <NativeSelect aria-label={`${label}: sucursal`} value={value.branchId} className="w-full sm:w-44"
+          onChange={(event) => onChange({ branchId: event.target.value, roomId: null })}>
+          {!branch && <NativeSelectOption value="" disabled>Sucursal…</NativeSelectOption>}
+          {branches.map((item) => <NativeSelectOption key={item.id} value={item.id}>{item.name}</NativeSelectOption>)}
+        </NativeSelect>
+      )}
+      {branch && branch.rooms.length > 0 && (
+        <NativeSelect aria-label={`${label}: consultorio`} value={value.roomId ?? ''} className="w-full sm:w-44"
+          onChange={(event) => onChange({ branchId: value.branchId, roomId: event.target.value || null })}>
+          <NativeSelectOption value="">Sin consultorio</NativeSelectOption>
+          {branch.rooms.map((room) => <NativeSelectOption key={room.id} value={room.id}>{room.name}</NativeSelectOption>)}
+        </NativeSelect>
+      )}
     </div>
   );
 }

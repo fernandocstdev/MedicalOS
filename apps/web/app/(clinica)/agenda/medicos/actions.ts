@@ -8,8 +8,8 @@ import {
   updateProviderSchema,
   weeklyScheduleSchema,
 } from '@medicalos/validations';
-import type { ScheduleInterval } from '@/lib/agenda';
-import { ApiError, apiSend, isRateLimited, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { doctorName, type Provider, type ScheduleInterval } from '@/lib/agenda';
+import { ApiError, apiFetch, apiSend, isRateLimited, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
 
 export interface FormState {
   values?:      Record<string, string>;
@@ -111,10 +111,29 @@ export async function saveSchedule(id: string, intervals: ScheduleInterval[]): P
     if (isRateLimited(error)) return { formError: RATE_LIMITED_MESSAGE };
     if (error instanceof ApiError && error.status === 403) return { formError: 'No tienes permiso para editar este horario.' };
     if (error instanceof ApiError && error.status === 400) return { fieldErrors: firstErrorPerField(apiIssues(error), 2) };
+    if (error instanceof ApiError && error.status === 409) return roomTakenState(error);
     throw error;
   }
   revalidatePath('/agenda', 'layout');
   return { saved: true };
+}
+
+type RoomConflict = { index: number; providerId: string; startTime: string; endTime: string };
+
+/** Consultorio ocupado por otro médico: el error va en cada turno que choca, con quién y a qué hora. */
+async function roomTakenState(error: ApiError): Promise<ScheduleState> {
+  const conflicts = (error.body as { conflicts?: RoomConflict[] } | undefined)?.conflicts ?? [];
+  if (conflicts.length === 0) {
+    return { formError: 'Otro médico acaba de ocupar uno de esos consultorios a esa hora. Revisa el horario y vuelve a guardar.' };
+  }
+  const providers = await apiFetch<Provider[]>('/providers');
+  const fieldErrors: Record<string, string> = {};
+  for (const { index, providerId, startTime, endTime } of conflicts) {
+    const other = providers.find((provider) => provider.id === providerId);
+    fieldErrors[`intervals.${index}`] ??=
+      `El consultorio lo ocupa ${other ? doctorName(other) : 'otro médico'} de ${startTime} a ${endTime}.`;
+  }
+  return { fieldErrors };
 }
 
 export async function addBlock(id: string, _prev: FormState, formData: FormData): Promise<FormState> {

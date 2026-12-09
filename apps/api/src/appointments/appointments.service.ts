@@ -6,6 +6,7 @@ import type {
   ListAppointmentsQuery,
   UpdateAppointmentStatusInput,
 } from '@medicalos/validations';
+import { violates } from '../agenda/providers.service';
 import { dayOfWeekOf, nextDate, utcToZoned, zonedToUtc } from '../agenda/zoned-time';
 
 export interface AppointmentDto {
@@ -19,6 +20,8 @@ export interface AppointmentDto {
   createdAt:          string;
   provider:           { id: string; firstName: string; lastName: string; specialty: string };
   patient:            { id: string; firstName: string; lastName: string; phone: string };
+  branch:             { id: string; name: string };
+  room:               { id: string; name: string } | null;
 }
 
 /**
@@ -26,17 +29,20 @@ export interface AppointmentDto {
  * - OUTSIDE_SCHEDULE: fuera del horario del médico ese día
  * - BLOCKED: choca con un bloqueo (vacaciones, junta…)
  * - SLOT_TAKEN: choca con otra cita activa del médico
+ * - ROOM_TAKEN: el consultorio del turno ya tiene otra cita a esa hora (de otro médico)
  * - IN_PAST: el horario ya pasó
  * - INVALID_TRANSITION / TOO_EARLY: cambio de estado no permitido o antes de tiempo
  */
 export type AppointmentConflictCode =
-  | 'OUTSIDE_SCHEDULE' | 'BLOCKED' | 'SLOT_TAKEN' | 'IN_PAST' | 'INVALID_TRANSITION' | 'TOO_EARLY';
+  | 'OUTSIDE_SCHEDULE' | 'BLOCKED' | 'SLOT_TAKEN' | 'ROOM_TAKEN' | 'IN_PAST' | 'INVALID_TRANSITION' | 'TOO_EARLY';
 
 const conflict = (code: AppointmentConflictCode, message: string) => new ConflictException({ code, message });
 
 const INCLUDE = {
   provider: { select: { id: true, specialty: true, user: { select: { firstName: true, lastName: true } } } },
   patient:  { select: { id: true, firstName: true, lastName: true, phone: true } },
+  branch:   { select: { id: true, name: true } },
+  room:     { select: { id: true, name: true } },
 } satisfies Prisma.AppointmentInclude;
 type AppointmentWithRelations = Prisma.AppointmentGetPayload<{ include: typeof INCLUDE }>;
 
@@ -51,6 +57,7 @@ export class AppointmentsService {
     const where: Prisma.AppointmentWhereInput = {
       ...(query.providerId ? { providerId: query.providerId } : {}),
       ...(query.patientId ? { patientId: query.patientId } : {}),
+      ...(query.branchId ? { branchId: query.branchId } : {}),
     };
     if (query.from && query.to) {
       where.startsAt = { gte: zonedToUtc(query.from, '00:00', timeZone), lt: zonedToUtc(nextDate(query.to), '00:00', timeZone) };
@@ -73,7 +80,9 @@ export class AppointmentsService {
 
   /**
    * Agenda una cita dentro del horario del médico, sin bloqueos ni otra cita activa encima.
-   * La restricción `appointments_no_overlap` cubre la carrera de dos personas agendando a la vez.
+   * Hereda la sucursal y el consultorio del turno en que cae.
+   * Las restricciones `appointments_no_overlap` y `appointments_room_no_overlap` cubren la carrera
+   * de dos personas agendando a la vez.
    */
   async create(db: PrismaClient, timeZone: string, input: CreateAppointmentInput, now = new Date()): Promise<AppointmentDto> {
     const [provider, patient] = await Promise.all([
@@ -90,28 +99,37 @@ export class AppointmentsService {
     const { date } = utcToZoned(startsAt, timeZone);
     const windows = await db.schedule.findMany({
       where:  { providerId: provider.id, dayOfWeek: dayOfWeekOf(date), isActive: true },
-      select: { startTime: true, endTime: true },
+      select: { startTime: true, endTime: true, branchId: true, roomId: true },
     });
-    const fits = windows.some((window) =>
-      zonedToUtc(date, window.startTime, timeZone) <= startsAt && endsAt <= zonedToUtc(date, window.endTime, timeZone));
-    if (!fits) throw conflict('OUTSIDE_SCHEDULE', 'Outside provider schedule');
+    const window = windows.find((item) =>
+      zonedToUtc(date, item.startTime, timeZone) <= startsAt && endsAt <= zonedToUtc(date, item.endTime, timeZone));
+    if (!window) throw conflict('OUTSIDE_SCHEDULE', 'Outside provider schedule');
 
-    const overlap = { providerId: provider.id, startsAt: { lt: endsAt }, endsAt: { gt: startsAt } };
-    const [block, taken] = await Promise.all([
+    const during = { startsAt: { lt: endsAt }, endsAt: { gt: startsAt } };
+    const overlap = { providerId: provider.id, ...during };
+    const [block, taken, roomTaken] = await Promise.all([
       db.scheduleBlock.findFirst({ where: overlap, select: { id: true } }),
       db.appointment.findFirst({ where: { ...overlap, ...ACTIVE }, select: { id: true } }),
+      window.roomId
+        ? db.appointment.findFirst({ where: { roomId: window.roomId, ...during, ...ACTIVE }, select: { id: true } })
+        : Promise.resolve(null),
     ]);
     if (block) throw conflict('BLOCKED', 'Provider schedule is blocked');
     if (taken) throw conflict('SLOT_TAKEN', 'Slot already taken');
+    if (roomTaken) throw conflict('ROOM_TAKEN', 'Room already taken at that time');
 
     try {
       const created = await db.appointment.create({
-        data:    { providerId: provider.id, patientId: patient.id, startsAt, endsAt, reason: input.reason ?? null },
+        data: {
+          providerId: provider.id, patientId: patient.id, branchId: window.branchId, roomId: window.roomId,
+          startsAt, endsAt, reason: input.reason ?? null,
+        },
         include: INCLUDE,
       });
       return toDto(created);
     } catch (error) {
-      if (isOverlapViolation(error)) throw conflict('SLOT_TAKEN', 'Slot already taken');
+      if (violates(error, 'appointments_room_no_overlap')) throw conflict('ROOM_TAKEN', 'Room already taken at that time');
+      if (violates(error, 'appointments_no_overlap')) throw conflict('SLOT_TAKEN', 'Slot already taken');
       throw error;
     }
   }
@@ -145,12 +163,6 @@ export class AppointmentsService {
   }
 }
 
-/** Violación de `appointments_no_overlap` (SQLSTATE 23P01), que Prisma no traduce a un código propio. */
-function isOverlapViolation(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : '';
-  return message.includes('appointments_no_overlap') || message.includes('23P01');
-}
-
 function toDto(appointment: AppointmentWithRelations): AppointmentDto {
   return {
     id:                 appointment.id,
@@ -168,5 +180,7 @@ function toDto(appointment: AppointmentWithRelations): AppointmentDto {
       specialty: appointment.provider.specialty,
     },
     patient: appointment.patient,
+    branch:  appointment.branch,
+    room:    appointment.room,
   };
 }

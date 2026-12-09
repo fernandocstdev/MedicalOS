@@ -35,13 +35,14 @@ const SEGMENT_LABELS: Record<string, string> = {
   editar: 'Editar',
   configuracion: 'Configuración',
   'aviso-de-privacidad': 'Aviso de privacidad',
+  sucursales: 'Sucursales',
   'solicitudes-arco': 'Solicitudes ARCO',
   datos: 'Datos del paciente',
 };
 /** Segmentos sin página propia: se muestran pero no enlazan. */
-const UNLINKED_SEGMENTS = new Set(['configuracion', 'citas']);
+const UNLINKED_SEGMENTS = new Set(['citas']);
 /** Etiqueta de un id dinámico según la colección que lo contiene. */
-const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', 'solicitudes-arco': 'Solicitud' };
+const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
   agenda: CalendarDaysIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon,
@@ -61,7 +62,7 @@ function navGroups(isAdmin: boolean, showAgenda: boolean): NavGroup[] {
       label: 'Ajustes',
       items: [
         { href: '/solicitudes-arco', label: 'Solicitudes ARCO', icon: ShieldCheckIcon },
-        { href: '/configuracion/aviso-de-privacidad', label: 'Configuración', icon: SettingsIcon },
+        { href: '/configuracion', label: 'Configuración', icon: SettingsIcon },
       ],
     });
   }

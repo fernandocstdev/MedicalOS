@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { capitalize, doctorName, formatAppointmentDate, formatDateTime, formatTime, localDateOf, type Appointment } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
+import { placeLabel, usesPlaces, type Branch } from '@/lib/branches';
 import { formatPhone } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { StatusActions } from './status-actions';
@@ -22,7 +23,7 @@ async function loadAppointment(id: string): Promise<Appointment> {
 
 export default async function AppointmentPage(props: PageProps<'/agenda/citas/[id]'>) {
   const { id } = await props.params;
-  const [me, appointment] = await Promise.all([getMe(), loadAppointment(id)]);
+  const [me, appointment, branches] = await Promise.all([getMe(), loadAppointment(id), apiFetch<Branch[]>('/branches')]);
   const timeZone = me.tenant.timezone;
   const { patient, provider } = appointment;
   const day = localDateOf(appointment.startsAt, timeZone);
@@ -36,6 +37,9 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
     ['Teléfono', <span key="t" className="tabular-nums">{formatPhone(patient.phone)}</span>],
     ['Médico', `${doctorName(provider)} · ${provider.specialty}`],
     ['Horario', `${formatTime(appointment.startsAt, timeZone)} – ${formatTime(appointment.endsAt, timeZone)}`],
+    ...(usesPlaces(branches)
+      ? [['Lugar', placeLabel(branches, { branchId: appointment.branch.id, roomId: appointment.room?.id ?? null })] as [string, string]]
+      : []),
     ['Motivo', appointment.reason ?? '—'],
     ['Agendada', formatDateTime(appointment.createdAt, timeZone)],
   ];

@@ -12,6 +12,7 @@ const CONFLICT_MESSAGES: Record<string, string> = {
   OUTSIDE_SCHEDULE:   'Ese horario está fuera de la consulta del médico.',
   BLOCKED:            'La agenda del médico está bloqueada en ese horario.',
   SLOT_TAKEN:         'Alguien más acaba de ocupar ese horario. Elige otro.',
+  ROOM_TAKEN:         'El consultorio de ese turno ya está ocupado a esa hora por otro médico. Elige otro horario.',
   IN_PAST:            'Ese horario ya pasó. Elige otro.',
   INVALID_TRANSITION: 'La cita cambió de estado mientras tanto. Recarga la página.',
   TOO_EARLY:          'Solo se puede marcar "No asistió" después de la hora de la cita.',

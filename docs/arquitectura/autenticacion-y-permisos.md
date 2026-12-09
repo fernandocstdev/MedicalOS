@@ -91,7 +91,8 @@ etiqueta en `ROLE_LABELS`, decidir en qué grupos entra y actualizar la matriz d
 
 Mantener esta tabla al agregar endpoints. La de pacientes está verificada por
 [`patients.controller.spec.ts`](../../apps/api/src/patients/patients.controller.spec.ts) y la de
-solicitudes ARCO por [`arco.controller.spec.ts`](../../apps/api/src/arco/arco.controller.spec.ts).
+solicitudes ARCO por [`arco.controller.spec.ts`](../../apps/api/src/arco/arco.controller.spec.ts) y
+la de sucursales por [`branches.controller.spec.ts`](../../apps/api/src/branches/branches.controller.spec.ts).
 
 | Endpoint | Admin | Médico | Recepción | Asistente | Contador |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -108,6 +109,8 @@ solicitudes ARCO por [`arco.controller.spec.ts`](../../apps/api/src/arco/arco.co
 | `POST /providers`, `PATCH /providers/:id` | ✓ | — | — | — | — |
 | `PUT /providers/:id/schedule`, `POST`/`DELETE /providers/:id/blocks` | ✓ | Solo el suyo | ✓ | — | — |
 | `GET /appointments`, `GET /appointments/:id`, `POST /appointments`, `PATCH /appointments/:id/status` | ✓ | ✓ | ✓ | ✓ | — |
+| `GET /branches` | ✓ | ✓ | ✓ | ✓ | — |
+| `POST /branches`, `PATCH /branches/:id`, `POST /branches/:id/rooms`, `PATCH /branches/:id/rooms/:roomId` | ✓ | — | — | — | — |
 | `GET /arco-requests`, `GET /arco-requests/:id`, `POST /arco-requests`, `PATCH /arco-requests/:id/resolution` | ✓ | — | — | — | — |
 
 "Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil
