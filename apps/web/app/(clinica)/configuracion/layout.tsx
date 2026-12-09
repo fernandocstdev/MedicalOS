@@ -16,6 +16,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
         label="Secciones de la configuración"
         tabs={[
           { href: '/configuracion/sucursales', label: 'Sucursales' },
+          { href: '/configuracion/servicios', label: 'Servicios' },
           { href: '/configuracion/aviso-de-privacidad', label: 'Aviso de privacidad' },
         ]}
       />

@@ -21,6 +21,7 @@ import type {
   UpdateProviderInput,
   WeeklyScheduleInput,
 } from '@medicalos/validations';
+import { serviceForProvider } from '../services/services.service';
 import { computeSlots } from './availability';
 import { dayOfWeekOf, localDateTimeToUtc, nextDate, zonedToUtc } from './zoned-time';
 
@@ -234,7 +235,8 @@ export class ProvidersService {
         : Promise.resolve([]),
     ]);
 
-    const durationMinutes = query.duration ?? provider.defaultDuration;
+    const service = query.serviceId ? await serviceForProvider(db, id, query.serviceId) : null;
+    const durationMinutes = service?.durationMinutes ?? query.duration ?? provider.defaultDuration;
     const slots = windows.flatMap((window) => computeSlots({
       date: query.date, timeZone, windows: [window], durationMinutes, now,
       busy: [...blocks, ...appointments, ...roomAppointments.filter((a) => window.roomId && a.roomId === window.roomId)],

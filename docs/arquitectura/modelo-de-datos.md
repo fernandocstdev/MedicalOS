@@ -34,6 +34,9 @@ erDiagram
   rooms ||--o{ schedules : "turnos en"
   branches ||--o{ appointments : "citas en"
   rooms ||--o{ appointments : "citas en"
+  providers ||--o{ provider_services : "ofrece"
+  services ||--o{ provider_services : "lo ofrecen"
+  services ||--o{ appointments : "se agenda como"
   users ||--o{ audit_logs : "hace"
   providers ||--o{ schedules : "disponibilidad semanal"
   providers ||--o{ schedule_blocks : "bloqueos"
@@ -48,10 +51,12 @@ erDiagram
   providers { uuid id uuid user_id string specialty string license_number int default_duration }
   branches { uuid id string name string address char phone bool is_active }
   rooms { uuid id uuid branch_id string name bool is_active }
+  services { uuid id string name int duration_minutes decimal price bool is_active }
+  provider_services { uuid provider_id uuid service_id }
   schedules { uuid id uuid provider_id uuid branch_id uuid room_id smallint day_of_week char start_time char end_time }
   schedule_blocks { uuid id uuid provider_id timestamptz starts_at timestamptz ends_at }
   patients { uuid id string first_name string last_name date date_of_birth enum sex char curp string phone timestamptz deleted_at }
-  appointments { uuid id uuid provider_id uuid patient_id uuid branch_id uuid room_id timestamptz starts_at timestamptz ends_at enum status }
+  appointments { uuid id uuid provider_id uuid patient_id uuid branch_id uuid room_id uuid service_id timestamptz starts_at timestamptz ends_at enum status }
   payments { uuid id uuid patient_id uuid appointment_id decimal amount enum method enum status }
   audit_logs { uuid id uuid user_id string action string entity_type uuid entity_id json changes }
   arco_requests { uuid id uuid patient_id enum type enum status date received_on date due_on }
@@ -78,6 +83,16 @@ las migraciones) y le asigna los horarios y citas que ya existían.
 - `PLAN_LIMITS.maxBranches` limita las sucursales **activas** (1, 2 o sin límite). Los consultorios no
   tienen límite.
 - `CHECK branches_phone_check`: teléfono de 10 dígitos.
+
+### `services` y `provider_services`
+Catálogo de servicios y tipos de consulta: nombre (único sin distinguir mayúsculas), descripción
+opcional, duración en minutos y precio en pesos (`DECIMAL(10,2)`). `provider_services` dice qué
+médicos ofrecen cada uno.
+
+- No se borran, se desactivan (`is_active`); las citas que ya lo tienen lo conservan.
+- `CHECK services_duration_check` (5–240, múltiplo de 5) y `services_price_check` (no negativo).
+- El precio es uno por servicio; las tarifas por médico serían una columna nueva en
+  `provider_services`, sin migrar datos.
 
 ### `schedules` y `schedule_blocks`
 Disponibilidad semanal recurrente (`day_of_week` 0 = domingo … 6 = sábado, horas locales `HH:mm`)
@@ -136,6 +151,8 @@ stateDiagram-v2
   personas agenden al mismo tiempo. Rangos `[inicio, fin)`: una cita puede empezar justo cuando
   termina otra.
 - La cita hereda `branch_id` y `room_id` del turno en el que cae; no se eligen por separado.
+- `service_id` es opcional: con servicio (activo y ofrecido por el médico) la cita dura lo que dura
+  el servicio; sin él, la consulta estándar del médico.
   `appointments_room_no_overlap` impide dos citas no canceladas encimadas en el mismo consultorio.
 
 ### `payments`

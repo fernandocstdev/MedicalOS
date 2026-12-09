@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
-import type { PrismaClient } from '@medicalos/db';
+import { Prisma, type PrismaClient } from '@medicalos/db';
 import { AppointmentsService } from './appointments.service';
 
 const TZ       = 'America/Mexico_City';
@@ -8,6 +8,7 @@ const PATIENT  = '11111111-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const ID       = '22222222-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const BRANCH   = '33333333-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const ROOM     = '44444444-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
+const SERVICE  = '55555555-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const NOW      = new Date('2026-12-08T12:00:00Z');
 /** Lunes 14 de diciembre, 09:00 en Ciudad de México */
 const MONDAY_9 = '2026-12-14T15:00:00.000Z';
@@ -20,6 +21,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   patient:  { id: PATIENT, firstName: 'Luis', lastName: 'Gómez', phone: '5512345678' },
   branch:   { id: BRANCH, name: 'Principal' },
   room:     null,
+  service:  null,
   ...overrides,
 });
 
@@ -37,8 +39,9 @@ function mockDb() {
     findMany: jest.fn().mockResolvedValue([{ startTime: '09:00', endTime: '14:00', branchId: BRANCH, roomId: null }]),
   };
   const scheduleBlock = { findFirst: jest.fn().mockResolvedValue(null) };
-  const db = { appointment, provider, patient, schedule, scheduleBlock } as unknown as PrismaClient;
-  return { db, appointment, provider, patient, schedule, scheduleBlock };
+  const serviceModel  = { findFirst: jest.fn().mockResolvedValue({ id: SERVICE, durationMinutes: 45 }) };
+  const db = { appointment, provider, patient, schedule, scheduleBlock, service: serviceModel } as unknown as PrismaClient;
+  return { db, appointment, provider, patient, schedule, scheduleBlock, serviceModel };
 }
 
 const service = new AppointmentsService();
@@ -56,11 +59,35 @@ describe('AppointmentsService.create', () => {
 
     expect(schedule.findMany.mock.calls[0][0].where.dayOfWeek).toBe(1);
     expect(appointment.create.mock.calls[0][0].data).toEqual({
-      providerId: PROVIDER, patientId: PATIENT, reason: 'Revisión', branchId: BRANCH, roomId: null,
+      providerId: PROVIDER, patientId: PATIENT, reason: 'Revisión', branchId: BRANCH, roomId: null, serviceId: null,
       startsAt: new Date(MONDAY_9), endsAt: new Date('2026-12-14T15:30:00Z'),
     });
     expect(created.branch).toEqual({ id: BRANCH, name: 'Principal' });
     expect(created.provider).toEqual({ id: PROVIDER, firstName: 'Ana', lastName: 'Pérez', specialty: 'Pediatría' });
+  });
+
+  it('con servicio, la cita dura lo que dura el servicio y responde su nombre y precio', async () => {
+    const { db, appointment, serviceModel } = mockDb();
+    appointment.create.mockImplementationOnce(({ data }) => Promise.resolve(row({
+      ...data, service: { id: SERVICE, name: 'Limpieza', price: new Prisma.Decimal('600') },
+    })));
+    const created = await service.create(db, TZ, { ...input, serviceId: SERVICE }, NOW);
+
+    expect(serviceModel.findFirst.mock.calls[0][0].where).toEqual({
+      id: SERVICE, isActive: true, providers: { some: { providerId: PROVIDER } },
+    });
+    expect(appointment.create.mock.calls[0][0].data).toMatchObject({ serviceId: SERVICE, endsAt: new Date('2026-12-14T15:45:00Z') });
+    expect(created.service).toEqual({ id: SERVICE, name: 'Limpieza', price: '600.00' });
+  });
+
+  it('rechaza un servicio inactivo o que el médico no ofrece', async () => {
+    const { db, appointment, serviceModel } = mockDb();
+    serviceModel.findFirst.mockResolvedValue(null);
+    const run = service.create(db, TZ, { ...input, serviceId: SERVICE }, NOW);
+    await expect(run).rejects.toThrow(BadRequestException);
+    await run.catch((error: BadRequestException) =>
+      expect(error.getResponse()).toMatchObject({ errors: [{ path: 'serviceId' }] }));
+    expect(appointment.create).not.toHaveBeenCalled();
   });
 
   it('acepta una duración propia', async () => {

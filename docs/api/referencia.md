@@ -222,10 +222,11 @@ Médicos con usuario activo, ordenados por apellido.
 `Provider` más `schedule` (`[{ dayOfWeek, startTime, endTime, branchId, roomId }]`, 0 = domingo) y
 `blocks` vigentes o futuros (`[{ id, startsAt, endsAt, reason }]`).
 
-### `GET /providers/:id/availability?date=AAAA-MM-DD&duration=30&branchId=…`
+### `GET /providers/:id/availability?date=AAAA-MM-DD&duration=30&serviceId=…&branchId=…`
 
-Espacios libres de un día. `duration` es opcional (por defecto la del médico); `branchId` deja solo
-los turnos de esa sucursal.
+Espacios libres de un día. La duración sale de `serviceId` (servicio activo que ofrece el médico; si
+no, 400 en `serviceId`), de `duration` o, sin ninguno, de la consulta estándar del médico; no se
+aceptan ambos. `branchId` deja solo los turnos de esa sucursal.
 
 ```json
 {
@@ -321,6 +322,39 @@ sucursal; desactivar responde 409 `IN_USE` como la sucursal.
 
 Nombres repetidos responden 409 `NAME_TAKEN`.
 
+## Servicios
+
+Validaciones en [`service.ts`](../../packages/@medicalos/validations/src/service.ts). Consultar está
+abierto a todos los roles; crear y editar, `CLINIC_ADMIN`. No hay borrado: se desactiva con
+`isActive: false`.
+
+### Objeto `Service`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | uuid | |
+| `name` | string | 1–100 caracteres, único sin distinguir mayúsculas |
+| `description` | string \| null | Hasta 300 caracteres |
+| `durationMinutes` | número | De 5 en 5, de 5 a 240 |
+| `price` | string | Pesos con 2 decimales (`"600.00"`); al enviar se acepta número o texto como `"$1,250.50"` |
+| `isActive` | boolean | |
+| `providerIds` | uuid[] | Médicos que lo ofrecen |
+
+### `GET /services`
+
+Todo el catálogo, activos primero y por nombre.
+
+### `POST /services`
+
+Cuerpo: `name`, `description` opcional, `durationMinutes`, `price` y `providerIds` (opcional, vacío
+por omisión). Auditado (`service.create`). 400 en `providerIds` si un médico no existe; 409
+`NAME_TAKEN` si el nombre se repite.
+
+### `PATCH /services/:id`
+
+Uno o más de los campos anteriores e `isActive`. `providerIds` **reemplaza** la lista completa.
+Auditado (`service.update`). Las citas ya agendadas no cambian.
+
 ## Citas
 
 Validaciones en [`appointment.ts`](../../packages/@medicalos/validations/src/appointment.ts); estados
@@ -341,6 +375,7 @@ endpoints de `/appointments` exigen un rol de agenda (todos salvo Contador).
 | `patient` | objeto | `id`, `firstName`, `lastName`, `phone` |
 | `branch` | objeto | `id`, `name` |
 | `room` | objeto \| null | `id`, `name`; `null` si el turno no tiene consultorio |
+| `service` | objeto \| null | `id`, `name`, `price` (precio actual del catálogo); `null` si se agendó sin servicio |
 
 ### `GET /appointments?from=…&to=…&providerId=…&patientId=…&branchId=…`
 
@@ -355,8 +390,9 @@ Una cita. Auditado (`appointment.read`).
 
 ### `POST /appointments`
 
-Cuerpo: `providerId`, `patientId`, `startsAt` (ISO 8601 con zona), `durationMinutes` opcional (por
-defecto la del médico) y `reason` opcional. Responde la cita en `PENDING`. Auditado
+Cuerpo: `providerId`, `patientId`, `startsAt` (ISO 8601 con zona), `serviceId` o `durationMinutes`
+opcionales (no ambos; sin ninguno, la duración del médico) y `reason` opcional. El servicio debe estar
+activo y ofrecerlo el médico (si no, 400 en `serviceId`). Responde la cita en `PENDING`. Auditado
 (`appointment.create`). 404 si el médico no existe o el paciente no existe o está dado de baja.
 La sucursal y el consultorio se toman del turno del médico en el que cae la cita.
 

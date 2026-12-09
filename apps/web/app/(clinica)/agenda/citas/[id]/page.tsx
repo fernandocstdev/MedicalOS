@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { capitalize, doctorName, formatAppointmentDate, formatDateTime, formatTime, localDateOf, type Appointment } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { placeLabel, usesPlaces, type Branch } from '@/lib/branches';
+import { formatPrice } from '@/lib/services';
 import { formatPhone } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { StatusActions } from './status-actions';
@@ -39,6 +40,9 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
     ['Horario', `${formatTime(appointment.startsAt, timeZone)} – ${formatTime(appointment.endsAt, timeZone)}`],
     ...(usesPlaces(branches)
       ? [['Lugar', placeLabel(branches, { branchId: appointment.branch.id, roomId: appointment.room?.id ?? null })] as [string, string]]
+      : []),
+    ...(appointment.service
+      ? [['Servicio', `${appointment.service.name} · ${formatPrice(appointment.service.price)}`] as [string, string]]
       : []),
     ['Motivo', appointment.reason ?? '—'],
     ['Agendada', formatDateTime(appointment.createdAt, timeZone)],

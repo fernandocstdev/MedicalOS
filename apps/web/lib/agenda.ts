@@ -104,6 +104,8 @@ export interface Appointment {
   patient:            { id: string; firstName: string; lastName: string; phone: string };
   branch:             { id: string; name: string };
   room:               { id: string; name: string } | null;
+  /** `price`: precio actual del catálogo (`"600.00"`) */
+  service:            { id: string; name: string; price: string } | null;
 }
 
 /** Fecha local (`AAAA-MM-DD`) de un instante en la zona de la clínica. */

@@ -1,7 +1,7 @@
 // Schema de dominio de cada clínica (schema-per-tenant).
 // Las migraciones se generan contra el schema `tenant_template` (TENANT_DATABASE_URL)
 // y se aplican a cada schema de tenant con `prisma migrate deploy`.
-// Alcance MVP: sucursales y consultorios, usuarios, doctores, horarios, pacientes, citas, pagos,
+// Alcance MVP: sucursales y consultorios, usuarios, doctores, horarios, servicios, pacientes, citas, pagos,
 // solicitudes ARCO y auditoría.
 // Expediente SOAP y adjuntos quedan para v2.
 
@@ -90,7 +90,6 @@ model User {
   @@map("users")
 }
 
-/// Extensión clínica de un User con rol DOCTOR
 /// Sucursal de la clínica. Toda clínica tiene al menos una (la migración crea "Principal").
 model Branch {
   id        String   @id @default(uuid()) @db.Uuid
@@ -126,6 +125,7 @@ model Room {
   @@map("rooms")
 }
 
+/// Extensión clínica de un User con rol DOCTOR
 model Provider {
   id              String   @id @default(uuid()) @db.Uuid
   userId          String   @unique @map("user_id") @db.Uuid
@@ -137,12 +137,45 @@ model Provider {
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user           User              @relation(fields: [userId], references: [id], onDelete: Restrict)
   schedules      Schedule[]
   scheduleBlocks ScheduleBlock[]
   appointments   Appointment[]
+  services       ProviderService[]
 
   @@map("providers")
+}
+
+/// Servicio o tipo de consulta del catálogo: define duración y precio de la cita.
+model Service {
+  id              String   @id @default(uuid()) @db.Uuid
+  name            String   @unique @db.VarChar(100)
+  description     String?  @db.VarChar(300)
+  /// Minutos, de 5 en 5, hasta 240
+  durationMinutes Int      @map("duration_minutes")
+  /// Precio en pesos (MXN)
+  price           Decimal  @db.Decimal(10, 2)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  providers    ProviderService[]
+  appointments Appointment[]
+
+  @@map("services")
+}
+
+/// Médicos que ofrecen cada servicio.
+model ProviderService {
+  providerId String @map("provider_id") @db.Uuid
+  serviceId  String @map("service_id") @db.Uuid
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([providerId, serviceId])
+  @@index([serviceId])
+  @@map("provider_services")
 }
 
 /// Disponibilidad recurrente semanal. Horas locales del tenant ("HH:mm").
@@ -222,6 +255,8 @@ model Appointment {
   /// Sucursal y consultorio del turno en que se agendó
   branchId           String            @map("branch_id") @db.Uuid
   roomId             String?           @map("room_id") @db.Uuid
+  /// Servicio elegido al agendar (null: consulta estándar del médico)
+  serviceId          String?           @map("service_id") @db.Uuid
   startsAt           DateTime          @map("starts_at") @db.Timestamptz(3)
   endsAt             DateTime          @map("ends_at") @db.Timestamptz(3)
   status             AppointmentStatus @default(PENDING)
@@ -235,6 +270,7 @@ model Appointment {
   patient  Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
   branch   Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
   room     Room?     @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  service  Service?  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   payments Payment[]
 
   @@index([providerId, startsAt])

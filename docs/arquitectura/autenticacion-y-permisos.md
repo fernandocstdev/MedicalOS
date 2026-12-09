@@ -92,7 +92,8 @@ etiqueta en `ROLE_LABELS`, decidir en qué grupos entra y actualizar la matriz d
 Mantener esta tabla al agregar endpoints. La de pacientes está verificada por
 [`patients.controller.spec.ts`](../../apps/api/src/patients/patients.controller.spec.ts) y la de
 solicitudes ARCO por [`arco.controller.spec.ts`](../../apps/api/src/arco/arco.controller.spec.ts) y
-la de sucursales por [`branches.controller.spec.ts`](../../apps/api/src/branches/branches.controller.spec.ts).
+la de sucursales por [`branches.controller.spec.ts`](../../apps/api/src/branches/branches.controller.spec.ts) y la de
+servicios por [`services.controller.spec.ts`](../../apps/api/src/services/services.controller.spec.ts).
 
 | Endpoint | Admin | Médico | Recepción | Asistente | Contador |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -110,6 +111,8 @@ la de sucursales por [`branches.controller.spec.ts`](../../apps/api/src/branches
 | `PUT /providers/:id/schedule`, `POST`/`DELETE /providers/:id/blocks` | ✓ | Solo el suyo | ✓ | — | — |
 | `GET /appointments`, `GET /appointments/:id`, `POST /appointments`, `PATCH /appointments/:id/status` | ✓ | ✓ | ✓ | ✓ | — |
 | `GET /branches` | ✓ | ✓ | ✓ | ✓ | — |
+| `GET /services` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `POST /services`, `PATCH /services/:id` | ✓ | — | — | — | — |
 | `POST /branches`, `PATCH /branches/:id`, `POST /branches/:id/rooms`, `PATCH /branches/:id/rooms/:roomId` | ✓ | — | — | — | — |
 | `GET /arco-requests`, `GET /arco-requests/:id`, `POST /arco-requests`, `PATCH /arco-requests/:id/resolution` | ✓ | — | — | — | — |
 
