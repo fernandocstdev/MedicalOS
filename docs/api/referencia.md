@@ -190,11 +190,46 @@ si no, 409 `ALREADY_RESOLVED`. Auditado (`arco_request.resolve`).
 
 ## Usuarios
 
-### `GET /users`
+Validaciones en [`user.ts`](../../packages/@medicalos/validations/src/user.ts). Todo es solo para
+`CLINIC_ADMIN`. Ver el flujo de invitación en [autenticación](../arquitectura/autenticacion-y-permisos.md#invitar-al-personal).
 
-Solo `CLINIC_ADMIN`. Personal activo de la clínica, ordenado por apellido: `id`, `firstName`,
-`lastName`, `email`, `role` y `providerId` (`null` si no tiene perfil de médico). Lo usa el alta de
-médicos; el alta de usuarios llegará con el módulo de Usuarios y permisos.
+### Objeto `StaffUser`
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | uuid | |
+| `firstName`, `lastName` | string | 1–100 caracteres |
+| `email` | string | En minúsculas; no se edita |
+| `role` | enum | `CLINIC_ADMIN`, `DOCTOR`, `RECEPTIONIST`, `ASSISTANT`, `NURSE`, `ACCOUNTANT` |
+| `isActive` | boolean | |
+| `status` | enum | `ACTIVE` (ya entró), `INVITED` (invitación pendiente), `INACTIVE` |
+| `invitedAt` | ISO 8601 \| null | Último envío de la invitación |
+| `providerId` | uuid \| null | Perfil de médico, si lo tiene |
+
+### `GET /users`, `GET /users/:id`
+
+Todo el personal (activos e invitados primero, luego desactivados; por apellido) o una persona. La
+lista también la usa el alta de médicos.
+
+### `POST /users`
+
+Invita a una persona: `firstName`, `lastName`, `email` y `role`. Manda la invitación de Clerk y
+responde la persona con `status: "INVITED"`. Auditado (`user.invite`). Errores: 409 `EMAIL_TAKEN`
+(ya está en la clínica), `ALREADY_MEMBER` o `INVITATION_PENDING` (lo dice Clerk); 400 en `email` si
+Clerk rechaza el correo; 502 si Clerk no responde.
+
+### `PATCH /users/:id`
+
+Uno o más de `firstName`, `lastName`, `role` e `isActive`. Auditado (`user.update`). Errores 409:
+`SELF_CHANGE` (cambiar el propio rol o desactivarse), `LAST_ADMIN` (la clínica se quedaría sin
+administradores activos), `HAS_PROVIDER_PROFILE` (tiene perfil de médico y el rol nuevo no da
+consulta) y `PENDING_INVITATION` (`isActive` en una invitación pendiente).
+
+### `POST /users/:id/invitation` y `DELETE /users/:id/invitation`
+
+Reenviar (revoca la anterior y manda otra) o cancelar (revoca y borra a la persona; 204) una
+invitación pendiente. Auditados (`user.invitation.resend`, `user.invitation.cancel`). 409
+`NOT_PENDING` si ya la aceptó; cancelar da 409 `HAS_PROVIDER_PROFILE` si ya se le creó perfil de médico.
 
 ## Agenda
 

@@ -54,6 +54,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     const body = await response.json().catch(() => undefined);
     throw new ApiError(response.status, `API ${path} responded ${response.status}`, body);
   }
+  // 204 (p. ej. al cancelar una invitación) no trae cuerpo
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 

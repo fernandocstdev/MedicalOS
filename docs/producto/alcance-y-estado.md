@@ -151,11 +151,13 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 
 ### 8. Profesionales y personal — Parcial
 
-- Hecho: perfil de médico con especialidad, cédula profesional, duración de consulta y horario;
-  alta de médicos por el administrador.
+- Hecho:
+  - Perfil de médico con especialidad, cédula profesional, duración de consulta y horario; alta de
+    médicos por el administrador.
+  - Usuarios: invitar por correo con un rol, reenviar o cancelar la invitación, cambiar el rol,
+    desactivar y reactivar (Configuración → Usuarios).
+  - Rol Enfermería (por ahora con el acceso de Asistente).
 - Falta:
-  - Pantalla de usuarios: altas, bajas y cambio de rol (hoy el admin inicial se crea con un script).
-  - Rol Enfermero.
   - Fotografía, consultorios asignados, servicios y tarifas en el perfil.
   - Asignar pacientes a profesionales, estadísticas por profesional y comisiones.
 
@@ -193,7 +195,7 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
   - General: nombre comercial, logotipo, datos fiscales y horarios de atención.
   - Clínica: especialidades, formularios, plantillas de
     documentos y catálogos de diagnósticos.
-  - Usuarios: crear, asignar roles y permisos, desactivar y consultar su actividad.
+  - Usuarios: permisos más finos que el rol y consultar la actividad de cada persona.
 
 ### 13. Seguridad y cumplimiento normativo — Parcial
 
@@ -275,7 +277,7 @@ documentos y cobre.
 | # | Componente | Importancia | Estado |
 |---|---|---|---|
 | 1 | Clínicas y sucursales | Indispensable | Hecho |
-| 2 | Usuarios, roles y permisos | Indispensable | Parcial: falta la pantalla de usuarios |
+| 2 | Usuarios, roles y permisos | Indispensable | Hecho: invitación, roles y desactivación; faltan permisos más finos que el rol |
 | 3 | Gestión de pacientes | Indispensable | Parcial |
 | 4 | Expediente clínico electrónico | Indispensable | Pendiente |
 | 5 | Gestión de consultas | Indispensable | Pendiente |
@@ -289,7 +291,7 @@ documentos y cobre.
 
 | Fase | Módulos | Estado |
 |---|---|---|
-| 1 | Clínicas, usuarios, roles y permisos | Casi lista: falta la pantalla de usuarios |
+| 1 | Clínicas, usuarios, roles y permisos | Lista; falta el registro de clínicas por autoservicio (tarea 5) |
 | 2 | Pacientes y expedientes clínicos | Pacientes hecho; expediente pendiente |
 | 3 | Consultas y agenda | Agenda casi lista; consultas pendiente |
 | 4 | Documentos y recetas | Pendiente |
@@ -306,14 +308,18 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 1. ~~**Sucursales y consultorios**~~: hecho.
 2. ~~**Servicios y tipos de consulta**~~: hecho.
 3. ~~**Llegada del paciente**~~: hecho.
-4. **Usuarios**: pantalla de altas, bajas y roles; rol Enfermero.
-5. **ADR de formularios por especialidad** (modelo híbrido, versiones, odontograma, varios
+4. ~~**Usuarios**~~: hecho.
+5. **Registro de clínicas (autoservicio)**: crear cuenta, nombre y subdominio de la clínica; el
+   sistema crea la organización en Clerk, el schema y el administrador. Sustituye al script de alta
+   y quita la opción de crear organizaciones directo en Clerk. El cobro (Stripe) va aparte, antes
+   de abrirlo al público.
+6. **ADR de formularios por especialidad** (modelo híbrido, versiones, odontograma, varios
    expedientes por paciente).
-6. **Ficha ampliada**: antecedentes, alergias, contacto de emergencia y datos personales faltantes.
-7. **Consultas y expediente general**: notas, signos vitales, diagnósticos, cierre con adendas.
-8. **Documentos y recetas** en PDF.
-9. **Cobros y caja**.
-10. **Inicio por rol y reportes básicos**.
+7. **Ficha ampliada**: antecedentes, alergias, contacto de emergencia y datos personales faltantes.
+8. **Consultas y expediente general**: notas, signos vitales, diagnósticos, cierre con adendas.
+9. **Documentos y recetas** en PDF.
+10. **Cobros y caja**.
+11. **Inicio por rol y reportes básicos**.
 
 Después del MVP: notificaciones y WhatsApp, portal del paciente, formularios avanzados, inventario,
 facturación CFDI, IA y telemedicina.

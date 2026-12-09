@@ -1,11 +1,15 @@
 /** Rol como texto (`'DOCTOR'`), compatible con el enum de Prisma y con JSON de la API. */
-export type UserRoleName = 'CLINIC_ADMIN' | 'DOCTOR' | 'RECEPTIONIST' | 'ASSISTANT' | 'ACCOUNTANT';
+export type UserRoleName = 'CLINIC_ADMIN' | 'DOCTOR' | 'RECEPTIONIST' | 'ASSISTANT' | 'NURSE' | 'ACCOUNTANT';
+
+/** Todos los roles, en el orden en que se ofrecen al invitar. */
+export const USER_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'] as const satisfies readonly UserRoleName[];
 
 export const ROLE_LABELS: Record<UserRoleName, string> = {
   CLINIC_ADMIN: 'Administrador',
   DOCTOR:       'Médico',
   RECEPTIONIST: 'Recepción',
   ASSISTANT:    'Asistente',
+  NURSE:        'Enfermería',
   ACCOUNTANT:   'Contador',
 };
 
@@ -13,10 +17,13 @@ export const ROLE_LABELS: Record<UserRoleName, string> = {
  * Roles que pueden abrir la ficha completa de un paciente, registrarlo y editarlo.
  * El contador queda fuera: solo ve la lista (datos mínimos de identificación).
  */
-export const PATIENT_RECORD_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'] as const satisfies readonly UserRoleName[];
+export const PATIENT_RECORD_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'] as const satisfies readonly UserRoleName[];
 
 /** Roles que pueden dar de baja a un paciente. */
 export const PATIENT_DELETE_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
+
+/** Roles que pueden invitar personal, cambiar su rol y desactivarlo. */
+export const USER_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 
 /** Roles que pueden modificar la configuración de la clínica (p. ej. el aviso de privacidad). */
 export const CLINIC_SETTINGS_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
@@ -28,7 +35,7 @@ export const BRANCH_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly U
 export const SERVICE_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 
 /** Roles que usan la agenda: ven médicos, horarios y disponibilidad. El contador queda fuera. */
-export const AGENDA_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT'] as const satisfies readonly UserRoleName[];
+export const AGENDA_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'] as const satisfies readonly UserRoleName[];
 
 /** Roles que pueden registrar médicos y editar su perfil (especialidad, cédula, duración). */
 export const PROVIDER_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];

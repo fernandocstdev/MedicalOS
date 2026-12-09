@@ -7,7 +7,7 @@ import { ArcoController } from './arco.controller';
 type Handler = 'list' | 'get' | 'create' | 'resolve';
 
 /** Solo el administrador (responsable de datos). Debe coincidir con docs/arquitectura/autenticacion-y-permisos.md. */
-const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT'];
+const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
 const HANDLERS: Handler[] = ['list', 'get', 'create', 'resolve'];
 
 const guard = new RolesGuard(new Reflector());

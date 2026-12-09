@@ -7,7 +7,7 @@ import { ServicesController } from './services.controller';
 type Handler = 'list' | 'create' | 'update';
 
 /** Debe coincidir con docs/arquitectura/autenticacion-y-permisos.md. */
-const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT'];
+const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
 const ALLOWED: Record<Handler, UserRoleName[]> = {
   list:   ALL_ROLES,
   create: ['CLINIC_ADMIN'],

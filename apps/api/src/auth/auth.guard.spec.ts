@@ -6,9 +6,11 @@ import type { TenantPrismaService } from '../tenancy/tenant-prisma.service';
 import { AuthGuard } from './auth.guard';
 import type { SessionTokenVerifier, VerifiedSession } from './clerk-token.verifier';
 import type { RequestWithContext } from './request-context';
+import type { ClerkOrganizations } from '../clerk/clerk-organizations';
 
 const config: ApiConfig = {
   clerkSecretKey:    'sk_test',
+  appUrl:            'http://localhost:3000',
   authorizedParties: ['http://localhost:3000'],
   tenantDatabaseUrl: 'postgresql://u:p@localhost/db?schema=tenant_template',
   tenantBaseDomain:  'localhost',
@@ -28,6 +30,9 @@ function setup(overrides: {
   session?:  Partial<VerifiedSession> | null;
   tenant?:   Record<string, unknown> | null;
   user?:     Record<string, unknown> | null;
+  /** Correos verificados en Clerk (para ligar invitaciones) */
+  emails?:   string[] | Error;
+  pending?:  Record<string, unknown> | null;
 } = {}) {
   const reflector       = { getAllAndOverride: jest.fn().mockReturnValue(overrides.isPublic ?? false) } as unknown as Reflector;
   const session         = 'session' in overrides
@@ -35,11 +40,21 @@ function setup(overrides: {
     : defaultSession;
   const tokenVerifier   = { verify: jest.fn().mockResolvedValue(session) } as unknown as SessionTokenVerifier;
   const tenantDirectory = { findBySlug: jest.fn().mockResolvedValue('tenant' in overrides ? overrides.tenant : activeTenant) } as unknown as TenantDirectoryService;
-  const db              = { user: { findUnique: jest.fn().mockResolvedValue('user' in overrides ? overrides.user : activeUser) } };
+  const db              = {
+    user: {
+      findUnique: jest.fn().mockResolvedValue('user' in overrides ? overrides.user : activeUser),
+      findFirst:  jest.fn().mockResolvedValue(overrides.pending ?? null),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+  };
   const tenantPrisma    = { forSchema: jest.fn().mockReturnValue(db) } as unknown as TenantPrismaService;
+  const verifiedEmails  = overrides.emails instanceof Error
+    ? jest.fn().mockRejectedValue(overrides.emails)
+    : jest.fn().mockResolvedValue(overrides.emails ?? []);
+  const clerk           = { verifiedEmails } as unknown as ClerkOrganizations;
 
-  const guard = new AuthGuard(reflector, tokenVerifier, tenantDirectory, tenantPrisma, config);
-  return { guard, tenantPrisma, db };
+  const guard = new AuthGuard(reflector, tokenVerifier, tenantDirectory, tenantPrisma, clerk, config);
+  return { guard, tenantPrisma, db, verifiedEmails };
 }
 
 function contextFor(headers: RequestWithContext['headers']): { ctx: ExecutionContext; request: RequestWithContext } {
@@ -126,5 +141,44 @@ describe('AuthGuard', () => {
 
     const inactive = setup({ user: { ...activeUser, isActive: false } });
     await expect(inactive.guard.canActivate(contextFor(validHeaders).ctx)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  describe('persona invitada que entra por primera vez', () => {
+    const pending = { id: 'u2', clerkId: null, email: 'ana@clinica.mx', isActive: true, role: 'NURSE' };
+
+    it('la liga a su cuenta por el correo verificado', async () => {
+      const { guard, db, verifiedEmails } = setup({ user: null, emails: ['ana@clinica.mx'], pending });
+      const linked = { ...pending, clerkId: 'user_1' };
+      db.user.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(linked);
+      const { ctx, request } = contextFor(validHeaders);
+
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+      expect(verifiedEmails).toHaveBeenCalledWith('user_1');
+      expect(db.user.findFirst.mock.calls[0][0].where).toEqual({ clerkId: null, isActive: true, email: { in: ['ana@clinica.mx'] } });
+      expect(db.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'u2', clerkId: null },
+        data:  { clerkId: 'user_1', clerkInvitationId: null },
+      });
+      expect(request.context?.user).toEqual(linked);
+    });
+
+    it('403 sin correo verificado que coincida, o si Clerk falla', async () => {
+      const noMatch = setup({ user: null, emails: ['otro@x.mx'], pending: null });
+      await expect(noMatch.guard.canActivate(contextFor(validHeaders).ctx)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(noMatch.db.user.updateMany).not.toHaveBeenCalled();
+
+      const unverified = setup({ user: null, emails: [] });
+      await expect(unverified.guard.canActivate(contextFor(validHeaders).ctx)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(unverified.db.user.findFirst).not.toHaveBeenCalled();
+
+      const down = setup({ user: null, emails: new Error('timeout') });
+      await expect(down.guard.canActivate(contextFor(validHeaders).ctx)).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('no busca invitaciones si la persona ya está ligada', async () => {
+      const { guard, verifiedEmails } = setup();
+      await guard.canActivate(contextFor(validHeaders).ctx);
+      expect(verifiedEmails).not.toHaveBeenCalled();
+    });
   });
 });

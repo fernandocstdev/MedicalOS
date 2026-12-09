@@ -14,7 +14,23 @@ esa organización es lo que da acceso a sus datos. Por qué: [ADR 0002](../adr/0
 
 Un usuario necesita las dos cosas: ser miembro de la organización en Clerk **y** tener una fila
 activa en `users` del schema de esa clínica. El rol que cuenta es el de `users.role`, no el rol de
-Clerk.
+Clerk (en Clerk todos son `org:member`).
+
+### Invitar al personal
+
+1. En **Configuración → Usuarios** el administrador captura nombre, correo y rol (`POST /users`).
+2. La API crea una invitación de Clerk a la organización con destino
+   `https://<slug>.<dominio>/invitacion` (`APP_URL` con el subdominio de la clínica) y guarda la fila
+   en `users` sin `clerk_id` (invitación pendiente).
+3. La persona abre el correo; [`/invitacion`](../../apps/web/app/invitacion/page.tsx) muestra el
+   registro o el inicio de sesión de Clerk según `__clerk_status`, y Clerk la agrega a la organización.
+4. En su primer request, el `AuthGuard` no la encuentra por `clerk_id`: lee sus correos
+   **verificados** en Clerk y liga la fila pendiente con ese correo (paso 5 de abajo).
+
+Desactivar (`is_active = false`) corta el acceso al momento pero no la saca de la organización en
+Clerk, así que reactivar no requiere otra invitación. Una invitación pendiente no se desactiva: se
+cancela (se revoca en Clerk y se borra la fila). En producción, el dominio del portal debe estar en
+los orígenes de redirección permitidos de Clerk.
 
 ## En el web
 
@@ -49,7 +65,9 @@ marcados con `@Public()` (hoy `GET /health` y `GET /clinic/privacy-notice`).
    propio subdominio.
 4. Compara la organización del token (`o.id` en tokens v2, `org_id` en v1) con
    `tenant.clerkOrganizationId`. No coincide → 403.
-5. Busca el usuario por `clerk_id` en el schema del tenant. No existe o `is_active = false` → 403.
+5. Busca el usuario por `clerk_id` en el schema del tenant. Si no existe, intenta ligar una
+   invitación pendiente: busca una fila activa sin `clerk_id` cuyo correo sea uno de los verificados
+   de la cuenta en Clerk y le asigna el `clerk_id`. Sin usuario o con `is_active = false` → 403.
 6. Adjunta `request.context = { tenant, user, db }`, accesible con `@CurrentContext()`.
 
 ### `RateLimitGuard`
@@ -77,15 +95,18 @@ remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) 
 | `DOCTOR` | Médico | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar **su propio** horario y bloqueos |
 | `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar horarios y bloqueos de cualquier médico |
 | `ASSISTANT` | Asistente | Ver, crear y editar pacientes; agendar y llevar el estado de las citas |
+| `NURSE` | Enfermería | Lo mismo que Asistente. Signos vitales y notas de enfermería llegan con Consultas |
 | `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición ni agenda. Su acceso real llega con Pagos y Reportes |
 
-Los grupos de roles por permiso (`PATIENT_RECORD_ROLES`, `PATIENT_DELETE_ROLES`, `CLINIC_SETTINGS_ROLES`) y las etiquetas
-(`ROLE_LABELS`) viven en [`@medicalos/types`](../../packages/@medicalos/types/src/roles.ts): la API
+Los grupos de roles por permiso (`PATIENT_RECORD_ROLES`, `PATIENT_DELETE_ROLES`, `CLINIC_SETTINGS_ROLES`,
+`USER_ADMIN_ROLES`…), la lista de roles (`USER_ROLES`) y las etiquetas (`ROLE_LABELS`) viven en [`@medicalos/types`](../../packages/@medicalos/types/src/roles.ts): la API
 los usa en `@Roles()` y el web para ocultar enlaces y botones. Un permiso nuevo se agrega ahí, no con
 listas de roles sueltas en cada endpoint.
 
-Agregar un rol implica: valor nuevo en el enum `UserRole` (Prisma y `@medicalos/types`), migración,
-etiqueta en `ROLE_LABELS`, decidir en qué grupos entra y actualizar la matriz de abajo y su test.
+Agregar un rol implica: valor nuevo en el enum `UserRole` (Prisma), en `UserRoleName` y `USER_ROLES`
+(`@medicalos/types`) y en `userRoleSchema` (`@medicalos/validations`), migración, etiqueta en
+`ROLE_LABELS`, descripción en `ROLE_HINTS` del web, decidir en qué grupos entra y actualizar la matriz
+de abajo y sus tests (`users.controller.spec.ts` comprueba que las tres listas coincidan).
 
 ## Matriz de permisos por endpoint
 
@@ -93,7 +114,9 @@ Mantener esta tabla al agregar endpoints. La de pacientes está verificada por
 [`patients.controller.spec.ts`](../../apps/api/src/patients/patients.controller.spec.ts) y la de
 solicitudes ARCO por [`arco.controller.spec.ts`](../../apps/api/src/arco/arco.controller.spec.ts) y
 la de sucursales por [`branches.controller.spec.ts`](../../apps/api/src/branches/branches.controller.spec.ts) y la de
-servicios por [`services.controller.spec.ts`](../../apps/api/src/services/services.controller.spec.ts).
+servicios por [`services.controller.spec.ts`](../../apps/api/src/services/services.controller.spec.ts) y la de
+usuarios por [`users.controller.spec.ts`](../../apps/api/src/users/users.controller.spec.ts). Enfermería tiene
+los mismos permisos que Asistente en toda la tabla.
 
 | Endpoint | Admin | Médico | Recepción | Asistente | Contador |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -105,7 +128,7 @@ servicios por [`services.controller.spec.ts`](../../apps/api/src/services/servic
 | `DELETE /patients/:id` | ✓ | — | — | — | — |
 | `GET /patients/:id/export` | ✓ | — | — | — | — |
 | `PATCH /clinic/privacy-notice` | ✓ | — | — | — | — |
-| `GET /users` | ✓ | — | — | — | — |
+| `GET /users`, `GET /users/:id`, `POST /users`, `PATCH /users/:id`, `POST`/`DELETE /users/:id/invitation` | ✓ | — | — | — | — |
 | `GET /providers`, `GET /providers/:id`, `GET /providers/:id/availability` | ✓ | ✓ | ✓ | ✓ | — |
 | `POST /providers`, `PATCH /providers/:id` | ✓ | — | — | — | — |
 | `PUT /providers/:id/schedule`, `POST`/`DELETE /providers/:id/blocks` | ✓ | Solo el suyo | ✓ | — | — |
@@ -121,7 +144,5 @@ sea suyo (`canManageSchedule` en `@medicalos/types`); si no, 403.
 
 ## Pendiente
 
-- Alta, baja y cambio de rol de usuarios desde la app. Hoy el script crea solo al admin inicial; los
-  demás usuarios (y sus roles) se insertan a mano en `users` del schema de la clínica.
 - Sincronizar con webhooks de Clerk la salida de un miembro de la organización con `users.is_active`.
 - Permisos más finos que el rol (por ejemplo, que recepción no vea notas clínicas).

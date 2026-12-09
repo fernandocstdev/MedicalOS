@@ -38,13 +38,14 @@ const SEGMENT_LABELS: Record<string, string> = {
   sucursales: 'Sucursales',
   servicios: 'Servicios',
   apariencia: 'Apariencia',
+  usuarios: 'Usuarios',
   'solicitudes-arco': 'Solicitudes ARCO',
   datos: 'Datos del paciente',
 };
 /** Segmentos sin página propia: se muestran pero no enlazan. */
 const UNLINKED_SEGMENTS = new Set(['citas']);
 /** Etiqueta de un id dinámico según la colección que lo contiene. */
-const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio' };
+const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
   agenda: CalendarDaysIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon,
