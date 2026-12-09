@@ -14,6 +14,7 @@ mensajes de commit. Si alguno no refleja el razonamiento original, corrígelo.
 | [0004](0004-bitacora-append-only.md) | Bitácora de auditoría obligatoria y append-only | Aceptada |
 | [0005](0005-infraestructura-de-despliegue.md) | Infraestructura de despliegue | Propuesta |
 | [0006](0006-api-rest.md) | API REST con NestJS; sin tRPC | Aceptada |
+| [0007](0007-formularios-por-especialidad.md) | Expediente con campos comunes y formularios versionados por especialidad | Aceptada |
 
 ## Cómo escribir uno nuevo
 

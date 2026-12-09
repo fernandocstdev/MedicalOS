@@ -267,7 +267,7 @@ SaaS
   (Cloudflare R2 reservado).
 - Autorización en la API en cada operación, no solo en la interfaz.
 
-Antes de construir el expediente hay que escribir el ADR de este modelo.
+Detalle y alternativas en el [ADR 0007](../adr/0007-formularios-por-especialidad.md).
 
 ## MVP comercial
 
@@ -311,8 +311,8 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 4. ~~**Usuarios**~~: hecho.
 5. ~~**Registro de clínicas (autoservicio)**~~: hecho ([detalle](../arquitectura/registro-de-clinicas.md)).
    El cobro (Stripe) va aparte, antes de abrirlo al público.
-6. **ADR de formularios por especialidad** (modelo híbrido, versiones, odontograma, varios
-   expedientes por paciente).
+6. ~~**ADR de formularios por especialidad**~~: hecho
+   ([ADR 0007](../adr/0007-formularios-por-especialidad.md)).
 7. **Ficha ampliada**: antecedentes, alergias, contacto de emergencia y datos personales faltantes.
 8. **Consultas y expediente general**: notas, signos vitales, diagnósticos, cierre con adendas.
 9. **Documentos y recetas** en PDF.
