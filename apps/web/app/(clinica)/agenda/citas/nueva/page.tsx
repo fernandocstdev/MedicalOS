@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { doctorName, localDateOf, todayIn, type Availability, type Provider } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { usesPlaces, type Branch } from '@/lib/branches';
+import type { Service } from '@/lib/services';
 import type { Patient } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { AppointmentForm } from './appointment-form';
@@ -18,8 +19,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  */
 export default async function NewAppointmentPage(props: PageProps<'/agenda/citas/nueva'>) {
   const params = await props.searchParams;
-  const [me, providers, branches] = await Promise.all([
-    getMe(), apiFetch<Provider[]>('/providers'), apiFetch<Branch[]>('/branches'),
+  const [me, providers, branches, services] = await Promise.all([
+    getMe(), apiFetch<Provider[]>('/providers'), apiFetch<Branch[]>('/branches'), apiFetch<Service[]>('/services'),
   ]);
   const timeZone = me.tenant.timezone;
   const today    = todayIn(timeZone);
@@ -52,7 +53,10 @@ export default async function NewAppointmentPage(props: PageProps<'/agenda/citas
       </Button>
       <PageHeader title="Agendar cita" description="Los horarios están en la hora de la clínica." />
       <AppointmentForm
-        providers={providers.map((item) => ({ id: item.id, name: `${doctorName(item)} · ${item.specialty}` }))}
+        providers={providers.map((item) => ({
+          id: item.id, name: `${doctorName(item)} · ${item.specialty}`, defaultDuration: item.defaultDuration,
+        }))}
+        services={services.filter((service) => service.isActive)}
         timeZone={timeZone}
         today={today}
         initial={{ providerId: provider?.id ?? '', date, startsAt }}

@@ -42,6 +42,7 @@ export async function createAppointment(_prev: AppointmentFormState, formData: F
     providerId: String(formData.get('providerId') ?? ''),
     patientId:  String(formData.get('patientId') ?? ''),
     startsAt:   String(formData.get('startsAt') ?? ''),
+    serviceId:  String(formData.get('serviceId') ?? ''),
     reason:     String(formData.get('reason') ?? ''),
   };
   const parsed = createAppointmentSchema.safeParse(values);
@@ -57,6 +58,10 @@ export async function createAppointment(_prev: AppointmentFormState, formData: F
   } catch (error) {
     const message = conflictMessage(error);
     if (message) return { formError: message, staleSlots: error instanceof ApiError && error.status === 409 };
+    // El servicio se desactivó o el médico dejó de ofrecerlo mientras tanto
+    if (error instanceof ApiError && error.status === 400) {
+      return { fieldErrors: { serviceId: 'El médico ya no ofrece este servicio. Elige otro.' }, staleSlots: true };
+    }
     throw error;
   }
   revalidatePath('/agenda', 'layout');
@@ -64,13 +69,21 @@ export async function createAppointment(_prev: AppointmentFormState, formData: F
   redirect(`/agenda/citas/${appointment.id}`);
 }
 
-/** Espacios libres de un médico en una fecha, para el selector de horario. */
-export async function loadSlots(providerId: string, date: string): Promise<Availability['slots']> {
-  if (!/^[\da-f-]{36}$/i.test(providerId) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
-  const availability = await apiFetch<Availability>(
-    `/providers/${providerId}/availability?${new URLSearchParams({ date })}`,
-  );
-  return availability.slots;
+const UUID = /^[\da-f-]{36}$/i;
+
+/** Espacios libres de un médico en una fecha (con la duración del servicio, si se eligió uno). */
+export async function loadSlots(providerId: string, date: string, serviceId = ''): Promise<Availability['slots']> {
+  if (!UUID.test(providerId) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || (serviceId && !UUID.test(serviceId))) return [];
+  try {
+    const availability = await apiFetch<Availability>(
+      `/providers/${providerId}/availability?${new URLSearchParams({ date, ...(serviceId ? { serviceId } : {}) })}`,
+    );
+    return availability.slots;
+  } catch (error) {
+    // Servicio que el médico ya no ofrece: sin espacios hasta que se elija otro
+    if (error instanceof ApiError && error.status === 400) return [];
+    throw error;
+  }
 }
 
 export interface StatusActionState { error?: string }

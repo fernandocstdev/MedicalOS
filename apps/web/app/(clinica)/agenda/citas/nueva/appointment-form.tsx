@@ -11,11 +11,14 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { formatTime, type Availability } from '@/lib/agenda';
 import { placeKey, placeLabel, type Branch } from '@/lib/branches';
+import { formatDuration, formatPrice, servicesOf, type Service } from '@/lib/services';
 import type { PatientSummary } from '@/lib/patients';
 import { createAppointment, loadSlots, type AppointmentFormState } from '../actions';
 
 interface Props {
-  providers:      { id: string; name: string }[];
+  providers:      { id: string; name: string; defaultDuration: number }[];
+  /** Servicios activos; se muestran los del médico elegido */
+  services:       Service[];
   timeZone:       string;
   today:          string;
   initial:        { providerId: string; date: string; startsAt: string };
@@ -25,10 +28,11 @@ interface Props {
   branches:       Branch[] | null;
 }
 
-/** Agendar: médico → fecha → horario libre → paciente → motivo. */
-export function AppointmentForm({ providers, timeZone, today, initial, initialSlots, initialPatient, branches }: Props) {
+/** Agendar: médico → servicio (opcional) → fecha → horario libre → paciente → motivo. */
+export function AppointmentForm({ providers, services, timeZone, today, initial, initialSlots, initialPatient, branches }: Props) {
   const [state, formAction, pending] = useActionState<AppointmentFormState, FormData>(createAppointment, {});
   const [providerId, setProviderId] = useState(initial.providerId);
+  const [serviceId, setServiceId]   = useState('');
   const [date, setDate]             = useState(initial.date);
   const [slots, setSlots]           = useState(initialSlots);
   const [startsAt, setStartsAt]     = useState(initial.startsAt);
@@ -36,16 +40,24 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
 
   const [patient, setPatient] = useState(initialPatient);
 
-  const refreshSlots = (nextProvider: string, nextDate: string) => {
-    setStartsAt('');
-    if (!nextProvider || !nextDate) { setSlots([]); return; }
-    startLoadingSlots(async () => setSlots(await loadSlots(nextProvider, nextDate)));
+  /** Recarga los espacios; el horario elegido se conserva si sigue libre (p. ej., al cambiar de servicio). */
+  const refreshSlots = (nextProvider: string, nextDate: string, nextService: string) => {
+    if (!nextProvider || !nextDate) { setSlots([]); setStartsAt(''); return; }
+    startLoadingSlots(async () => {
+      const next = await loadSlots(nextProvider, nextDate, nextService);
+      setSlots(next);
+      setStartsAt((current) => (next.some((slot) => slot.startsAt === current) ? current : ''));
+    });
   };
 
   // Si el horario elegido dejó de estar libre al guardar, se recargan los espacios del día
   useEffect(() => {
-    if (state.staleSlots) refreshSlots(providerId, date);
+    if (state.staleSlots) refreshSlots(providerId, date, serviceId);
   }, [state]); // solo al recibir una respuesta nueva del servidor
+
+  const provider = providers.find((item) => item.id === providerId);
+  const offered  = providerId ? servicesOf(services, providerId) : [];
+  const selected = offered.find((service) => service.id === serviceId);
 
   const error = (name: string) => state.fieldErrors?.[name];
 
@@ -56,6 +68,7 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
   return (
     <form action={formAction} noValidate>
       <input type="hidden" name="providerId" value={providerId} />
+      <input type="hidden" name="serviceId" value={serviceId} />
       <input type="hidden" name="startsAt" value={startsAt} />
 
       <Card>
@@ -66,7 +79,10 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
             <Field data-invalid={error('providerId') ? true : undefined}>
               <FieldLabel htmlFor="provider">Médico</FieldLabel>
               <NativeSelect id="provider" value={providerId} className="w-full"
-                onChange={(event) => { setProviderId(event.target.value); refreshSlots(event.target.value, date); }}>
+                onChange={(event) => {
+                  // El servicio elegido puede no ofrecerlo el otro médico: se vuelve a la consulta estándar
+                  setProviderId(event.target.value); setServiceId(''); refreshSlots(event.target.value, date, '');
+                }}>
                 <NativeSelectOption value="" disabled>Selecciona…</NativeSelectOption>
                 {providers.map((item) => <NativeSelectOption key={item.id} value={item.id}>{item.name}</NativeSelectOption>)}
               </NativeSelect>
@@ -76,9 +92,28 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
             <Field>
               <FieldLabel htmlFor="date">Fecha</FieldLabel>
               <Input id="date" type="date" value={date} min={today}
-                onChange={(event) => { setDate(event.target.value); refreshSlots(providerId, event.target.value); }} />
+                onChange={(event) => { setDate(event.target.value); refreshSlots(providerId, event.target.value, serviceId); }} />
             </Field>
           </div>
+
+          {offered.length > 0 && (
+            <Field data-invalid={error('serviceId') ? true : undefined}>
+              <FieldLabel htmlFor="service">Servicio</FieldLabel>
+              <NativeSelect id="service" value={serviceId} className="w-full"
+                aria-invalid={error('serviceId') ? true : undefined}
+                onChange={(event) => { setServiceId(event.target.value); refreshSlots(providerId, date, event.target.value); }}>
+                <NativeSelectOption value="">Consulta estándar · {formatDuration(provider?.defaultDuration ?? 30)}</NativeSelectOption>
+                {offered.map((service) => (
+                  <NativeSelectOption key={service.id} value={service.id}>
+                    {service.name} · {formatDuration(service.durationMinutes)} · {formatPrice(service.price)}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+              {error('serviceId')
+                ? <FieldError>{error('serviceId')}</FieldError>
+                : <FieldDescription>{selected?.description ?? 'Opcional. La cita dura lo que dura el servicio.'}</FieldDescription>}
+            </Field>
+          )}
 
           <Field data-invalid={error('startsAt') ? true : undefined}>
             <FieldLabel id="slots-label">Horario</FieldLabel>
@@ -132,7 +167,7 @@ export function AppointmentForm({ providers, timeZone, today, initial, initialSl
 
         <CardFooter className="justify-end gap-2 border-t">
           <Button asChild variant="outline"><Link href="/agenda">Cancelar</Link></Button>
-          <Button type="submit" disabled={pending || !startsAt || !patient}>{pending ? 'Agendando…' : 'Agendar cita'}</Button>
+          <Button type="submit" disabled={pending || loadingSlots || !startsAt || !patient}>{pending ? 'Agendando…' : 'Agendar cita'}</Button>
         </CardFooter>
       </Card>
     </form>

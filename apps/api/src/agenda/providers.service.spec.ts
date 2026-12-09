@@ -184,6 +184,19 @@ describe('ProvidersService.availability', () => {
     ]);
   });
 
+  it('con servicio, los espacios duran lo que dura el servicio', async () => {
+    const { db, schedule } = mockDb();
+    schedule.findMany.mockResolvedValue([{ startTime: '09:00', endTime: '10:30', branchId: BRANCH, roomId: null }]);
+    (db as unknown as { service: unknown }).service = {
+      findFirst: jest.fn().mockResolvedValue({ id: 'servicio', durationMinutes: 45 }),
+    };
+    const result = await service.availability(
+      db, TZ, PROVIDER_ID, { date: '2026-12-08', serviceId: '55555555-2b4a-4c3e-9f3a-1a2b3c4d5e6f' }, new Date('2026-12-01T00:00:00Z'),
+    );
+    expect(result.durationMinutes).toBe(45);
+    expect(result.slots.map((slot) => slot.startsAt)).toEqual(['2026-12-08T15:00:00.000Z', '2026-12-08T15:45:00.000Z']);
+  });
+
   it('marca cada espacio con la sucursal y el consultorio de su turno, y respeta citas de otros médicos en el consultorio', async () => {
     const { db, schedule, appointment } = mockDb();
     schedule.findMany.mockResolvedValue([{ startTime: '09:00', endTime: '10:00', branchId: BRANCH, roomId: ROOM }]);

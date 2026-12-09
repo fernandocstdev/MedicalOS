@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { doctorName, WEEK_DAYS, type ProviderDetail } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { activeBranches, placeLabel, usesPlaces, type Branch } from '@/lib/branches';
+import { formatDuration, formatPrice, servicesOf, type Service } from '@/lib/services';
 import { getMe } from '@/lib/session';
 import { updateProvider } from '../actions';
 import { ProviderProfileForm } from '../provider-profile-form';
@@ -25,7 +26,10 @@ async function loadProvider(id: string): Promise<ProviderDetail> {
 
 export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id]'>) {
   const { id } = await props.params;
-  const [me, provider, branches] = await Promise.all([getMe(), loadProvider(id), apiFetch<Branch[]>('/branches')]);
+  const [me, provider, branches, services] = await Promise.all([
+    getMe(), loadProvider(id), apiFetch<Branch[]>('/branches'), apiFetch<Service[]>('/services'),
+  ]);
+  const offered = servicesOf(services, provider.id);
   const showPlaces = usesPlaces(activeBranches(branches));
   const isAdmin   = hasRole(me.user.role, PROVIDER_ADMIN_ROLES);
   const canManage = canManageSchedule(me.user.role, provider.userId === me.user.id);
@@ -69,6 +73,32 @@ export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id
                   );
                 })}
               </dl>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Servicios</CardTitle>
+            <CardDescription>
+              Sin servicio, la cita dura la consulta estándar ({formatDuration(provider.defaultDuration)}).
+              {isAdmin && <> Los servicios se asignan en <Link href="/configuracion/servicios" className="text-primary hover:underline">Configuración</Link>.</>}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {offered.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No ofrece servicios del catálogo.</p>
+            ) : (
+              <ul className="flex flex-col divide-y">
+                {offered.map((service) => (
+                  <li key={service.id} className="flex flex-wrap justify-between gap-x-4 py-2 text-sm">
+                    <span className="font-medium">{service.name}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {formatDuration(service.durationMinutes)} · {formatPrice(service.price)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </CardContent>
         </Card>

@@ -102,10 +102,14 @@ export const createScheduleBlockSchema = z.object({
   }, { message: 'Un bloqueo puede durar hasta un año', path: ['endsAt'] });
 
 export const availabilityQuerySchema = z.object({
-  date:     calendarDateSchema,
-  duration: durationSchema.optional(),
+  date:      calendarDateSchema,
+  duration:  durationSchema.optional(),
+  /** La duración sale del servicio (que el médico debe ofrecer) */
+  serviceId: z.string().uuid().optional(),
   /** Solo los turnos de esa sucursal */
-  branchId: z.string().uuid().optional(),
+  branchId:  z.string().uuid().optional(),
+}).refine((query) => !(query.duration && query.serviceId), {
+  message: 'Indica la duración o el servicio, no ambos', path: ['serviceId'],
 });
 
 export type CreateProviderInput      = z.infer<typeof createProviderSchema>;

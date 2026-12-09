@@ -8,6 +8,7 @@ import type {
 } from '@medicalos/validations';
 import { violates } from '../agenda/providers.service';
 import { dayOfWeekOf, nextDate, utcToZoned, zonedToUtc } from '../agenda/zoned-time';
+import { serviceForProvider } from '../services/services.service';
 
 export interface AppointmentDto {
   id:                 string;
@@ -22,6 +23,8 @@ export interface AppointmentDto {
   patient:            { id: string; firstName: string; lastName: string; phone: string };
   branch:             { id: string; name: string };
   room:               { id: string; name: string } | null;
+  /** Servicio elegido al agendar; `price` es el precio actual del catálogo (`"600.00"`) */
+  service:            { id: string; name: string; price: string } | null;
 }
 
 /**
@@ -43,6 +46,7 @@ const INCLUDE = {
   patient:  { select: { id: true, firstName: true, lastName: true, phone: true } },
   branch:   { select: { id: true, name: true } },
   room:     { select: { id: true, name: true } },
+  service:  { select: { id: true, name: true, price: true } },
 } satisfies Prisma.AppointmentInclude;
 type AppointmentWithRelations = Prisma.AppointmentGetPayload<{ include: typeof INCLUDE }>;
 
@@ -92,8 +96,10 @@ export class AppointmentsService {
     if (!provider) throw new NotFoundException('Provider not found');
     if (!patient) throw new NotFoundException('Patient not found');
 
+    const service  = input.serviceId ? await serviceForProvider(db, provider.id, input.serviceId) : null;
+    const duration = service?.durationMinutes ?? input.durationMinutes ?? provider.defaultDuration;
     const startsAt = new Date(input.startsAt);
-    const endsAt   = new Date(startsAt.getTime() + (input.durationMinutes ?? provider.defaultDuration) * 60_000);
+    const endsAt   = new Date(startsAt.getTime() + duration * 60_000);
     if (startsAt < now) throw conflict('IN_PAST', 'Appointment must start in the future');
 
     const { date } = utcToZoned(startsAt, timeZone);
@@ -122,7 +128,7 @@ export class AppointmentsService {
       const created = await db.appointment.create({
         data: {
           providerId: provider.id, patientId: patient.id, branchId: window.branchId, roomId: window.roomId,
-          startsAt, endsAt, reason: input.reason ?? null,
+          serviceId: service?.id ?? null, startsAt, endsAt, reason: input.reason ?? null,
         },
         include: INCLUDE,
       });
@@ -182,5 +188,6 @@ function toDto(appointment: AppointmentWithRelations): AppointmentDto {
     patient: appointment.patient,
     branch:  appointment.branch,
     room:    appointment.room,
+    service: appointment.service && { ...appointment.service, price: appointment.service.price.toFixed(2) },
   };
 }

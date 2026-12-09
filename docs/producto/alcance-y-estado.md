@@ -119,11 +119,12 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
     y no asistió.
   - Sucursal y consultorio por turno del médico; la cita los hereda. Filtro por sucursal y vista
     del día por consultorio; dos médicos no pueden ocupar el mismo consultorio a la misma hora.
+  - Servicio opcional al agendar: la cita dura lo que dura el servicio.
 - Falta:
   - Estado "En espera" (el paciente llegó).
   - Vista mensual.
   - Editar y reprogramar (idealmente arrastrando la cita).
-  - Duración por tipo de consulta o servicio, citas recurrentes y lista de espera.
+  - Citas recurrentes y lista de espera.
   - Automatizaciones: recordatorios por WhatsApp y correo, confirmación automática, enlaces seguros
     para cancelar o reprogramar, página pública de reservaciones y avisos internos cuando se libera
     un horario.
@@ -138,12 +139,13 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 
 ### 7. Gestión administrativa y financiera — Inicial (solo modelo)
 
-- Hecho: tabla `payments` (efectivo, transferencia, tarjeta; pendiente, pagado, reembolsado),
-  opcionalmente ligada a una cita. Sin pantallas.
+- Hecho:
+  - Tabla `payments` (efectivo, transferencia, tarjeta; pendiente, pagado, reembolsado),
+    opcionalmente ligada a una cita. Sin pantallas.
+  - Catálogo de servicios con precio y duración.
 - Falta:
   - Cobros: pagos parciales, anticipos, pendientes, reembolsos, descuentos y cuentas por cobrar.
-  - Servicios y precios: catálogo, precio por consulta o tratamiento, paquetes de sesiones,
-    promociones y tarifas por profesional.
+  - Servicios: paquetes de sesiones, promociones y tarifas por profesional.
   - Caja: apertura y cierre, ingresos y egresos, corte e historial.
   - Facturación (módulo opcional): RFC, razón social, régimen fiscal, uso de CFDI y emisión de
     CFDI 4.0 con un PAC.
@@ -185,10 +187,11 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
 - Hecho:
   - Datos del responsable para el aviso de privacidad (razón social, domicilio, correo y teléfono).
   - Sucursales (nombre, domicilio, teléfono) y sus consultorios; alta, edición y desactivación.
+  - Catálogo de servicios y tipos de consulta con duración, precio y médicos que los ofrecen.
   - La zona horaria existe en la base, sin pantalla.
 - Falta:
   - General: nombre comercial, logotipo, datos fiscales y horarios de atención.
-  - Clínica: especialidades, servicios, tipos y duración de consulta, formularios, plantillas de
+  - Clínica: especialidades, formularios, plantillas de
     documentos y catálogos de diagnósticos.
   - Usuarios: crear, asignar roles y permisos, desactivar y consultar su actividad.
 
@@ -301,7 +304,7 @@ documentos y cobre.
 Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migrar datos reales.
 
 1. ~~**Sucursales y consultorios**~~: hecho.
-2. **Servicios y tipos de consulta** con duración y precio; la agenda toma la duración del servicio.
+2. ~~**Servicios y tipos de consulta**~~: hecho.
 3. **Llegada del paciente**: estado "En espera" en la cita.
 4. **Usuarios**: pantalla de altas, bajas y roles; rol Enfermero.
 5. **ADR de formularios por especialidad** (modelo híbrido, versiones, odontograma, varios

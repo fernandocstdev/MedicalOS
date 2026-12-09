@@ -13,10 +13,14 @@ export const createAppointmentSchema = z.object({
   patientId:       z.string().uuid('Selecciona un paciente'),
   /** Instante de inicio con zona (`2026-12-14T15:00:00.000Z`), tal como lo entrega la disponibilidad */
   startsAt:        z.string().datetime({ offset: true, message: 'Selecciona un horario' }),
-  /** Por defecto, la duración de consulta del médico */
+  /** Servicio del catálogo que ofrece el médico: la cita dura lo que dura el servicio */
+  serviceId:       z.preprocess((value) => (value === '' ? undefined : value), z.string().uuid('Servicio inválido').optional()),
+  /** Sin servicio: por defecto, la duración de consulta del médico */
   durationMinutes: durationSchema.optional(),
   reason:          optionalText(500),
-}).strict();
+}).strict().refine((value) => !(value.serviceId && value.durationMinutes), {
+  message: 'Indica la duración o el servicio, no ambos', path: ['serviceId'],
+});
 
 /** Estados a los que se puede mover una cita; `PENDING` es solo el inicial. */
 export const appointmentTargetStatusSchema = z.enum(['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'], {
