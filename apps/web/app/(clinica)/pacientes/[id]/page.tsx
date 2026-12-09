@@ -1,6 +1,6 @@
-import { ArrowLeftIcon, FileDownIcon } from 'lucide-react';
+import { ArrowLeftIcon, FileDownIcon, TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
-import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, PATIENT_DELETE_ROLES } from '@medicalos/types';
+import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES } from '@medicalos/types';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { ArcoStatusChip, DeadlineChip } from '@/components/arco-status';
 import { PageHeader } from '@/components/page-header';
@@ -9,10 +9,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { capitalize, doctorName, formatAppointmentDate, localDateOf, todayIn, type Appointment, type AppointmentStatus } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
 import type { ArcoRequest } from '@/lib/arco';
-import { ageFrom, formatDate, formatPhone, SEX_LABELS } from '@/lib/patients';
+import {
+  BLOOD_TYPE_LABELS, HISTORY_TEXT_FIELDS, OBSTETRIC_FIELDS, SUBSTANCE_USE_LABELS, type MedicalRecord,
+} from '@/lib/medical-record';
+import { ageFrom, formatDate, formatPhone, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { DeletePatientButton } from './delete-button';
 import { loadPatient } from './load';
+import { AllergiesCard, MedicationsCard } from './medical-lists';
 
 const OPEN_STATUSES: AppointmentStatus[] = ['PENDING', 'CONFIRMED', 'WAITING', 'IN_PROGRESS'];
 
@@ -21,13 +25,15 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
   const [patient, me] = await Promise.all([loadPatient(id), getMe()]);
   const usesAgenda = hasRole(me.user.role, AGENDA_ROLES);
   const handlesArco = hasRole(me.user.role, ARCO_ROLES);
-  const [appointments, arcoRequests] = await Promise.all([
+  const seesMedical = hasRole(me.user.role, MEDICAL_INFO_ROLES);
+  const [appointments, arcoRequests, medical] = await Promise.all([
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
     handlesArco
       ? apiFetch<ArcoRequest[]>(`/arco-requests?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
+    seesMedical ? apiFetch<MedicalRecord>(`/patients/${encodeURIComponent(patient.id)}/medical`) : Promise.resolve(null),
   ]);
   const today = todayIn(me.tenant.timezone);
   // Instantes (aceptación, oposición, alta) → fecha en la zona de la clínica, no en UTC
@@ -44,6 +50,10 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
     ['Teléfono', formatPhone(patient.phone)],
     ['Correo', patient.email ?? '—'],
     ['CURP', patient.curp ?? '—'],
+    ['Estado civil', patient.maritalStatus ? MARITAL_STATUS_LABELS[patient.maritalStatus] : '—'],
+    ['Ocupación', patient.occupation ?? '—'],
+    ['Domicilio', patient.address ?? '—'],
+    ['Contacto de emergencia', emergencyText(patient.emergencyContact)],
     ['Aviso de privacidad', patient.consentGivenAt ? `Aceptado el ${localDay(patient.consentGivenAt)}` : 'Sin registro'],
     ['Recordatorios y avisos', patient.remindersOptOutAt ? `Se opuso el ${localDay(patient.remindersOptOutAt)}` : 'Los acepta'],
     ['Registrado', localDay(patient.createdAt)],
@@ -56,7 +66,17 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
       </Button>
       <PageHeader
         title={`${patient.firstName} ${patient.lastName}`}
-        description={`${ageFrom(patient.dateOfBirth)} años · ${SEX_LABELS[patient.sex]}`}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            {ageFrom(patient.dateOfBirth)} años · {SEX_LABELS[patient.sex]}
+            {patient.allergyStatus === 'HAS' && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-destructive-soft px-2 py-0.5 text-xs font-medium text-destructive">
+                <TriangleAlertIcon aria-hidden className="size-3.5" strokeWidth={1.75} />
+                {medical ? `Alergias: ${medical.allergies.map((a) => a.substance).join(', ')}` : 'Tiene alergias registradas'}
+              </span>
+            )}
+          </span>
+        }
         actions={
           <>
             {usesAgenda && (
@@ -81,6 +101,44 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
           </dl>
         </CardContent>
       </Card>
+
+      {medical && (
+        <section aria-labelledby="medical-title" className="mt-6 flex flex-col gap-4">
+          <h2 id="medical-title" className="text-lg font-semibold tracking-tight">Información médica</h2>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <AllergiesCard patientId={patient.id} status={medical.allergyStatus} allergies={medical.allergies} />
+            <MedicationsCard patientId={patient.id} status={medical.medicationStatus} medications={medical.medications} />
+          </div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle>Antecedentes</CardTitle>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/pacientes/${patient.id}/antecedentes`}>{medical.history ? 'Editar' : 'Capturar'}</Link>
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {historyRows(medical).length === 0 ? (
+                <p className="text-sm text-muted-foreground">Sin antecedentes capturados.</p>
+              ) : (
+                <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                  {historyRows(medical).map(([label, text]) => (
+                    <div key={label}>
+                      <dt className="text-sm text-muted-foreground">{label}</dt>
+                      <dd className="whitespace-pre-line">{text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {medical.history && (
+                <p className="mt-4 text-xs text-muted-foreground">
+                  Actualizado el {localDay(medical.history.updatedAt)}
+                  {medical.history.updatedBy && ` por ${medical.history.updatedBy.firstName} ${medical.history.updatedBy.lastName}`}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      )}
 
       {usesAgenda && (
         <Card className="mt-4">
@@ -155,3 +213,26 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
     </>
   );
 }
+
+function emergencyText(contact: { name: string | null; relationship: string | null; phone: string | null }): string {
+  const name = [contact.name, contact.relationship && `(${contact.relationship})`].filter(Boolean).join(' ');
+  return [name, contact.phone && formatPhone(contact.phone)].filter(Boolean).join(' · ') || '—';
+}
+
+/** Antecedentes capturados, en el orden de la historia clínica; omite lo vacío. */
+function historyRows({ history }: MedicalRecord): [string, string][] {
+  if (!history) return [];
+  const rows: [string, string | null][] = [
+    ['Tipo de sangre', history.bloodType && BLOOD_TYPE_LABELS[history.bloodType]],
+    ['Tabaquismo', history.smoking && SUBSTANCE_USE_LABELS[history.smoking]],
+    ['Alcohol', history.alcohol && SUBSTANCE_USE_LABELS[history.alcohol]],
+    ...HISTORY_TEXT_FIELDS.map(([field, label]) => [label, history[field]] as [string, string | null]),
+  ];
+  const obstetric = OBSTETRIC_FIELDS
+    .filter(([field]) => history[field] !== null)
+    .map(([field, label]) => `${label.replace(' (edad)', '')}: ${history[field]}`);
+  if (obstetric.length > 0) rows.push(['Gineco-obstétricos', obstetric.join(' · ')]);
+  rows.push(['Notas gineco-obstétricas', history.gynecoObstetricNotes], ['Observaciones', history.notes]);
+  return rows.filter((row): row is [string, string] => Boolean(row[1]));
+}
+

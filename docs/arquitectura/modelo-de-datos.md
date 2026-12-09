@@ -46,6 +46,9 @@ erDiagram
   appointments ||--o{ payments : "se cobra en"
   patients ||--o{ arco_requests : "solicita"
   users ||--o{ arco_requests : "registra y resuelve"
+  patients ||--o| patient_medical_history : "antecedentes"
+  patients ||--o{ patient_allergies : "alergias"
+  patients ||--o{ patient_medications : "medicamentos"
 
   users { uuid id string clerk_id string email enum role bool is_active }
   providers { uuid id uuid user_id string specialty string license_number int default_duration }
@@ -60,6 +63,9 @@ erDiagram
   payments { uuid id uuid patient_id uuid appointment_id decimal amount enum method enum status }
   audit_logs { uuid id uuid user_id string action string entity_type uuid entity_id json changes }
   arco_requests { uuid id uuid patient_id enum type enum status date received_on date due_on }
+  patient_medical_history { uuid patient_id enum blood_type bool no_known_allergies bool no_current_medications text family_history }
+  patient_allergies { uuid id uuid patient_id string substance enum category enum severity timestamptz removed_at }
+  patient_medications { uuid id uuid patient_id string name string dosage timestamptz removed_at }
 ```
 
 ### `users`
@@ -126,6 +132,24 @@ Datos de identificación. Notas:
 - `deleted_at`: baja lógica; el expediente se conserva por retención (NOM-004).
 - `reminders_opt_out_at`: momento en que el paciente se opuso a recibir recordatorios y avisos
   (derecho de oposición); `null` si los acepta. Notificaciones no debe enviarle nada si tiene valor.
+- Datos personales opcionales: `address`, `occupation`, `marital_status` y el contacto de emergencia
+  (`emergency_contact_name`, `_relationship`, `_phone`, este último en 10 dígitos).
+
+### `patient_medical_history`, `patient_allergies`, `patient_medications`
+Información médica general de la ficha (antecedentes de la NOM-004), aparte de `patients` porque solo
+la leen Médico, Enfermería y Administrador. Es del paciente, no de una consulta ni de una especialidad
+([ADR 0007](../adr/0007-formularios-por-especialidad.md)).
+
+- `patient_medical_history` (1 a 1, se crea al capturar algo): tipo de sangre, antecedentes
+  heredofamiliares, personales patológicos (enfermedades crónicas, cirugías, otros) y no patológicos
+  (tabaquismo y alcohol como catálogo, el resto en texto), gineco-obstétricos (menarca, gestas, partos,
+  cesáreas y abortos con `CHECK` de rango) y observaciones. Guarda quién la actualizó por última vez.
+- `no_known_allergies` / `no_current_medications`: el paciente **niega** alergias o no toma
+  medicamentos, distinto de "no se ha preguntado" (sin fila o en `false` sin registros). La API no los
+  acepta si hay registros vigentes y los apaga al registrar uno.
+- `patient_allergies` (sustancia, tipo, reacción, gravedad) y `patient_medications` (nombre, dosis):
+  no se borran. Quitar un registro llena `removed_at` y `removed_by_id`, para conservar el historial
+  del expediente; la exportación ARCO los incluye con su fecha.
 
 ### `appointments`
 Cita entre un médico y un paciente. Estados (`AppointmentStatus`):

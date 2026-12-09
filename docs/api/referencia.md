@@ -82,6 +82,11 @@ Validaciones en [`patient.ts`](../../packages/@medicalos/validations/src/patient
 | `email` | string \| null | Se guarda en minúsculas |
 | `consentGivenAt` | ISO 8601 \| null | Momento del consentimiento de privacidad |
 | `remindersOptOutAt` | ISO 8601 \| null | Momento en que se opuso a recibir recordatorios y avisos (derecho de oposición) |
+| `address` | string \| null | Hasta 300 caracteres |
+| `occupation` | string \| null | Hasta 100 caracteres |
+| `maritalStatus` | enum \| null | `SINGLE`, `MARRIED`, `COHABITING`, `DIVORCED`, `WIDOWED` |
+| `emergencyContact` | objeto | `{ name, relationship, phone }`, cada uno string \| null. Para escribir se envían `emergencyContactName` (200), `emergencyContactRelationship` (50) y `emergencyContactPhone` (10 dígitos) |
+| `allergyStatus` | `HAS` \| `NONE` \| `UNKNOWN` | Alerta para todo el personal: tiene alergias, las niega o no se ha preguntado. El detalle está en `/medical` |
 | `createdAt`, `updatedAt` | ISO 8601 | |
 
 En campos opcionales, `""` equivale a `null`.
@@ -132,10 +137,36 @@ Auditado (`patient.update`, con los nombres de los campos enviados). Todos los r
 Solo `CLINIC_ADMIN`. Baja lógica (`deleted_at`); el registro se conserva. Responde `{ "id": "…" }`.
 Auditado (`patient.delete`).
 
+### Información médica: `/patients/:id/medical`
+
+Antecedentes, alergias y medicamentos actuales de la ficha. Solo `CLINIC_ADMIN`, `DOCTOR` y `NURSE`
+(`MEDICAL_INFO_ROLES`). Validaciones en
+[`medical-history.ts`](../../packages/@medicalos/validations/src/medical-history.ts). Todas las rutas
+responden el `MedicalRecord` completo y 404 si el paciente no existe o está dado de baja:
+
+```jsonc
+{
+  "history": { "bloodType": "O_POS", "noKnownAllergies": false, "familyHistory": "…", "updatedAt": "…", "updatedBy": { "firstName": "…", "lastName": "…" } } | null,
+  "allergyStatus": "HAS", "medicationStatus": "UNKNOWN",
+  "allergies": [{ "id": "…", "substance": "Penicilina", "category": "MEDICATION", "reaction": "…", "severity": "SEVERE", "createdAt": "…", "createdBy": { … } }],
+  "medications": [{ "id": "…", "name": "Metformina", "dosage": "850 mg c/12 h", "createdAt": "…", "createdBy": { … } }]
+}
+```
+
+| Ruta | Cuerpo | Auditoría |
+|---|---|---|
+| `GET /patients/:id/medical` | — | `patient.medical.read` |
+| `PATCH /patients/:id/medical/history` | Uno o más de: `bloodType`, `noKnownAllergies`, `noCurrentMedications`, `familyHistory`, `chronicConditions`, `surgicalHistory`, `otherPathological`, `smoking`, `alcohol`, `nonPathological`, `menarcheAge` (6–25), `pregnancies`, `births`, `cesareans`, `abortions` (0–30), `gynecoObstetricNotes`, `notes`. Textos hasta 2000; `null` o `""` borra. 409 `HAS_ALLERGIES` / `HAS_MEDICATIONS` si se marca que los niega teniendo registros vigentes | `patient.medical.update` (campos enviados) |
+| `POST /patients/:id/medical/allergies` | `substance` (200), `category` (`MEDICATION`, `FOOD`, `ENVIRONMENTAL`, `OTHER`), `reaction` (300, opcional), `severity` (`MILD`, `MODERATE`, `SEVERE`, opcional). Apaga `noKnownAllergies` | `patient.allergy.add` |
+| `DELETE /patients/:id/medical/allergies/:allergyId` | — Marca `removed_at`; 404 si ya se quitó | `patient.allergy.remove` |
+| `POST /patients/:id/medical/medications` | `name` (200), `dosage` (200, opcional). Apaga `noCurrentMedications` | `patient.medication.add` |
+| `DELETE /patients/:id/medical/medications/:medicationId` | — Marca `removed_at`; 404 si ya se quitó | `patient.medication.remove` |
+
 ### `GET /patients/:id/export`
 
 Solo `CLINIC_ADMIN`. Copia de los datos personales para atender el derecho de acceso; incluye
-pacientes dados de baja (`deletedAt`). Auditado (`patient.export`). 404 si no existe.
+pacientes dados de baja (`deletedAt`). Incluye `medical` (el `MedicalRecord`, con las alergias y
+medicamentos quitados y su `removedAt`). Auditado (`patient.export`). 404 si no existe.
 
 ```json
 {

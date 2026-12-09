@@ -41,6 +41,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   usuarios: 'Usuarios',
   'solicitudes-arco': 'Solicitudes ARCO',
   datos: 'Datos del paciente',
+  antecedentes: 'Antecedentes',
 };
 /** Segmentos sin página propia: se muestran pero no enlazan. */
 const UNLINKED_SEGMENTS = new Set(['citas']);

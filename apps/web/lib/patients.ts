@@ -9,14 +9,40 @@ export interface PatientSummary {
   phone:       string;
 }
 
+export type MaritalStatus = 'SINGLE' | 'MARRIED' | 'COHABITING' | 'DIVORCED' | 'WIDOWED';
+/** `HAS`: hay registros vigentes; `NONE`: el paciente lo niega; `UNKNOWN`: no se ha preguntado. */
+export type RecordStatus = 'HAS' | 'NONE' | 'UNKNOWN';
+
 export interface Patient extends PatientSummary {
   curp:           string | null;
   email:          string | null;
   consentGivenAt: string | null;
   /** Desde cuándo se opone a recibir recordatorios y avisos; null = los acepta */
   remindersOptOutAt: string | null;
+  address:        string | null;
+  occupation:     string | null;
+  maritalStatus:  MaritalStatus | null;
+  emergencyContact: { name: string | null; relationship: string | null; phone: string | null };
+  /** Alerta visible para todo el personal; el detalle es información médica */
+  allergyStatus:  RecordStatus;
   createdAt:      string;
   updatedAt:      string;
+}
+
+export const MARITAL_STATUS_LABELS: Record<MaritalStatus, string> = {
+  SINGLE: 'Soltero(a)', MARRIED: 'Casado(a)', COHABITING: 'Unión libre', DIVORCED: 'Divorciado(a)', WIDOWED: 'Viudo(a)',
+};
+
+/** Valores de la ficha como texto, para el formulario y para comparar qué cambió al editar. */
+export function patientFormValues(p: Patient): Record<string, string> {
+  return {
+    firstName: p.firstName, lastName: p.lastName, dateOfBirth: p.dateOfBirth, sex: p.sex,
+    curp: p.curp ?? '', phone: p.phone, email: p.email ?? '', remindersOptOut: p.remindersOptOutAt ? 'on' : '',
+    address: p.address ?? '', occupation: p.occupation ?? '', maritalStatus: p.maritalStatus ?? '',
+    emergencyContactName: p.emergencyContact.name ?? '',
+    emergencyContactRelationship: p.emergencyContact.relationship ?? '',
+    emergencyContactPhone: p.emergencyContact.phone ?? '',
+  };
 }
 
 export interface PatientPage {

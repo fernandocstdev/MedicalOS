@@ -13,7 +13,10 @@ export interface PatientFormState {
   formError?:   string;
 }
 
-const FIELDS = ['firstName', 'lastName', 'dateOfBirth', 'sex', 'curp', 'phone', 'email'] as const;
+const FIELDS = [
+  'firstName', 'lastName', 'dateOfBirth', 'sex', 'curp', 'phone', 'email',
+  'address', 'occupation', 'maritalStatus', 'emergencyContactName', 'emergencyContactRelationship', 'emergencyContactPhone',
+] as const;
 
 /** La casilla de oposición viaja como texto (`'on'` o `''`) para conservarla y compararla como los demás campos. */
 function readForm(formData: FormData) {

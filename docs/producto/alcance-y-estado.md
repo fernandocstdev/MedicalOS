@@ -313,7 +313,8 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
    El cobro (Stripe) va aparte, antes de abrirlo al público.
 6. ~~**ADR de formularios por especialidad**~~: hecho
    ([ADR 0007](../adr/0007-formularios-por-especialidad.md)).
-7. **Ficha ampliada**: antecedentes, alergias, contacto de emergencia y datos personales faltantes.
+7. ~~**Ficha ampliada**~~: hecho. Datos personales, contacto de emergencia, antecedentes, alergias y
+   medicamentos actuales. La fotografía queda para cuando exista el almacenamiento de archivos.
 8. **Consultas y expediente general**: notas, signos vitales, diagnósticos, cierre con adendas.
 9. **Documentos y recetas** en PDF.
 10. **Cobros y caja**.
