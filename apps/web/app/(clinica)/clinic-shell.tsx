@@ -37,6 +37,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   'aviso-de-privacidad': 'Aviso de privacidad',
   sucursales: 'Sucursales',
   servicios: 'Servicios',
+  apariencia: 'Apariencia',
   'solicitudes-arco': 'Solicitudes ARCO',
   datos: 'Datos del paciente',
 };
@@ -58,15 +59,14 @@ function navGroups(isAdmin: boolean, showAgenda: boolean): NavGroup[] {
       { href: '/pacientes', label: 'Pacientes', icon: UsersIcon },
     ],
   }];
-  if (isAdmin) {
-    groups.push({
-      label: 'Ajustes',
-      items: [
-        { href: '/solicitudes-arco', label: 'Solicitudes ARCO', icon: ShieldCheckIcon },
-        { href: '/configuracion', label: 'Configuración', icon: SettingsIcon },
-      ],
-    });
-  }
+  // Configuración la ven todos (Apariencia es personal); lo de la clínica, solo administradores
+  groups.push({
+    label: 'Ajustes',
+    items: [
+      ...(isAdmin ? [{ href: '/solicitudes-arco', label: 'Solicitudes ARCO', icon: ShieldCheckIcon }] : []),
+      { href: '/configuracion', label: 'Configuración', icon: SettingsIcon },
+    ],
+  });
   return groups;
 }
 

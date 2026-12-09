@@ -65,7 +65,7 @@ comunica solo con color: siempre lleva ícono y texto.
 | --- | --- | --- |
 | Programada | Neutro | `CircleDashed` |
 | Confirmada | Información | `CircleCheck` |
-| En sala de espera | Aviso | `Clock` |
+| En espera | Aviso | `Clock` |
 | En consulta | Información | `CircleDot` |
 | Completada | Éxito | `CircleCheckBig` |
 | Cancelada / No asistió | Peligro | `CircleX` |
@@ -236,8 +236,13 @@ Todos en píldora (`rounded-full`), alto 36 px (`h-9`) por defecto, 32 px en tab
 
 ## Modo oscuro
 
-Sigue la preferencia del sistema. Ya está resuelto en los tokens: si un componente solo usa tokens, no
-necesita nada más. Revisa cada pantalla nueva en ambos modos.
+Cada persona elige en **Configuración > Apariencia**: Sistema (por omisión), Claro u Oscuro. Se guarda
+en este navegador con la cookie `theme` ([`lib/theme.ts`](../../apps/web/lib/theme.ts)) y el layout
+raíz pone `class="light"` o `"dark"` en `<html>`; sin clase se sigue la preferencia del sistema. El
+variante `dark:` y los tokens oscuros (`@variant dark` en `globals.css`) cubren los tres casos.
+
+Ya está resuelto en los tokens: si un componente solo usa tokens, no necesita nada más. Revisa cada
+pantalla nueva en ambos modos.
 
 ## Lista de verificación para una vista nueva
 

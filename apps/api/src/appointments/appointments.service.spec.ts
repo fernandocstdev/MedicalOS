@@ -10,6 +10,8 @@ const BRANCH   = '33333333-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const ROOM     = '44444444-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const SERVICE  = '55555555-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const NOW      = new Date('2026-12-08T12:00:00Z');
+/** El día de la cita, 10 minutos antes (para registrar llegadas) */
+const ON_DAY   = new Date('2026-12-14T14:50:00Z');
 /** Lunes 14 de diciembre, 09:00 en Ciudad de México */
 const MONDAY_9 = '2026-12-14T15:00:00.000Z';
 
@@ -146,38 +148,56 @@ describe('AppointmentsService.create', () => {
 describe('AppointmentsService.updateStatus', () => {
   it.each([
     ['PENDING', 'CONFIRMED'], ['CONFIRMED', 'IN_PROGRESS'], ['IN_PROGRESS', 'COMPLETED'], ['PENDING', 'CANCELLED'],
+    ['CONFIRMED', 'WAITING'], ['WAITING', 'IN_PROGRESS'], ['WAITING', 'CANCELLED'],
   ] as const)('%s → %s', async (from, to) => {
     const { db, appointment } = mockDb();
     appointment.findUnique.mockResolvedValueOnce(row({ status: from }));
-    await service.updateStatus(db, ID, { status: to }, NOW);
+    await service.updateStatus(db, TZ, ID, { status: to }, ON_DAY);
     expect(appointment.updateMany.mock.calls[0][0].where).toEqual({ id: ID, status: from });
   });
 
-  it.each([['COMPLETED', 'CANCELLED'], ['CANCELLED', 'CONFIRMED'], ['PENDING', 'COMPLETED']] as const)(
+  it.each([
+    ['COMPLETED', 'CANCELLED'], ['CANCELLED', 'CONFIRMED'], ['PENDING', 'COMPLETED'],
+    ['WAITING', 'NO_SHOW'], ['WAITING', 'CONFIRMED'], ['IN_PROGRESS', 'WAITING'],
+  ] as const)(
     'no permite %s → %s', async (from, to) => {
       const { db, appointment } = mockDb();
       appointment.findUnique.mockResolvedValueOnce(row({ status: from }));
-      await expectConflict(service.updateStatus(db, ID, { status: to }, NOW), 'INVALID_TRANSITION');
+      await expectConflict(service.updateStatus(db, TZ, ID, { status: to }, NOW), 'INVALID_TRANSITION');
     },
   );
 
   it('guarda fecha y motivo al cancelar', async () => {
     const { db, appointment } = mockDb();
-    await service.updateStatus(db, ID, { status: 'CANCELLED', cancellationReason: 'Viaje' }, NOW);
+    await service.updateStatus(db, TZ, ID, { status: 'CANCELLED', cancellationReason: 'Viaje' }, NOW);
     expect(appointment.updateMany.mock.calls[0][0].data).toEqual({ status: 'CANCELLED', cancelledAt: NOW, cancellationReason: 'Viaje' });
+  });
+
+  it('registra la hora de llegada al pasar a "en espera"', async () => {
+    const { db, appointment } = mockDb();
+    await service.updateStatus(db, TZ, ID, { status: 'WAITING' }, ON_DAY);
+    expect(appointment.updateMany.mock.calls[0][0].data).toEqual({ status: 'WAITING', arrivedAt: ON_DAY });
+  });
+
+  it('la llegada solo se registra el día de la cita (en la zona de la clínica)', async () => {
+    const { db } = mockDb();
+    // La cita es el lunes 14 a las 09:00 (CDMX); el domingo 13 a las 23:00 locales es demasiado pronto
+    await expectConflict(service.updateStatus(db, TZ, ID, { status: 'WAITING' }, new Date('2026-12-14T05:00:00Z')), 'TOO_EARLY');
+    // El lunes 14 a las 00:30 locales (06:30 UTC) ya se puede, aunque falten horas
+    await expect(service.updateStatus(db, TZ, ID, { status: 'WAITING' }, new Date('2026-12-14T06:30:00Z'))).resolves.toBeDefined();
   });
 
   it('"no asistió" solo después de la hora de la cita', async () => {
     const { db } = mockDb();
-    await expectConflict(service.updateStatus(db, ID, { status: 'NO_SHOW' }, NOW), 'TOO_EARLY');
-    await expect(service.updateStatus(db, ID, { status: 'NO_SHOW' }, new Date('2026-12-14T15:10:00Z'))).resolves.toBeDefined();
+    await expectConflict(service.updateStatus(db, TZ, ID, { status: 'NO_SHOW' }, NOW), 'TOO_EARLY');
+    await expect(service.updateStatus(db, TZ, ID, { status: 'NO_SHOW' }, new Date('2026-12-14T15:10:00Z'))).resolves.toBeDefined();
   });
 
   it('rechaza motivo de cancelación en otros estados y cambios simultáneos', async () => {
     const { db, appointment } = mockDb();
-    await expect(service.updateStatus(db, ID, { status: 'CONFIRMED', cancellationReason: 'x' }, NOW)).rejects.toThrow(BadRequestException);
+    await expect(service.updateStatus(db, TZ, ID, { status: 'CONFIRMED', cancellationReason: 'x' }, NOW)).rejects.toThrow(BadRequestException);
     appointment.updateMany.mockResolvedValueOnce({ count: 0 });
-    await expectConflict(service.updateStatus(db, ID, { status: 'CONFIRMED' }, NOW), 'INVALID_TRANSITION');
+    await expectConflict(service.updateStatus(db, TZ, ID, { status: 'CONFIRMED' }, NOW), 'INVALID_TRANSITION');
   });
 });
 

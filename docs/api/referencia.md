@@ -367,8 +367,9 @@ endpoints de `/appointments` exigen un rol de agenda (todos salvo Contador).
 |---|---|---|
 | `id` | uuid | |
 | `startsAt`, `endsAt` | ISO 8601 UTC | |
-| `status` | enum | `PENDING`, `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED`, `NO_SHOW` |
+| `status` | enum | `PENDING`, `CONFIRMED`, `WAITING` (en espera), `IN_PROGRESS`, `COMPLETED`, `CANCELLED`, `NO_SHOW` |
 | `reason` | string \| null | Motivo de la consulta, hasta 500 caracteres |
+| `arrivedAt` | ISO 8601 \| null | Hora en que se registró la llegada (`WAITING`) |
 | `cancelledAt`, `cancellationReason` | ISO 8601 \| null, string \| null | Solo si se canceló |
 | `createdAt` | ISO 8601 UTC | |
 | `provider` | objeto | `id`, `firstName`, `lastName`, `specialty` |
@@ -414,5 +415,5 @@ Responden `{ "code": "…", "message": "…" }` para que la interfaz muestre su 
 | `ROOM_TAKEN` | El consultorio del turno ya está ocupado a esa hora (por una cita o, en el horario, por el turno de otro médico) |
 | `NAME_TAKEN`, `LAST_BRANCH`, `IN_USE` | Ver [sucursales y consultorios](#sucursales-y-consultorios) |
 | `INVALID_TRANSITION` | El cambio de estado no está permitido o la cita cambió mientras tanto |
-| `TOO_EARLY` | Marcar `NO_SHOW` antes de la hora de inicio |
+| `TOO_EARLY` | Marcar `NO_SHOW` antes de la hora de inicio, o `WAITING` antes del día de la cita |
 | `ALREADY_RESOLVED` | Resolver una solicitud ARCO que ya no está pendiente |

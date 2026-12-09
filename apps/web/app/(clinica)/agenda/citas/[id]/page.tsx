@@ -5,7 +5,7 @@ import { AppointmentStatusChip } from '@/components/appointment-status';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { capitalize, doctorName, formatAppointmentDate, formatDateTime, formatTime, localDateOf, type Appointment } from '@/lib/agenda';
+import { capitalize, doctorName, formatAppointmentDate, formatDateTime, formatTime, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { placeLabel, usesPlaces, type Branch } from '@/lib/branches';
 import { formatPrice } from '@/lib/services';
@@ -47,6 +47,7 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
     ['Motivo', appointment.reason ?? '—'],
     ['Agendada', formatDateTime(appointment.createdAt, timeZone)],
   ];
+  if (appointment.arrivedAt) details.push(['Llegó', formatDateTime(appointment.arrivedAt, timeZone)]);
   if (appointment.status === 'CANCELLED') {
     details.push(['Cancelada', `${appointment.cancelledAt ? formatDateTime(appointment.cancelledAt, timeZone) : ''}${appointment.cancellationReason ? ` · ${appointment.cancellationReason}` : ''}`]);
   }
@@ -62,7 +63,8 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
       />
 
       <div className="flex flex-col gap-4">
-        <StatusActions id={appointment.id} status={appointment.status} started={new Date() >= new Date(appointment.startsAt)} />
+        <StatusActions id={appointment.id} status={appointment.status} started={new Date() >= new Date(appointment.startsAt)}
+          today={day === todayIn(timeZone)} />
 
         <Card>
           <CardHeader><CardTitle>Detalle de la cita</CardTitle></CardHeader>

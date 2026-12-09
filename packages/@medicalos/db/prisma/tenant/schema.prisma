@@ -27,6 +27,8 @@ enum UserRole {
 enum AppointmentStatus {
   PENDING
   CONFIRMED
+  /// El paciente llegó y espera a pasar a consulta
+  WAITING
   IN_PROGRESS
   COMPLETED
   CANCELLED
@@ -261,6 +263,8 @@ model Appointment {
   endsAt             DateTime          @map("ends_at") @db.Timestamptz(3)
   status             AppointmentStatus @default(PENDING)
   reason             String?           @db.VarChar(500)
+  /// Cuándo se registró la llegada del paciente (estado WAITING)
+  arrivedAt          DateTime?         @map("arrived_at") @db.Timestamptz(3)
   cancelledAt        DateTime?         @map("cancelled_at") @db.Timestamptz(3)
   cancellationReason String?           @map("cancellation_reason") @db.VarChar(500)
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)

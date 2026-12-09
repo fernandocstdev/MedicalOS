@@ -14,7 +14,7 @@ import { getMe } from '@/lib/session';
 import { DeletePatientButton } from './delete-button';
 import { loadPatient } from './load';
 
-const OPEN_STATUSES: AppointmentStatus[] = ['PENDING', 'CONFIRMED', 'IN_PROGRESS'];
+const OPEN_STATUSES: AppointmentStatus[] = ['PENDING', 'CONFIRMED', 'WAITING', 'IN_PROGRESS'];
 
 export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
   const { id } = await props.params;
