@@ -9,7 +9,7 @@ de la clínica. Responde a la NOM-024 (ver [normativa](../cumplimiento/normativa
 | Columna | Contenido |
 |---|---|
 | `user_id` | Usuario que hizo la acción |
-| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete` |
+| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add` |
 | `entity_type` / `entity_id` | Entidad afectada (`Patient`, UUID) |
 | `changes` | `{ "fields": ["firstName", "phone"] }`: **solo los nombres** de los campos enviados |
 | `ip_address` | IP del request |

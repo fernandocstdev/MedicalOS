@@ -55,6 +55,46 @@ enum Sex {
   OTHER
 }
 
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  COHABITING
+  DIVORCED
+  WIDOWED
+}
+
+enum BloodType {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+/// Consumo de tabaco o alcohol en los antecedentes no patológicos
+enum SubstanceUse {
+  NEVER
+  FORMER
+  OCCASIONAL
+  CURRENT
+}
+
+enum AllergyCategory {
+  MEDICATION
+  FOOD
+  ENVIRONMENTAL
+  OTHER
+}
+
+enum AllergySeverity {
+  MILD
+  MODERATE
+  SEVERE
+}
+
 /// Derecho que ejerce el titular (LFPDPPP): acceso, rectificación, cancelación, oposición o
 /// revocación del consentimiento
 enum ArcoRequestType {
@@ -95,6 +135,12 @@ model User {
 
   arcoRequestsCreated  ArcoRequest[] @relation("ArcoRequestCreatedBy")
   arcoRequestsResolved ArcoRequest[] @relation("ArcoRequestResolvedBy")
+
+  medicalHistoriesUpdated PatientMedicalHistory[] @relation("MedicalHistoryUpdatedBy")
+  allergiesCreated        PatientAllergy[]        @relation("AllergyCreatedBy")
+  allergiesRemoved        PatientAllergy[]        @relation("AllergyRemovedBy")
+  medicationsCreated      PatientMedication[]     @relation("MedicationCreatedBy")
+  medicationsRemoved      PatientMedication[]     @relation("MedicationRemovedBy")
 
   @@map("users")
 }
@@ -228,33 +274,118 @@ model ScheduleBlock {
 }
 
 model Patient {
-  id                String    @id @default(uuid()) @db.Uuid
-  firstName         String    @map("first_name") @db.VarChar(100)
-  lastName          String    @map("last_name") @db.VarChar(100)
-  dateOfBirth       DateTime  @map("date_of_birth") @db.Date
-  sex               Sex
-  curp              String?   @unique @db.Char(18)
-  phone             String    @db.VarChar(20)
-  email             String?   @db.VarChar(320)
+  id                           String         @id @default(uuid()) @db.Uuid
+  firstName                    String         @map("first_name") @db.VarChar(100)
+  lastName                     String         @map("last_name") @db.VarChar(100)
+  dateOfBirth                  DateTime       @map("date_of_birth") @db.Date
+  sex                          Sex
+  curp                         String?        @unique @db.Char(18)
+  phone                        String         @db.VarChar(20)
+  email                        String?        @db.VarChar(320)
+  address                      String?        @db.VarChar(300)
+  occupation                   String?        @db.VarChar(100)
+  maritalStatus                MaritalStatus? @map("marital_status")
+  emergencyContactName         String?        @map("emergency_contact_name") @db.VarChar(200)
+  emergencyContactRelationship String?        @map("emergency_contact_relationship") @db.VarChar(50)
+  emergencyContactPhone        String?        @map("emergency_contact_phone") @db.VarChar(20)
   /// Nombre y apellidos en minúsculas y sin acentos, para buscar "gomez" → "Gómez". Lo mantiene la API.
-  searchName        String    @default("") @map("search_name") @db.VarChar(201)
+  searchName                   String         @default("") @map("search_name") @db.VarChar(201)
   /// Consentimiento de aviso de privacidad (LFPDPPP)
-  consentGivenAt    DateTime? @map("consent_given_at") @db.Timestamptz(3)
+  consentGivenAt               DateTime?      @map("consent_given_at") @db.Timestamptz(3)
   /// Oposición a recibir recordatorios y avisos (LFPDPPP); null = acepta
-  remindersOptOutAt DateTime? @map("reminders_opt_out_at") @db.Timestamptz(3)
+  remindersOptOutAt            DateTime?      @map("reminders_opt_out_at") @db.Timestamptz(3)
   /// Borrado lógico (cancelación ARCO / retención NOM-004)
-  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(3)
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt                    DateTime?      @map("deleted_at") @db.Timestamptz(3)
+  createdAt                    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  appointments Appointment[]
-  payments     Payment[]
-  arcoRequests ArcoRequest[]
+  appointments   Appointment[]
+  payments       Payment[]
+  arcoRequests   ArcoRequest[]
+  medicalHistory PatientMedicalHistory?
+  allergies      PatientAllergy[]
+  medications    PatientMedication[]
 
   @@index([lastName, firstName])
   @@index([phone])
   @@index([searchName])
   @@map("patients")
+}
+
+/// Información médica general de la ficha (antecedentes NOM-004). Solo la ven Médico, Enfermería y
+/// Administrador; está aparte de `patients` para no exponerla al resto del personal.
+model PatientMedicalHistory {
+  patientId            String        @id @map("patient_id") @db.Uuid
+  bloodType            BloodType?    @map("blood_type")
+  /// El paciente niega alergias (distinto de "no se ha preguntado"); se apaga al registrar una
+  noKnownAllergies     Boolean       @default(false) @map("no_known_allergies")
+  /// No toma medicamentos; se apaga al registrar uno
+  noCurrentMedications Boolean       @default(false) @map("no_current_medications")
+  familyHistory        String?       @map("family_history") @db.VarChar(2000)
+  /// Personales patológicos: enfermedades crónicas
+  chronicConditions    String?       @map("chronic_conditions") @db.VarChar(2000)
+  surgicalHistory      String?       @map("surgical_history") @db.VarChar(2000)
+  /// Hospitalizaciones, traumatismos, transfusiones
+  otherPathological    String?       @map("other_pathological") @db.VarChar(2000)
+  smoking              SubstanceUse?
+  alcohol              SubstanceUse?
+  /// Personales no patológicos: alimentación, actividad física, otras sustancias, vivienda
+  nonPathological      String?       @map("non_pathological") @db.VarChar(2000)
+  menarcheAge          Int?          @map("menarche_age") @db.SmallInt
+  pregnancies          Int?          @db.SmallInt
+  births               Int?          @db.SmallInt
+  cesareans            Int?          @db.SmallInt
+  abortions            Int?          @db.SmallInt
+  gynecoObstetricNotes String?       @map("gyneco_obstetric_notes") @db.VarChar(2000)
+  notes                String?       @db.VarChar(2000)
+  updatedById          String?       @map("updated_by_id") @db.Uuid
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  updatedBy User?   @relation("MedicalHistoryUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("patient_medical_history")
+}
+
+/// Alergia registrada. No se borra: al quitarla queda `removed_at` (historial del expediente).
+model PatientAllergy {
+  id          String           @id @default(uuid()) @db.Uuid
+  patientId   String           @map("patient_id") @db.Uuid
+  substance   String           @db.VarChar(200)
+  category    AllergyCategory
+  reaction    String?          @db.VarChar(300)
+  severity    AllergySeverity?
+  createdById String?          @map("created_by_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  removedById String?          @map("removed_by_id") @db.Uuid
+  removedAt   DateTime?        @map("removed_at") @db.Timestamptz(3)
+
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  createdBy User?   @relation("AllergyCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  removedBy User?   @relation("AllergyRemovedBy", fields: [removedById], references: [id], onDelete: SetNull)
+
+  @@index([patientId, removedAt])
+  @@map("patient_allergies")
+}
+
+/// Medicamento que el paciente toma actualmente. Mismo criterio que las alergias: se quita con `removed_at`.
+model PatientMedication {
+  id          String    @id @default(uuid()) @db.Uuid
+  patientId   String    @map("patient_id") @db.Uuid
+  name        String    @db.VarChar(200)
+  /// Dosis e indicación tal como la refiere el paciente ("500 mg cada 8 h")
+  dosage      String?   @db.VarChar(200)
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  removedById String?   @map("removed_by_id") @db.Uuid
+  removedAt   DateTime? @map("removed_at") @db.Timestamptz(3)
+
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  createdBy User?   @relation("MedicationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  removedBy User?   @relation("MedicationRemovedBy", fields: [removedById], references: [id], onDelete: SetNull)
+
+  @@index([patientId, removedAt])
+  @@map("patient_medications")
 }
 
 model Appointment {

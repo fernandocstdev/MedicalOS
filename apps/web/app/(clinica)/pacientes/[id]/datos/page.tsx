@@ -7,7 +7,11 @@ import { doctorName, formatDateTime } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import type { PatientExport } from '@/lib/arco';
 import { requireArcoAdmin } from '@/lib/arco-server';
-import { formatDate, formatPhone, SEX_LABELS } from '@/lib/patients';
+import {
+  ALLERGY_CATEGORY_LABELS, ALLERGY_SEVERITY_LABELS, BLOOD_TYPE_LABELS, HISTORY_TEXT_FIELDS, OBSTETRIC_FIELDS,
+  STATUS_TEXT, SUBSTANCE_USE_LABELS,
+} from '@/lib/medical-record';
+import { formatDate, formatPhone, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
 import { PrintButton } from './print-button';
 
 /**
@@ -32,7 +36,31 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
     ['CURP', patient.curp ?? '—'],
     ['Teléfono', formatPhone(patient.phone)],
     ['Correo', patient.email ?? '—'],
+    ['Estado civil', patient.maritalStatus ? MARITAL_STATUS_LABELS[patient.maritalStatus] : '—'],
+    ['Ocupación', patient.occupation ?? '—'],
+    ['Domicilio', patient.address ?? '—'],
+    ['Contacto de emergencia', [
+      patient.emergencyContact.name, patient.emergencyContact.relationship,
+      patient.emergencyContact.phone && formatPhone(patient.emergencyContact.phone),
+    ].filter(Boolean).join(' · ') || '—'],
   ] as const;
+  const { history, allergies, medications } = data.medical;
+  const removedText = (iso: string | null | undefined) => (iso ? ` (quitado el ${dateTime(iso)})` : '');
+  const medicalRows: [string, string][] = [
+    ['Tipo de sangre', history?.bloodType ? BLOOD_TYPE_LABELS[history.bloodType] : '—'],
+    ['Alergias', allergies.length > 0
+      ? allergies.map((a) => `${a.substance} (${ALLERGY_CATEGORY_LABELS[a.category]}${a.severity ? `, ${ALLERGY_SEVERITY_LABELS[a.severity]}` : ''}${a.reaction ? `, ${a.reaction}` : ''})${removedText(a.removedAt)}`).join('; ')
+      : data.medical.allergyStatus === 'NONE' ? STATUS_TEXT.allergies.NONE : '—'],
+    ['Medicamentos', medications.length > 0
+      ? medications.map((m) => `${m.name}${m.dosage ? ` ${m.dosage}` : ''}${removedText(m.removedAt)}`).join('; ')
+      : data.medical.medicationStatus === 'NONE' ? STATUS_TEXT.medications.NONE : '—'],
+    ['Tabaquismo', history?.smoking ? SUBSTANCE_USE_LABELS[history.smoking] : '—'],
+    ['Alcohol', history?.alcohol ? SUBSTANCE_USE_LABELS[history.alcohol] : '—'],
+    ...HISTORY_TEXT_FIELDS.map(([field, label]) => [label, history?.[field] ?? '—'] as [string, string]),
+    ...OBSTETRIC_FIELDS.filter(([field]) => history?.[field] != null).map(([field, label]) => [label, String(history?.[field])] as [string, string]),
+    ...(history?.gynecoObstetricNotes ? [['Notas gineco-obstétricas', history.gynecoObstetricNotes] as [string, string]] : []),
+    ['Observaciones', history?.notes ?? '—'],
+  ];
   const privacy = [
     ['Aviso de privacidad', patient.consentGivenAt ? `Aceptado el ${dateTime(patient.consentGivenAt)}` : 'Sin registro'],
     ['Recordatorios y avisos', patient.remindersOptOutAt ? `Se opuso el ${dateTime(patient.remindersOptOutAt)}` : 'Los acepta'],
@@ -61,7 +89,7 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
           </p>
         </header>
 
-        {[['Datos de identificación y contacto', personal], ['Privacidad y registro', privacy]].map(([title, rows]) => (
+        {[['Datos de identificación y contacto', personal], ['Información médica general', medicalRows], ['Privacidad y registro', privacy]].map(([title, rows]) => (
           <section key={title as string} className="break-inside-avoid">
             <h2 className="mb-2 text-base font-semibold">{title as string}</h2>
             <dl className="grid gap-x-6 gap-y-3 rounded-lg border p-4 sm:grid-cols-2">

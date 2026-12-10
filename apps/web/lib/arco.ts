@@ -1,3 +1,5 @@
+import type { MedicalRecord } from './medical-record';
+import type { MaritalStatus } from './patients';
 import {
   ARCO_DUE_SOON_BUSINESS_DAYS,
   businessDaysBetween,
@@ -33,7 +35,11 @@ export interface PatientExport {
     curp: string | null; phone: string; email: string | null;
     consentGivenAt: string | null; remindersOptOutAt: string | null; createdAt: string; updatedAt: string;
     deletedAt: string | null;
+    address: string | null; occupation: string | null; maritalStatus: MaritalStatus | null;
+    emergencyContact: { name: string | null; relationship: string | null; phone: string | null };
   };
+  /** Información médica de la ficha, incluidas alergias y medicamentos quitados */
+  medical: MedicalRecord;
   appointments: {
     startsAt: string; endsAt: string; status: string; reason: string | null;
     cancelledAt: string | null; cancellationReason: string | null;

@@ -8,6 +8,9 @@ const row = {
   id: ID, firstName: 'Ana', lastName: 'Pérez', dateOfBirth: new Date('1990-05-17T00:00:00Z'), sex: 'FEMALE',
   curp: null, phone: '5512345678', email: null, consentGivenAt: new Date('2026-01-01T00:00:00Z'),
   remindersOptOutAt: null, deletedAt: null, createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'),
+  address: null, occupation: null, maritalStatus: null,
+  emergencyContactName: 'Luis Pérez', emergencyContactRelationship: 'Esposo', emergencyContactPhone: '5598765432',
+  medicalHistory: null, _count: { allergies: 0 },
 };
 const input = {
   firstName: 'Ana', lastName: 'Pérez', dateOfBirth: '1990-05-17', sex: 'FEMALE' as const,
@@ -23,7 +26,11 @@ function mockDb() {
     update:    jest.fn().mockResolvedValue(row),
     findUnique: jest.fn(),
   };
-  return { db: { patient } as unknown as PrismaClient, patient };
+  const empty = { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) };
+  return {
+    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty } as unknown as PrismaClient,
+    patient,
+  };
 }
 
 const service = new PatientsService();
@@ -155,6 +162,7 @@ describe('PatientsService.export', () => {
       status: 'COMPLETED', provider: { firstName: 'Luis', lastName: 'Gómez', specialty: 'Pediatría' },
     })]);
     expect(result.arcoRequests).toEqual([{ type: 'ACCESS', status: 'PENDING', receivedOn: '2026-12-07', resolvedAt: null }]);
+    expect(result.medical).toEqual({ history: null, allergyStatus: 'UNKNOWN', medicationStatus: 'UNKNOWN', allergies: [], medications: [] });
   });
 
   it('404 si el paciente no existe', async () => {
@@ -163,3 +171,19 @@ describe('PatientsService.export', () => {
     await expect(service.export(db, tenant, ID)).rejects.toThrow(NotFoundException);
   });
 });
+
+describe('PatientsService: ficha ampliada', () => {
+  it('devuelve el contacto de emergencia y la alerta de alergias sin el detalle', async () => {
+    const { db, patient } = mockDb();
+    await expect(service.get(db, ID)).resolves.toMatchObject({
+      emergencyContact: { name: 'Luis Pérez', relationship: 'Esposo', phone: '5598765432' },
+      allergyStatus: 'UNKNOWN',
+    });
+    patient.findFirst.mockResolvedValue({ ...row, _count: { allergies: 2 } });
+    await expect(service.get(db, ID)).resolves.toMatchObject({ allergyStatus: 'HAS' });
+    patient.findFirst.mockResolvedValue({ ...row, medicalHistory: { noKnownAllergies: true } });
+    await expect(service.get(db, ID)).resolves.toMatchObject({ allergyStatus: 'NONE' });
+    expect(patient.findFirst.mock.calls[0][0].include._count).toEqual({ select: { allergies: { where: { removedAt: null } } } });
+  });
+});
+

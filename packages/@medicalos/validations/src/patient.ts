@@ -33,6 +33,15 @@ export const sexSchema = z.enum(['MALE', 'FEMALE', 'OTHER'], {
 const optionalEmpty = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess((value) => (value === '' ? null : value), schema.nullable().optional());
 
+/** Texto opcional: vacío o solo espacios se guarda como null. */
+export const optionalText = (max: number) => optionalEmpty(
+  z.string().trim().max(max, `Máximo ${max} caracteres`).transform((value) => value || null),
+);
+
+export const maritalStatusSchema = z.enum(['SINGLE', 'MARRIED', 'COHABITING', 'DIVORCED', 'WIDOWED'], {
+  errorMap: () => ({ message: 'Selecciona una opción' }),
+});
+
 const patientFields = {
   firstName:   trimmed(100),
   lastName:    trimmed(100),
@@ -45,6 +54,12 @@ const patientFields = {
   email:       optionalEmpty(z.string().trim().toLowerCase().email('Correo inválido').max(320)),
   /** Oposición a recibir recordatorios y avisos (LFPDPPP). La API guarda desde cuándo. */
   remindersOptOut: z.boolean().optional(),
+  address:         optionalText(300),
+  occupation:      optionalText(100),
+  maritalStatus:   optionalEmpty(maritalStatusSchema),
+  emergencyContactName:         optionalText(200),
+  emergencyContactRelationship: optionalText(50),
+  emergencyContactPhone:        optionalEmpty(phoneSchema),
 };
 
 export const createPatientSchema = z.object({

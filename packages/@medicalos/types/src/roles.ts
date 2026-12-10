@@ -20,6 +20,9 @@ export const ROLE_LABELS: Record<UserRoleName, string> = {
 export const PATIENT_RECORD_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'] as const satisfies readonly UserRoleName[];
 
 /** Roles que pueden dar de baja a un paciente. */
+/** Ven y editan la información médica de la ficha (antecedentes, alergias, medicamentos). El resto solo ve si hay alergias. */
+export const MEDICAL_INFO_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'] as const satisfies readonly UserRoleName[];
+
 export const PATIENT_DELETE_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 
 /** Roles que pueden invitar personal, cambiar su rol y desactivarlo. */

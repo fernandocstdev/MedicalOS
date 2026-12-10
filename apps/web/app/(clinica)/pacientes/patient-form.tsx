@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import type { Patient } from '@/lib/patients';
+import { MARITAL_STATUS_LABELS, patientFormValues, type MaritalStatus, type Patient } from '@/lib/patients';
 import type { PatientFormState } from './actions';
 
 interface Props {
@@ -21,16 +21,17 @@ interface Props {
 export function PatientForm({ action, patient, cancelHref }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const isNew = !patient;
-  const value = (field: keyof Patient) => state.values?.[field] ?? (patient?.[field] as string | null) ?? '';
+  const initial = patient ? patientFormValues(patient) : {};
+  const value = (field: string) => state.values?.[field] ?? initial[field] ?? '';
   const error = (field: string) => state.fieldErrors?.[field];
 
-  const controlProps = (name: keyof Patient) => ({
+  const controlProps = (name: string) => ({
     id: name, name, defaultValue: value(name),
     'aria-invalid': error(name) ? true : undefined,
     'aria-describedby': error(name) ? `${name}-error` : undefined,
   });
 
-  const field = (name: keyof Patient, label: string, control: ReactNode, hint?: string) => (
+  const field = (name: string, label: string, control: ReactNode, hint?: string) => (
     <Field data-invalid={error(name) ? true : undefined}>
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
       {control}
@@ -64,7 +65,29 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
             {field('phone', 'Teléfono', <Input {...controlProps('phone')} type="tel" required inputMode="tel" />, '10 dígitos')}
             {field('email', 'Correo', <Input {...controlProps('email')} type="email" />, 'Opcional')}
             {field('curp', 'CURP', <Input {...controlProps('curp')} maxLength={18} className="uppercase" />, 'Opcional, 18 caracteres')}
+            {field('maritalStatus', 'Estado civil', (
+              <NativeSelect {...controlProps('maritalStatus')} className="w-full">
+                <NativeSelectOption value="">Sin especificar</NativeSelectOption>
+                {(Object.keys(MARITAL_STATUS_LABELS) as MaritalStatus[]).map((status) => (
+                  <NativeSelectOption key={status} value={status}>{MARITAL_STATUS_LABELS[status]}</NativeSelectOption>
+                ))}
+              </NativeSelect>
+            ))}
+            {field('occupation', 'Ocupación', <Input {...controlProps('occupation')} maxLength={100} />, 'Opcional')}
+            <div className="sm:col-span-2">
+              {field('address', 'Domicilio', <Input {...controlProps('address')} maxLength={300} autoComplete="off" />,
+                'Opcional. Calle, número, colonia, municipio y estado')}
+            </div>
           </div>
+
+          <fieldset className="flex flex-col gap-4">
+            <legend className="mb-3 text-sm font-medium">Contacto de emergencia <span className="font-normal text-muted-foreground">(opcional)</span></legend>
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
+              {field('emergencyContactName', 'Nombre', <Input {...controlProps('emergencyContactName')} maxLength={200} autoComplete="off" />)}
+              {field('emergencyContactRelationship', 'Parentesco', <Input {...controlProps('emergencyContactRelationship')} maxLength={50} placeholder="Madre, esposo…" />)}
+              {field('emergencyContactPhone', 'Teléfono', <Input {...controlProps('emergencyContactPhone')} type="tel" inputMode="tel" />)}
+            </div>
+          </fieldset>
 
           <Field orientation="horizontal">
             <Checkbox

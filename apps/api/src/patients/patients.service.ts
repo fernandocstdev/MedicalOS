@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException } 
 import { Prisma, type Patient, type PrismaClient, type Tenant } from '@medicalos/db';
 import { PLAN_LIMITS, type PlanType } from '@medicalos/types';
 import type { CreatePatientInput, ListPatientsQuery, UpdatePatientInput } from '@medicalos/validations';
+import { readMedicalRecord, type MedicalRecordDto } from './medical-record';
 
 export interface PatientDto {
   id:             string;
@@ -15,9 +16,20 @@ export interface PatientDto {
   consentGivenAt: string | null;
   /** Desde cuándo se opone a recibir recordatorios y avisos; null = los acepta */
   remindersOptOutAt: string | null;
+  address:        string | null;
+  occupation:     string | null;
+  maritalStatus:  Patient['maritalStatus'];
+  emergencyContact: { name: string | null; relationship: string | null; phone: string | null };
+  /**
+   * Alerta de alergias para todo el personal (sin el detalle, que es información médica):
+   * `HAS` tiene alergias registradas, `NONE` niega alergias, `UNKNOWN` no se ha preguntado.
+   */
+  allergyStatus:  AllergyStatus;
   createdAt:      string;
   updatedAt:      string;
 }
+
+export type AllergyStatus = 'HAS' | 'NONE' | 'UNKNOWN';
 
 /**
  * Todo lo que la clínica guarda de un paciente, para responder una solicitud de acceso (ARCO).
@@ -37,6 +49,8 @@ export interface PatientExportDto {
     provider:           { firstName: string; lastName: string; specialty: string };
   }[];
   arcoRequests: { type: string; status: string; receivedOn: string; resolvedAt: string | null }[];
+  /** Información médica de la ficha, con las alergias y medicamentos quitados (historial) */
+  medical:      MedicalRecordDto;
 }
 
 /** Resumen para listas y búsquedas: sin CURP ni correo. */
@@ -50,6 +64,12 @@ export interface PatientPage {
 }
 
 const ACTIVE = { deletedAt: null } satisfies Prisma.PatientWhereInput;
+
+/** Lo necesario para calcular `allergyStatus` junto con el paciente. */
+const ALLERGY_ALERT = {
+  medicalHistory: { select: { noKnownAllergies: true } },
+  _count:         { select: { allergies: { where: { removedAt: null } } } },
+} satisfies Prisma.PatientInclude;
 
 @Injectable()
 export class PatientsService {
@@ -74,7 +94,7 @@ export class PatientsService {
   }
 
   async get(db: PrismaClient, id: string): Promise<PatientDto> {
-    const patient = await db.patient.findFirst({ where: { id, ...ACTIVE } });
+    const patient = await db.patient.findFirst({ where: { id, ...ACTIVE }, include: ALLERGY_ALERT });
     if (!patient) throw new NotFoundException('Patient not found');
     return toDto(patient);
   }
@@ -95,6 +115,7 @@ export class PatientsService {
         remindersOptOutAt: remindersOptOut ? now : null,
         searchName:     searchNameOf(fields.firstName, fields.lastName),
       },
+      include: ALLERGY_ALERT,
     }));
     return toDto(patient);
   }
@@ -116,6 +137,7 @@ export class PatientsService {
           ? { searchName: searchNameOf(fields.firstName ?? current.firstName, fields.lastName ?? current.lastName) }
           : {}),
       },
+      include: ALLERGY_ALERT,
     }));
     return toDto(patient);
   }
@@ -130,6 +152,7 @@ export class PatientsService {
           include: { provider: { select: { specialty: true, user: { select: { firstName: true, lastName: true } } } } },
         },
         arcoRequests: { orderBy: { receivedOn: 'desc' } },
+        ...ALLERGY_ALERT,
       },
     });
     if (!patient) throw new NotFoundException('Patient not found');
@@ -157,6 +180,7 @@ export class PatientsService {
         receivedOn: toDateString(request.receivedOn),
         resolvedAt: request.resolvedAt?.toISOString() ?? null,
       })),
+      medical: await readMedicalRecord(db, id, { includeRemoved: true }),
     };
   }
 
@@ -207,7 +231,17 @@ async function withConflictCheck<T>(operation: () => Promise<T>): Promise<T> {
 const toDate       = (value: string) => new Date(`${value}T00:00:00Z`);
 const toDateString = (value: Date) => value.toISOString().slice(0, 10);
 
-function toDto(patient: Patient): PatientDto {
+type PatientWithAlert = Patient & {
+  medicalHistory: { noKnownAllergies: boolean } | null;
+  _count:         { allergies: number };
+};
+
+export function allergyStatusOf(activeAllergies: number, noKnownAllergies: boolean): AllergyStatus {
+  if (activeAllergies > 0) return 'HAS';
+  return noKnownAllergies ? 'NONE' : 'UNKNOWN';
+}
+
+function toDto(patient: PatientWithAlert): PatientDto {
   return {
     id:             patient.id,
     firstName:      patient.firstName,
@@ -219,6 +253,15 @@ function toDto(patient: Patient): PatientDto {
     email:          patient.email,
     consentGivenAt: patient.consentGivenAt?.toISOString() ?? null,
     remindersOptOutAt: patient.remindersOptOutAt?.toISOString() ?? null,
+    address:        patient.address,
+    occupation:     patient.occupation,
+    maritalStatus:  patient.maritalStatus,
+    emergencyContact: {
+      name:         patient.emergencyContactName,
+      relationship: patient.emergencyContactRelationship,
+      phone:        patient.emergencyContactPhone,
+    },
+    allergyStatus:  allergyStatusOf(patient._count.allergies, patient.medicalHistory?.noKnownAllergies ?? false),
     createdAt:      patient.createdAt.toISOString(),
     updatedAt:      patient.updatedAt.toISOString(),
   };

@@ -7,4 +7,5 @@ export * from './branch';
 export * from './service';
 export * from './user';
 export * from './signup';
+export * from './medical-history';
 export { z } from 'zod';
