@@ -119,7 +119,7 @@ export function AppointmentForm({ providers, services, timeZone, today, initial,
             <FieldLabel id="slots-label">Horario</FieldLabel>
             {loadingSlots ? (
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-6" aria-busy>
-                {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-9 animate-pulse rounded-full bg-muted" />)}
+                {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-muted" />)}
               </div>
             ) : slots.length === 0 ? (
               <p className="text-sm text-muted-foreground">
@@ -137,8 +137,8 @@ export function AppointmentForm({ providers, services, timeZone, today, initial,
                           <button key={slot.startsAt} type="button" role="radio" aria-checked={selected}
                             onClick={() => setStartsAt(slot.startsAt)}
                             className={selected
-                              ? 'h-9 rounded-full bg-primary text-sm font-medium text-primary-foreground tabular-nums'
-                              : 'h-9 rounded-full border bg-card text-sm tabular-nums transition-colors hover:bg-muted'}>
+                              ? 'h-9 rounded-lg bg-primary text-sm font-medium text-primary-foreground tabular-nums'
+                              : 'h-9 rounded-lg border bg-card text-sm tabular-nums transition-colors hover:bg-muted'}>
                             {formatTime(slot.startsAt, timeZone)}
                           </button>
                         );

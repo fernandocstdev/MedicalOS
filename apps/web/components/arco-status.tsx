@@ -3,7 +3,7 @@ import { ARCO_REQUEST_STATUS_LABELS, type ArcoRequestStatusName } from '@medical
 import { deadlineOf, type DeadlineTone } from '@/lib/arco';
 import { cn } from '@/lib/utils';
 
-const CHIP = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap';
+const CHIP = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap';
 
 const STATUS_STYLES: Record<ArcoRequestStatusName, { icon: LucideIcon; chip: string }> = {
   PENDING:   { icon: CircleDashedIcon,   chip: 'bg-muted text-muted-foreground' },

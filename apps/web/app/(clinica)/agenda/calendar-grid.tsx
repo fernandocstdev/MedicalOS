@@ -87,7 +87,7 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
         {columns.map((column) => (
           <div key={column.key} className="border-b border-l px-2 py-2 text-center">
             <div className={cn(
-              'mx-auto inline-block rounded-full px-3 py-0.5 text-sm font-medium first-letter:uppercase',
+              'mx-auto inline-block rounded-md px-3 py-0.5 text-sm font-medium first-letter:uppercase',
               column.isToday && 'bg-foreground text-background',
             )}>
               {column.title}
@@ -157,7 +157,7 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                   <Link key={appointment.id} href={`/agenda/citas/${appointment.id}`}
                     aria-label={`${name}, ${time}, ${APPOINTMENT_STATUS_LABELS[appointment.status]}`}
                     className={cn(
-                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg border px-2 py-1 text-left transition-shadow hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
+                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg border px-2 py-1 text-left transition-shadow hover:shadow-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
                       APPOINTMENT_STATUS_STYLES[appointment.status].block,
                     )}
                     style={{ top: top(start) + 1, height: blockH }}>

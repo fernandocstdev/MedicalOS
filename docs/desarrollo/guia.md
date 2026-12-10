@@ -61,7 +61,7 @@ Las apps leen el `.env` de la raíz vía `dotenv-cli`. No pongas `NODE_ENV` ahí
   devuelvas el modelo de Prisma tal cual.
 - **Web.** Server Components por defecto; mutaciones con Server Actions que llaman a `apiSend`.
   `apiFetch` es `server-only`: el token nunca llega al navegador.
-- **UI.** Componentes de shadcn/ui en `apps/web/components/ui`; imports con el alias `@/`. Toda vista sigue la [línea de diseño](linea-de-diseno.md).
+- **UI.** Componentes de shadcn/ui en `apps/web/components/ui`; imports con el alias `@/`. Toda vista sigue el [sistema de diseño](linea-de-diseno.md).
 - **Next 16.** Tiene cambios incompatibles con versiones anteriores. Antes de escribir código del
   web, revisa la guía correspondiente en `node_modules/next/dist/docs/` (ver
   [`apps/web/AGENTS.md`](../../apps/web/AGENTS.md)).

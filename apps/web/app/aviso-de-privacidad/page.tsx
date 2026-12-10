@@ -35,7 +35,7 @@ export default async function PrivacyNoticePage() {
   if (!notice.complete) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-12">
-        <h1 className="mb-2 text-2xl font-semibold">Aviso de privacidad</h1>
+        <h1 className="mb-2 text-[28px] leading-tight font-semibold">Aviso de privacidad</h1>
         <p className="text-muted-foreground">
           {notice.clinicName} aún no ha publicado su aviso de privacidad. Solicítalo directamente en la clínica.
         </p>
@@ -54,7 +54,7 @@ export default async function PrivacyNoticePage() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12 leading-relaxed">
       <header>
-        <h1 className="text-2xl font-semibold">Aviso de privacidad integral</h1>
+        <h1 className="text-[28px] leading-tight font-semibold">Aviso de privacidad integral</h1>
         <p className="text-muted-foreground">{notice.clinicName}</p>
       </header>
 

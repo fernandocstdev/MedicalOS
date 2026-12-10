@@ -70,7 +70,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
           <span className="flex flex-wrap items-center gap-2">
             {ageFrom(patient.dateOfBirth)} años · {SEX_LABELS[patient.sex]}
             {patient.allergyStatus === 'HAS' && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-destructive-soft px-2 py-0.5 text-xs font-medium text-destructive">
+              <span className="inline-flex items-center gap-1 rounded-md bg-destructive-soft px-2 py-0.5 text-xs font-medium text-destructive">
                 <TriangleAlertIcon aria-hidden className="size-3.5" strokeWidth={1.75} />
                 {medical ? `Alergias: ${medical.allergies.map((a) => a.substance).join(', ')}` : 'Tiene alergias registradas'}
               </span>

@@ -131,11 +131,11 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <nav aria-label="Vista" className="inline-flex rounded-full bg-muted p-1 text-sm">
+        <nav aria-label="Vista" className="inline-flex gap-1 text-sm">
           {views.map((option) => (
             <Link key={option} href={href({ vista: option })} aria-current={view === option ? 'page' : undefined}
-              className={cn('rounded-full px-4 py-1 text-muted-foreground transition-colors hover:text-foreground',
-                view === option && 'bg-card font-medium text-foreground shadow-xs')}>
+              className={cn('rounded-lg px-4 py-1 text-muted-foreground transition-colors hover:text-foreground',
+                view === option && 'bg-sidebar-accent font-medium text-foreground')}>
               {VIEW_LABELS[option]}
             </Link>
           ))}

@@ -12,7 +12,7 @@ const STYLES: Record<StaffMember['status'], { icon: LucideIcon; chip: string }> 
 export function StaffStatusChip({ status }: { status: StaffMember['status'] }) {
   const { icon: Icon, chip } = STYLES[status];
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', chip)}>
+    <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap', chip)}>
       <Icon aria-hidden className="size-3.5" strokeWidth={1.75} />
       {STATUS_LABELS[status]}
     </span>

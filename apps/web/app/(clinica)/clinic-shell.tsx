@@ -85,7 +85,7 @@ function breadcrumbs(pathname: string) {
 
 /**
  * Marco de las pantallas de la clínica (ver docs/desarrollo/linea-de-diseno.md):
- * barra lateral y barra superior sobre el fondo, contenido en un panel.
+ * barra lateral de vidrio esmerilado sobre el fondo; encabezado y contenido en un panel.
  * Escritorio: barra lateral completa. Tablet: solo íconos. Móvil: panel desplegable.
  */
 export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgenda, sidebarCollapsed, children }: Props) {
@@ -115,9 +115,15 @@ export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgen
   const SectionIcon = SECTION_ICONS[pathname.split('/')[1] ?? ''] ?? HouseIcon;
 
   return (
-    <div className="min-h-svh bg-background md:flex">
+    <div className="relative isolate min-h-svh bg-background md:flex print:bg-transparent">
+      {/* Luz difusa detrás de la barra lateral; el vidrio esmerilado la suaviza */}
+      <div aria-hidden className="pointer-events-none fixed inset-y-0 left-0 -z-10 hidden w-96 overflow-hidden md:block print:hidden">
+        <div className="absolute top-[8%] -left-28 h-[45%] w-64 rounded-full bg-accent blur-3xl" />
+        <div className="absolute top-[45%] -left-24 h-[40%] w-52 rounded-full bg-sidebar-glow blur-3xl" />
+      </div>
+
       {/* Tablet y escritorio */}
-      <aside className={cn('sticky top-0 hidden h-svh shrink-0 print:hidden transition-[width] duration-200 md:block md:w-[76px]', !collapsed && 'lg:w-60')}>
+      <aside className={cn('sticky top-0 hidden h-svh shrink-0 bg-sidebar backdrop-blur-2xl print:hidden transition-[width] duration-200 md:block md:w-[76px]', !collapsed && 'lg:w-60')}>
         <Sidebar groups={groups} isActive={isActive} tenantName={tenantName} userName={userName} roleLabel={roleLabel}
           compact collapsed={collapsed} onToggle={toggleSidebar} />
       </aside>
@@ -126,9 +132,9 @@ export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgen
       {menuOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <button type="button" aria-label="Cerrar menú" className="absolute inset-0 bg-foreground/20" onClick={() => setMenuOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-background shadow-xl" aria-label="Menú">
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r bg-background/90 shadow-sm backdrop-blur-2xl" aria-label="Menú">
             <button type="button" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)}
-              className="absolute top-4 right-3 flex size-9 items-center justify-center rounded-full hover:bg-sidebar-accent">
+              className="absolute top-4 right-3 flex size-9 items-center justify-center rounded-lg hover:bg-sidebar-accent">
               <XIcon className="size-4" strokeWidth={1.75} />
             </button>
             <Sidebar groups={groups} isActive={isActive} tenantName={tenantName} userName={userName} roleLabel={roleLabel} />
@@ -136,37 +142,36 @@ export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgen
         </div>
       )}
 
-      <div className="flex min-h-svh min-w-0 flex-1 flex-col gap-3 p-3 sm:p-4 md:pl-0 print:p-0">
-        <header className="flex min-h-10 items-center gap-2 print:hidden">
-          <button type="button" aria-label="Abrir menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-card md:hidden">
-            <MenuIcon className="size-4" strokeWidth={1.75} />
-          </button>
-          <nav aria-label="Ruta" className="min-w-0">
-            <ol className="flex items-center gap-1.5 text-sm text-subtle-foreground">
-              <li aria-hidden className="shrink-0"><SectionIcon className="size-4" strokeWidth={1.75} /></li>
-              {crumbs.map(({ label, href }, i) => {
-                const isCurrent = i === crumbs.length - 1;
-                return (
-                  <Fragment key={i}>
-                    {i > 0 && <li aria-hidden className="hidden shrink-0 sm:block"><ChevronRightIcon className="size-3.5" strokeWidth={1.75} /></li>}
-                    <li className={cn('truncate', !isCurrent && 'hidden sm:block')}>
-                      {href ? (
-                        <Link href={href} className="transition-colors hover:text-foreground">{label}</Link>
-                      ) : (
-                        <span aria-current={isCurrent ? 'page' : undefined} className={cn(isCurrent && 'font-medium text-foreground/80')}>{label}</span>
-                      )}
-                    </li>
-                  </Fragment>
-                );
-              })}
-            </ol>
-          </nav>
-        </header>
-
-        <main className="flex-1 rounded-3xl border bg-panel p-4 shadow-xs sm:p-6 print:border-0 print:bg-transparent print:p-0 print:shadow-none">
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
-        </main>
+      <div className="flex min-h-svh min-w-0 flex-1 flex-col p-2 sm:p-3 md:pl-0 print:p-0">
+        <div className="flex-1 rounded-3xl border bg-panel p-3 sm:p-4 print:border-0 print:bg-transparent print:p-0">
+          <header className="mb-6 flex min-h-12 items-center gap-2 rounded-xl border bg-card px-2 sm:px-4 print:hidden">
+            <button type="button" aria-label="Abrir menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-muted md:hidden">
+              <MenuIcon className="size-4" strokeWidth={1.75} />
+            </button>
+            <nav aria-label="Ruta" className="min-w-0">
+              <ol className="flex items-center gap-1.5 text-sm text-subtle-foreground">
+                <li aria-hidden className="shrink-0"><SectionIcon className="size-4" strokeWidth={1.75} /></li>
+                {crumbs.map(({ label, href }, i) => {
+                  const isCurrent = i === crumbs.length - 1;
+                  return (
+                    <Fragment key={i}>
+                      {i > 0 && <li aria-hidden className="hidden shrink-0 sm:block"><ChevronRightIcon className="size-3.5" strokeWidth={1.75} /></li>}
+                      <li className={cn('truncate', !isCurrent && 'hidden sm:block')}>
+                        {href ? (
+                          <Link href={href} className="transition-colors hover:text-foreground">{label}</Link>
+                        ) : (
+                          <span aria-current={isCurrent ? 'page' : undefined} className={cn(isCurrent && 'font-medium text-foreground/80')}>{label}</span>
+                        )}
+                      </li>
+                    </Fragment>
+                  );
+                })}
+              </ol>
+            </nav>
+          </header>
+          <main className="mx-auto w-full max-w-6xl sm:px-2 sm:pb-2">{children}</main>
+        </div>
       </div>
     </div>
   );
@@ -221,9 +226,9 @@ function Sidebar({ groups, isActive, tenantName, userName, roleLabel, compact = 
                 title={compact ? label : undefined}
                 aria-current={isActive(href) ? 'page' : undefined}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent/60',
+                  'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-card/60',
                   railCenter,
-                  isActive(href) && 'bg-sidebar-accent font-semibold hover:bg-sidebar-accent',
+                  isActive(href) && 'bg-card font-medium text-sidebar-accent-foreground shadow-xs hover:bg-card',
                 )}
               >
                 <Icon className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />

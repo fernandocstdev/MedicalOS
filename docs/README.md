@@ -19,7 +19,7 @@ rápido; aquí está el detalle.
 | API | [Referencia de la API](api/referencia.md) | Endpoints, headers, errores |
 | Cumplimiento | [Normativa mexicana](cumplimiento/normativa.md) | NOM-024, NOM-004 y LFPDPPP: qué cubre el código y qué falta |
 | Desarrollo | [Guía de desarrollo](desarrollo/guia.md) | Entorno local, flujo de git, convenciones, cómo agregar un módulo |
-| | [Línea de diseño](desarrollo/linea-de-diseno.md) | Estándar visual: tokens, estados, tipografía, estructura de pantalla y componentes |
+| | [Sistema de diseño](desarrollo/linea-de-diseno.md) | Norma visual y de UX: paleta, tipografía, espaciado, componentes, módulos clínicos, accesibilidad y qué falta aplicar |
 | Operación | [Clínicas y migraciones](operacion/clinicas-y-migraciones.md) | Alta de clínicas, migraciones por tenant, variables de entorno |
 | | [Deploy](operacion/deploy.md) | Dominios, variables por componente, orden de un release, rollback |
 

@@ -44,11 +44,11 @@ export default async function BranchesPage() {
           return (
             <li key={branch.id}>
               <Link href={`/configuracion/sucursales/${branch.id}`} className="block h-full rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-                <Card className={cn('h-full transition-shadow hover:shadow-sm', !branch.isActive && 'opacity-70')}>
+                <Card className={cn('h-full transition-colors hover:bg-muted', !branch.isActive && 'opacity-70')}>
                   <CardContent className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{branch.name}</span>
-                      {!branch.isActive && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Inactiva</span>}
+                      {!branch.isActive && <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">Inactiva</span>}
                     </div>
                     {branch.address && (
                       <p className="flex gap-1.5 text-sm text-muted-foreground"><MapPinIcon aria-hidden className="mt-0.5 size-4 shrink-0" />{branch.address}</p>

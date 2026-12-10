@@ -50,7 +50,7 @@ export default async function ServicesPage() {
                 <TableRow key={service.id} className={cn(!service.isActive && 'text-muted-foreground')}>
                   <TableCell>
                     <Link href={`/configuracion/servicios/${service.id}`} className="font-medium hover:underline">{service.name}</Link>
-                    {!service.isActive && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs">Inactivo</span>}
+                    {!service.isActive && <span className="ml-2 rounded-md bg-muted px-2 py-0.5 text-xs">Inactivo</span>}
                     <div className="text-xs text-muted-foreground md:hidden">{names(service.providerIds)}</div>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatDuration(service.durationMinutes)}</TableCell>
