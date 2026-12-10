@@ -43,15 +43,15 @@ export default async function ArcoRequestsPage(props: PageProps<'/solicitudes-ar
         actions={<Button asChild><Link href="/solicitudes-arco/nueva">Registrar solicitud</Link></Button>}
       />
 
-      <nav aria-label="Filtrar solicitudes" className="mb-4 inline-flex gap-1 rounded-full bg-muted p-1 text-sm">
+      <nav aria-label="Filtrar solicitudes" className="mb-4 inline-flex gap-1 text-sm">
         {FILTERS.map(({ value, label }) => (
           <Link
             key={value}
             href={value === 'pendientes' ? '/solicitudes-arco' : `/solicitudes-arco?estado=${value}`}
             aria-current={filter === value ? 'page' : undefined}
             className={cn(
-              'rounded-full px-4 py-1.5 text-muted-foreground transition-colors hover:text-foreground',
-              filter === value && 'bg-card font-medium text-foreground shadow-xs',
+              'rounded-lg px-4 py-1.5 text-muted-foreground transition-colors hover:text-foreground',
+              filter === value && 'bg-accent font-medium text-accent-foreground hover:text-accent-foreground',
             )}
           >
             {label}

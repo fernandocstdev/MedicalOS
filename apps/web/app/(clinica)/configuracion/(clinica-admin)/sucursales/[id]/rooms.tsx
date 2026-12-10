@@ -55,7 +55,7 @@ function RoomRow({ branchId, room }: { branchId: string; room: Room }) {
         <Input value={name} maxLength={60} aria-label={`Nombre de ${room.name}`} onChange={(event) => setName(event.target.value)}
           aria-invalid={error ? true : undefined}
           className={cn('min-w-0 flex-1 sm:max-w-xs', !room.isActive && 'text-muted-foreground')} />
-        {!room.isActive && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Inactivo</span>}
+        {!room.isActive && <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">Inactivo</span>}
         <div className="ml-auto flex gap-1">
           {renamed && <Button type="submit" size="sm" disabled={pending}>Guardar</Button>}
           <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => save({ isActive: !room.isActive })}>

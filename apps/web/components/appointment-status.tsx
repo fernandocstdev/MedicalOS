@@ -17,7 +17,7 @@ export const APPOINTMENT_STATUS_STYLES: Record<AppointmentStatusName, { icon: Lu
 export function AppointmentStatusChip({ status, className }: { status: AppointmentStatusName; className?: string }) {
   const { icon: Icon, chip } = APPOINTMENT_STATUS_STYLES[status];
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap', chip, className)}>
+    <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap', chip, className)}>
       <Icon aria-hidden className="size-3.5" strokeWidth={1.75} />
       {APPOINTMENT_STATUS_LABELS[status]}
     </span>

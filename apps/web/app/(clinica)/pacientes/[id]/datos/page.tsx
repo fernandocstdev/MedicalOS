@@ -83,7 +83,7 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
       <article className="flex flex-col gap-6 text-sm">
         <header>
           <p className="text-muted-foreground">{clinic.legalName ?? clinic.name}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">Datos personales del paciente</h1>
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight">Datos personales del paciente</h1>
           <p className="text-muted-foreground">
             Copia generada el {dateTime(data.generatedAt)} para atender el derecho de acceso (LFPDPPP).
           </p>

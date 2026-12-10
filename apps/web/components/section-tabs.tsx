@@ -16,15 +16,15 @@ export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[]
   const pathname = usePathname();
   const isActive = ({ href, exact }: SectionTab) => (exact ? pathname === href : pathname.startsWith(href));
   return (
-    <nav aria-label={label} className="mb-6 inline-flex gap-1 rounded-full bg-muted p-1 text-sm">
+    <nav aria-label={label} className="mb-6 inline-flex gap-1 text-sm">
       {tabs.map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}
           aria-current={isActive(tab) ? 'page' : undefined}
           className={cn(
-            'rounded-full px-4 py-1.5 text-muted-foreground transition-colors hover:text-foreground',
-            isActive(tab) && 'bg-card font-medium text-foreground shadow-xs',
+            'rounded-lg px-4 py-1.5 text-muted-foreground transition-colors hover:text-foreground',
+            isActive(tab) && 'bg-sidebar-accent font-medium text-foreground',
           )}
         >
           {tab.label}

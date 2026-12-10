@@ -26,6 +26,7 @@
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
+    --color-sidebar-glow: var(--sidebar-glow);
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
@@ -58,17 +59,18 @@
     --color-panel: var(--panel);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
+    /* Con --radius de 8 px: md 6 (badges), lg 8 (botones e inputs), xl 10 (tarjetas), 2xl 12 (modales), 3xl 16 (panel) */
+    --radius-sm: calc(var(--radius) * 0.5);
+    --radius-md: calc(var(--radius) * 0.75);
     --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-xl: calc(var(--radius) * 1.25);
+    --radius-2xl: calc(var(--radius) * 1.5);
+    --radius-3xl: calc(var(--radius) * 2);
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* Paleta de marca: white #FFFFFF, light blue #D9E8FF, blue #0040A8, dark blue #072971, black #050505.
-   Base neutra: fondo gris muy claro con la barra lateral encima, panel de contenido casi blanco y tarjetas blancas.
+   Base neutra: fondo gris muy claro, barra lateral translúcida, panel de contenido casi blanco y tarjetas blancas.
    El azul es el único color de marca; los grises no llevan tinte.
    En modo oscuro el azul se aclara (#7AA7FF) para que enlaces y anillos de foco tengan contraste AA. */
 :root {
@@ -100,16 +102,18 @@
     --info: #0040A8;
     --info-soft: #D9E8FF;
     --border: #E8E8EB;
-    --input: #DEDFE3;
+    --input: #E8E8EB;
     --ring: #0040A8;
     --chart-1: #0040A8;
-    --chart-2: #5B8DEF;
-    --chart-3: #A9C6FF;
-    --chart-4: #072971;
-    --chart-5: #17663F;
-    --radius: 0.75rem;
-    --sidebar: #F4F4F5;
-    --sidebar-foreground: #050505;
+    --chart-2: #5E6169;
+    --chart-3: #9A9CA3;
+    --chart-4: #C9CACE;
+    --chart-5: #E8E8EB;
+    --radius: 0.5rem;
+    /* Translúcida: deja ver la luz difusa del marco, con backdrop-blur */
+    --sidebar: rgb(244 244 245 / 55%);
+    --sidebar-glow: #E4E3DC;
+    --sidebar-foreground: #5E6169;
     --sidebar-primary: #0040A8;
     --sidebar-primary-foreground: #FFFFFF;
     --sidebar-accent: #E9E9EC;
@@ -148,12 +152,13 @@
         --input: rgb(255 255 255 / 14%);
         --ring: #7AA7FF;
         --chart-1: #7AA7FF;
-        --chart-2: #4F7FE0;
-        --chart-3: #C3D7FF;
-        --chart-4: #2D5BC4;
-        --chart-5: #6FD6A0;
-        --sidebar: #050505;
-        --sidebar-foreground: #F2F6FF;
+        --chart-2: #A1A3AA;
+        --chart-3: #75777E;
+        --chart-4: #4A4B50;
+        --chart-5: #2C2D30;
+        --sidebar: rgb(5 5 5 / 60%);
+        --sidebar-glow: #1C1C1F;
+        --sidebar-foreground: #A1A3AA;
         --sidebar-primary: #7AA7FF;
         --sidebar-primary-foreground: #072971;
         --sidebar-accent: #1C1C1F;
