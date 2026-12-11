@@ -229,3 +229,53 @@ describe('ProvidersService.availability', () => {
     await expect(service.availability(db, TZ, PROVIDER_ID, { date: '2026-12-08' })).rejects.toThrow(NotFoundException);
   });
 });
+
+describe('ProvidersService.availabilityRange', () => {
+  const OTHER_PROVIDER = '66666666-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
+  const NOW = new Date('2026-12-01T00:00:00Z');
+  const window = (providerId: string, dayOfWeek: number, roomId: string | null = null) =>
+    ({ providerId, dayOfWeek, startTime: '09:00', endTime: '10:00', branchId: BRANCH, roomId });
+
+  it('responde un elemento por médico y día, en orden, con cuatro consultas en total', async () => {
+    const { db, provider, schedule, scheduleBlock, appointment } = mockDb();
+    provider.findMany.mockResolvedValue([providerRow, { ...providerRow, id: OTHER_PROVIDER, defaultDuration: 60 }]);
+    schedule.findMany.mockResolvedValue([window(PROVIDER_ID, 2), window(OTHER_PROVIDER, 3)]);
+    const result = await service.availabilityRange(db, TZ, { from: '2026-12-08', to: '2026-12-09' }, NOW);
+
+    expect(result.map(({ providerId, date, slots }) => [providerId, date, slots.length])).toEqual([
+      [PROVIDER_ID, '2026-12-08', 2], [PROVIDER_ID, '2026-12-09', 0],
+      [OTHER_PROVIDER, '2026-12-08', 0], [OTHER_PROVIDER, '2026-12-09', 1],
+    ]);
+    for (const model of [provider, schedule, scheduleBlock, appointment]) expect(model.findMany).toHaveBeenCalledTimes(1);
+    expect(result[0].schedule).toEqual([{ startTime: '09:00', endTime: '10:00', branchId: BRANCH, roomId: null }]);
+  });
+
+  it('descuenta las citas propias, las de otro médico en el consultorio y los bloqueos; no las ajenas', async () => {
+    const { db, provider, schedule, scheduleBlock, appointment } = mockDb();
+    provider.findMany.mockResolvedValue([providerRow, { ...providerRow, id: OTHER_PROVIDER }]);
+    schedule.findMany.mockResolvedValue([window(PROVIDER_ID, 2, ROOM), window(OTHER_PROVIDER, 2)]);
+    const at = (start: string, end: string) => ({ startsAt: new Date(`2026-12-08T${start}:00Z`), endsAt: new Date(`2026-12-08T${end}:00Z`) });
+    appointment.findMany.mockResolvedValue([{ providerId: OTHER_PROVIDER, roomId: ROOM, ...at('15:00', '15:30') }]);
+    scheduleBlock.findMany.mockResolvedValue([{ id: 'b1', providerId: OTHER_PROVIDER, reason: null, ...at('15:30', '16:00') }]);
+    const result = await service.availabilityRange(db, TZ, { from: '2026-12-08', to: '2026-12-08' }, NOW);
+
+    // El primero pierde 09:00 por el consultorio; el bloqueo de su colega no lo afecta
+    expect(result[0].slots.map((slot) => slot.startsAt)).toEqual(['2026-12-08T15:30:00.000Z']);
+    expect(result[0].blocks).toEqual([]);
+    expect(result[1].slots).toEqual([]);
+    expect(result[1].blocks).toHaveLength(1);
+  });
+
+  it('da lo mismo que la consulta de un solo médico', async () => {
+    const { db, schedule } = mockDb();
+    const single = await service.availability(db, TZ, PROVIDER_ID, { date: '2026-12-08' }, NOW);
+    schedule.findMany.mockResolvedValue([{ ...window(PROVIDER_ID, 2), endTime: '11:00' }]);
+    await expect(service.availabilityRange(db, TZ, { from: '2026-12-08', to: '2026-12-08', providerId: PROVIDER_ID }, NOW)).resolves.toEqual([single]);
+  });
+
+  it('responde 404 si el médico pedido no existe', async () => {
+    const { db, provider } = mockDb();
+    provider.findMany.mockResolvedValue([]);
+    await expect(service.availabilityRange(db, TZ, { from: '2026-12-08', to: '2026-12-08', providerId: PROVIDER_ID })).rejects.toThrow(NotFoundException);
+  });
+});

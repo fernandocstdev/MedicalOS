@@ -4,7 +4,7 @@ import type { UserRoleName } from '@medicalos/types';
 import { RolesGuard } from '../auth/roles.guard';
 import { ProvidersController } from './providers.controller';
 
-type Handler = 'list' | 'get' | 'availability' | 'create' | 'update' | 'replaceSchedule' | 'addBlock' | 'removeBlock';
+type Handler = 'list' | 'get' | 'availability' | 'availabilityRange' | 'create' | 'update' | 'replaceSchedule' | 'addBlock' | 'removeBlock';
 
 const AGENDA: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'];
 /** El médico pasa este filtro, pero el servicio solo le deja editar su propia agenda. */
@@ -15,6 +15,7 @@ const MATRIX: Record<Handler, UserRoleName[]> = {
   list:            AGENDA,
   get:             AGENDA,
   availability:    AGENDA,
+  availabilityRange: AGENDA,
   create:          ['CLINIC_ADMIN'],
   update:          ['CLINIC_ADMIN'],
   replaceSchedule: SCHEDULE,

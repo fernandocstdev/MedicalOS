@@ -2,11 +2,13 @@ import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, 
 import { AGENDA_ROLES, PROVIDER_ADMIN_ROLES, type PlanType } from '@medicalos/types';
 import {
   availabilityQuerySchema,
+  availabilityRangeQuerySchema,
   createProviderSchema,
   createScheduleBlockSchema,
   updateProviderSchema,
   weeklyScheduleSchema,
   type AvailabilityQuery,
+  type AvailabilityRangeQuery,
   type CreateProviderInput,
   type CreateScheduleBlockInput,
   type UpdateProviderInput,
@@ -34,6 +36,15 @@ export class ProvidersController {
   @Get()
   list(@CurrentContext() { db }: RequestContext) {
     return this.providers.list(db);
+  }
+
+  /** Va antes de `:id` para que "availability" no se lea como un id. */
+  @Get('availability')
+  availabilityRange(
+    @CurrentContext() { db, tenant }: RequestContext,
+    @Query(new ZodValidationPipe(availabilityRangeQuerySchema)) query: AvailabilityRangeQuery,
+  ) {
+    return this.providers.availabilityRange(db, tenant.timezone, query);
   }
 
   @Get(':id')

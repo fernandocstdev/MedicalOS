@@ -141,7 +141,7 @@ ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#co
 | `GET /specialties` | ✓ | ✓ | ✓ | ✓ | — |
 | `PATCH /clinic/privacy-notice` | ✓ | — | — | — | — |
 | `GET /users`, `GET /users/:id`, `POST /users`, `PATCH /users/:id`, `POST`/`DELETE /users/:id/invitation` | ✓ | — | — | — | — |
-| `GET /providers`, `GET /providers/:id`, `GET /providers/:id/availability` | ✓ | ✓ | ✓ | ✓ | — |
+| `GET /providers`, `GET /providers/:id`, `GET /providers/availability`, `GET /providers/:id/availability` | ✓ | ✓ | ✓ | ✓ | — |
 | `POST /providers`, `PATCH /providers/:id` | ✓ | — | — | — | — |
 | `PUT /providers/:id/schedule`, `POST`/`DELETE /providers/:id/blocks` | ✓ | Solo el suyo | ✓ | — | — |
 | `GET /appointments`, `GET /appointments/:id`, `POST /appointments`, `PATCH /appointments/:id/status` | ✓ | ✓ | ✓ | ✓ | — |

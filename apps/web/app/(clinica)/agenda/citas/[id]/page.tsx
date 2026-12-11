@@ -94,11 +94,11 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
         <Card>
           <CardHeader><CardTitle>Detalle de la cita</CardTitle></CardHeader>
           <CardContent>
-            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
               {details.map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="text-sm">{value}</dd>
+                  <dd className="text-sm wrap-anywhere">{value}</dd>
                 </div>
               ))}
             </dl>

@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"agenda-fixture","runtimeExecutable":"pnpm","runtimeArgs":["--filter","@medicalos/web","dev:agenda-fixture"],"port":3190,"url":"http://peor.localhost:3190"}]}

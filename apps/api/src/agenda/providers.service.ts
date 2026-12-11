@@ -16,6 +16,7 @@ import {
 } from '@medicalos/types';
 import type {
   AvailabilityQuery,
+  AvailabilityRangeQuery,
   CreateProviderInput,
   CreateScheduleBlockInput,
   UpdateProviderInput,
@@ -70,6 +71,7 @@ export interface AvailabilityDto {
 export interface RoomConflictDto { index: number; providerId: string; startTime: string; endTime: string }
 
 const WITH_USER = { user: { select: { firstName: true, lastName: true } } } satisfies Prisma.ProviderInclude;
+const PROVIDER_ORDER = [{ user: { lastName: 'asc' } }, { user: { firstName: 'asc' } }] satisfies Prisma.ProviderOrderByWithRelationInput[];
 type ProviderWithUser = Prisma.ProviderGetPayload<{ include: typeof WITH_USER }>;
 
 @Injectable()
@@ -78,7 +80,7 @@ export class ProvidersService {
     const providers = await db.provider.findMany({
       where:   { user: { isActive: true } },
       include: WITH_USER,
-      orderBy: [{ user: { lastName: 'asc' } }, { user: { firstName: 'asc' } }],
+      orderBy: PROVIDER_ORDER,
     });
     return providers.map(toDto);
   }
@@ -241,22 +243,66 @@ export class ProvidersService {
 
     const service = query.serviceId ? await serviceForProvider(db, id, query.serviceId) : null;
     const durationMinutes = service?.durationMinutes ?? query.duration ?? provider.defaultDuration;
-    const slots = windows.flatMap((window) => computeSlots({
-      date: query.date, timeZone, windows: [window], durationMinutes, now,
-      busy: [...blocks, ...appointments, ...roomAppointments.filter((a) => window.roomId && a.roomId === window.roomId)],
-    }).map((slot) => ({ ...slot, branchId: window.branchId, roomId: window.roomId })));
+    return toAvailabilityDto({
+      providerId: id, date: query.date, timeZone, durationMinutes, windows, blocks, now,
+      appointments: [...appointments.map((a) => ({ ...a, providerId: id, roomId: null })), ...roomAppointments.map((a) => ({ ...a, providerId: null }))],
+    });
+  }
 
-    return {
-      providerId: id,
-      date:       query.date,
-      timeZone,
-      durationMinutes,
-      schedule:   windows,
-      blocks:     blocks.map(toBlockDto),
-      slots:      slots.map(({ startsAt, endsAt, branchId, roomId }) => ({
-        startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), branchId, roomId,
-      })),
+  /**
+   * Disponibilidad de todos los médicos activos (o de uno) para cada día del rango, en el orden de `list`
+   * y luego por fecha. Son cuatro consultas en total, sin importar cuántos médicos tenga la clínica.
+   */
+  async availabilityRange(
+    db: PrismaClient, timeZone: string, query: AvailabilityRangeQuery, now = new Date(),
+  ): Promise<AvailabilityDto[]> {
+    const providers = await db.provider.findMany({
+      where:   { user: { isActive: true }, ...(query.providerId ? { id: query.providerId } : {}) },
+      orderBy: PROVIDER_ORDER,
+      select:  { id: true, defaultDuration: true },
+    });
+    if (query.providerId && providers.length === 0) throw new NotFoundException('Provider not found');
+
+    const days: string[] = [];
+    for (let day = query.from; day <= query.to; day = nextDate(day)) days.push(day);
+    const overlapsRange = {
+      startsAt: { lt: zonedToUtc(nextDate(query.to), '00:00', timeZone) },
+      endsAt:   { gt: zonedToUtc(query.from, '00:00', timeZone) },
     };
+    const ofProviders = { providerId: { in: providers.map(({ id }) => id) } };
+
+    const [windows, blocks] = await Promise.all([
+      db.schedule.findMany({
+        where:   {
+          ...ofProviders, isActive: true, dayOfWeek: { in: days.map(dayOfWeekOf) },
+          ...(query.branchId ? { branchId: query.branchId } : {}),
+        },
+        orderBy: { startTime: 'asc' },
+        select:  { providerId: true, dayOfWeek: true, startTime: true, endTime: true, branchId: true, roomId: true },
+      }),
+      db.scheduleBlock.findMany({ where: { ...ofProviders, ...overlapsRange }, orderBy: { startsAt: 'asc' } }),
+    ]);
+    const roomIds = [...new Set(windows.flatMap((window) => (window.roomId ? [window.roomId] : [])))];
+    // También las citas de otros médicos en esos consultorios (si un horario cambió después de agendarlas)
+    const appointments = await db.appointment.findMany({
+      where:  {
+        status: { notIn: [...FREEING_APPOINTMENT_STATUSES] }, ...overlapsRange,
+        OR: [ofProviders, ...(roomIds.length > 0 ? [{ roomId: { in: roomIds } }] : [])],
+      },
+      select: { providerId: true, roomId: true, startsAt: true, endsAt: true },
+    });
+
+    return providers.flatMap((provider) => days.map((date) => {
+      const dayStart = zonedToUtc(date, '00:00', timeZone);
+      const dayEnd   = zonedToUtc(nextDate(date), '00:00', timeZone);
+      return toAvailabilityDto({
+        providerId: provider.id, date, timeZone, durationMinutes: provider.defaultDuration, appointments, now,
+        windows: windows
+          .filter((window) => window.providerId === provider.id && window.dayOfWeek === dayOfWeekOf(date))
+          .map(({ startTime, endTime, branchId, roomId }) => ({ startTime, endTime, branchId, roomId })),
+        blocks: blocks.filter((block) => block.providerId === provider.id && block.startsAt < dayEnd && block.endsAt > dayStart),
+      });
+    }));
   }
 
   private async findOrFail(db: PrismaClient, id: string) {
@@ -273,6 +319,31 @@ export class ProvidersService {
     }
     return provider;
   }
+}
+
+interface DayAvailability {
+  providerId:      string;
+  date:            string;
+  timeZone:        string;
+  durationMinutes: number;
+  /** Turnos del médico ese día */
+  windows:         Omit<ScheduleIntervalDto, 'dayOfWeek'>[];
+  /** Bloqueos del médico que tocan ese día */
+  blocks:          ScheduleBlock[];
+  /** Citas activas: ocupan al médico, y a su consultorio aunque sean de otro médico */
+  appointments:    { providerId: string | null; roomId: string | null; startsAt: Date; endsAt: Date }[];
+  now:             Date;
+}
+
+/** Espacios libres de un médico en un día: los de cada turno, sin sus bloqueos, sus citas ni las del consultorio. */
+function toAvailabilityDto({ providerId, date, timeZone, durationMinutes, windows, blocks, appointments, now }: DayAvailability): AvailabilityDto {
+  const slots = windows.flatMap((window) => computeSlots({
+    date, timeZone, windows: [window], durationMinutes, now,
+    busy: [...blocks, ...appointments.filter((a) => a.providerId === providerId || (window.roomId !== null && a.roomId === window.roomId))],
+  }).map(({ startsAt, endsAt }) => ({
+    startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), branchId: window.branchId, roomId: window.roomId,
+  })));
+  return { providerId, date, timeZone, durationMinutes, schedule: windows, blocks: blocks.map(toBlockDto), slots };
 }
 
 /** Violación de una restricción `EXCLUDE` (SQLSTATE 23P01) por nombre; Prisma no la traduce. */
