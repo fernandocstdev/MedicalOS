@@ -1,6 +1,7 @@
 import { currentUser } from '@clerk/nextjs/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { AuthShell } from '@/components/auth-shell';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { accountFetch, isRootPortal } from '@/lib/api-client';
 import type { AccountClinic, SignupConfig } from '@/lib/account';
@@ -19,10 +20,10 @@ export default async function SignupPage() {
   const portalHost = new URL(process.env.APP_URL ?? 'http://localhost:3000').host;
 
   return (
-    <main className="grid min-h-svh place-items-center p-4">
-      <Card className="w-full max-w-lg">
+    <AuthShell className="max-w-lg">
+      <Card>
         <CardHeader>
-          <CardTitle>Registra tu clínica</CardTitle>
+          <CardTitle className="text-[22px] tracking-tight"><h1>Registra tu clínica</h1></CardTitle>
           <CardDescription>
             Tendrás {config.trialDays} días de prueba gratis en el plan Starter. Después podrás invitar a tu equipo desde Configuración.
           </CardDescription>
@@ -40,6 +41,6 @@ export default async function SignupPage() {
           )}
         </CardContent>
       </Card>
-    </main>
+    </AuthShell>
   );
 }

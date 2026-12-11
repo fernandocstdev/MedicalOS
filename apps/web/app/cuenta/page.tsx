@@ -1,6 +1,7 @@
 import { SignOutButton } from '@clerk/nextjs';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { AuthShell } from '@/components/auth-shell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { accountFetch, isRootPortal } from '@/lib/api-client';
@@ -15,10 +16,10 @@ export default async function AccountPage() {
   if (clinics.length === 0) redirect('/registro');
 
   return (
-    <main className="grid min-h-svh place-items-center p-4">
-      <Card className="w-full max-w-md">
+    <AuthShell>
+      <Card>
         <CardHeader>
-          <CardTitle>Tus clínicas</CardTitle>
+          <CardTitle className="text-[22px] tracking-tight"><h1>Tus clínicas</h1></CardTitle>
           <CardDescription>Elige a cuál quieres entrar.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -39,6 +40,6 @@ export default async function AccountPage() {
           </div>
         </CardContent>
       </Card>
-    </main>
+    </AuthShell>
   );
 }
