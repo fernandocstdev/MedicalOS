@@ -164,13 +164,13 @@ popovers y menús. En tarjetas y contenedores se prefieren el borde y la diferen
 - Vidrio esmerilado: `bg-sidebar` translúcido con `backdrop-blur-2xl` sobre una luz difusa muy tenue (`accent` y
   `sidebar-glow`), sin borde en escritorio. Es el único efecto de este tipo permitido.
 - Íconos minimalistas y texto en `muted-foreground`; el activo con fondo
-  `card`, sombra `shadow-xs` y texto `foreground`.
+  `card` (`sidebar-accent` en oscuro), sombra `shadow-xs` y texto `foreground`.
 - Se contrae a solo íconos y se expande; la elección se guarda en la cookie `sidebar`.
 - Escritorio (≥ 1024 px): completa o contraída. Tablet (768–1023 px): solo íconos. Móvil: panel desplegable.
 
 **Obligatorio:** este es el marco de todas las vistas de la clínica. Lo pone `ClinicShell`; ninguna vista define el suyo.
 
-**Encabezado:** discreto, dentro del panel, en una franja `card` con borde. Puede llevar la sección actual, ruta de navegación, buscador global,
+**Encabezado:** discreto, dentro del panel, en una franja `card` con borde. Mismo ancho que el contenido. Puede llevar la sección actual, ruta de navegación, buscador global,
 notificaciones, perfil y acciones contextuales. En la ruta, los niveles anteriores van en `subtle-foreground`
 y la página actual en `text-foreground/80 font-medium`. No se muestran controles de módulos que aún no existen.
 
