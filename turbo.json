@@ -14,7 +14,8 @@
   "tasks": {
     "build": {
       "dependsOn": [
-        "^build"
+        "^build",
+        "db:generate"
       ],
       "outputs": [
         ".next/**",
@@ -23,7 +24,8 @@
     },
     "dev": {
       "dependsOn": [
-        "^build"
+        "^build",
+        "db:generate"
       ],
       "cache": false,
       "persistent": true
@@ -50,7 +52,8 @@
     },
     "typecheck": {
       "dependsOn": [
-        "^build"
+        "^build",
+        "db:generate"
       ]
     }
   }

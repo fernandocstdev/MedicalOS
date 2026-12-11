@@ -21,7 +21,7 @@
     "db:studio": "dotenv -e ../../../.env -- prisma studio --schema prisma/tenant/schema.prisma",
     "postinstall": "pnpm db:generate",
     "typecheck": "tsc --noEmit",
-    "build": "pnpm db:generate && tsup src/index.ts --format cjs --dts --clean --external ../generated/public-client",
+    "build": "tsup src/index.ts --format cjs --dts --clean --external ../generated/public-client",
     "dev": "tsup src/index.ts --format cjs --dts --external ../generated/public-client --watch",
     "db:tenant:provision": "dotenv -e ../../../.env -- tsx scripts/provision-tenant.ts",
     "db:migrate:tenants": "dotenv -e ../../../.env -- tsx scripts/migrate-tenants.ts"
