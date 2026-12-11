@@ -7,6 +7,8 @@ export interface Provider {
   lastName:        string;
   specialty:       string;
   licenseNumber:   string;
+  /** Institución que expidió el título */
+  degreeInstitution: string | null;
   defaultDuration: number;
 }
 

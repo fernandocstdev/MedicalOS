@@ -1,6 +1,7 @@
 import { ArrowLeftIcon, FileDownIcon, TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
-import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES } from '@medicalos/types';
+import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, ENCOUNTER_WRITE_ROLES } from '@medicalos/types';
+import { DocumentList } from '@/components/document-list';
 import { ConfidentialChip, EncounterStatusChip } from '@/components/encounter-status';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { ArcoStatusChip, DeadlineChip } from '@/components/arco-status';
@@ -13,6 +14,7 @@ import type { ArcoRequest } from '@/lib/arco';
 import {
   BLOOD_TYPE_LABELS, HISTORY_TEXT_FIELDS, OBSTETRIC_FIELDS, SUBSTANCE_USE_LABELS, type MedicalRecord,
 } from '@/lib/medical-record';
+import type { DocumentSummary } from '@/lib/documents';
 import { diagnosisText, type EncounterSummary } from '@/lib/encounters';
 import { ageFrom, formatDate, formatPhone, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
@@ -29,7 +31,8 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
   const usesAgenda = hasRole(me.user.role, AGENDA_ROLES);
   const handlesArco = hasRole(me.user.role, ARCO_ROLES);
   const seesMedical = hasRole(me.user.role, MEDICAL_INFO_ROLES);
-  const [appointments, arcoRequests, medical, encounters] = await Promise.all([
+  const seesDocuments = hasRole(me.user.role, ENCOUNTER_WRITE_ROLES);
+  const [appointments, arcoRequests, medical, encounters, documents] = await Promise.all([
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
@@ -38,6 +41,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
       : Promise.resolve([]),
     seesMedical ? apiFetch<MedicalRecord>(`/patients/${encodeURIComponent(patient.id)}/medical`) : Promise.resolve(null),
     seesMedical ? apiFetch<EncounterSummary[]>(`/patients/${encodeURIComponent(patient.id)}/encounters`) : Promise.resolve([]),
+    seesDocuments ? apiFetch<DocumentSummary[]>(`/patients/${encodeURIComponent(patient.id)}/documents`) : Promise.resolve([]),
   ]);
   const today = todayIn(me.tenant.timezone);
   // Instantes (aceptación, oposición, alta) → fecha en la zona de la clínica, no en UTC
@@ -180,6 +184,13 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
               </ul>
             )}
           </CardContent>
+        </Card>
+      )}
+
+      {seesDocuments && documents.length > 0 && (
+        <Card className="mt-4">
+          <CardHeader><CardTitle>Documentos</CardTitle></CardHeader>
+          <CardContent><DocumentList documents={documents} timeZone={me.tenant.timezone} /></CardContent>
         </Card>
       )}
 

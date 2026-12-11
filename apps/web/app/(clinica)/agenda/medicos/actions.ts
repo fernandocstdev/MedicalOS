@@ -54,7 +54,7 @@ function providerErrorState(error: unknown, values: Record<string, string>): For
   throw error;
 }
 
-const PROFILE_FIELDS = ['specialty', 'licenseNumber', 'defaultDuration'] as const;
+const PROFILE_FIELDS = ['specialty', 'licenseNumber', 'degreeInstitution', 'defaultDuration'] as const;
 
 export async function createProvider(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = readValues(formData, ['userId', ...PROFILE_FIELDS]);

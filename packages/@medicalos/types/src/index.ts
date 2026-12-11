@@ -94,3 +94,4 @@ export * from './tenant-slug';
 export * from './appointments';
 export * from './arco';
 export * from './specialties';
+export * from './documents';

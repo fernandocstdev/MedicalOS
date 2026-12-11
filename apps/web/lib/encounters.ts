@@ -1,4 +1,5 @@
 import type { VitalName } from '@medicalos/validations';
+import type { DocumentBody } from './documents';
 
 export type EncounterStatus = 'DRAFT' | 'SIGNED';
 /** `FULL`: la nota; `VITALS`: solo signos vitales; `NONE`: confidencial, solo se sabe que existe. */
@@ -49,7 +50,9 @@ export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'
 
 /** Consulta en la copia ARCO; `detail` es `null` si es confidencial para quien la genera. */
 export interface EncounterExport extends Pick<EncounterSummary, 'date' | 'status' | 'specialty' | 'provider'> {
-  detail: Pick<Encounter, 'note' | 'vitalSigns' | 'addenda' | 'signedAt'> | null;
+  detail: (Pick<Encounter, 'note' | 'vitalSigns' | 'addenda' | 'signedAt'> & {
+    documents: (DocumentBody & { folio: number; cancelledAt: string | null })[];
+  }) | null;
 }
 
 /** Campos de la nota, en el orden de la nota de evolución (NOM-004). */

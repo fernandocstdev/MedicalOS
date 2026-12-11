@@ -129,9 +129,12 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
     para cancelar o reprogramar, página pública de reservaciones y avisos internos cuando se libera
     un horario.
 
-### 6. Recetas, indicaciones y documentos — Pendiente
+### 6. Recetas, indicaciones y documentos — Parcial
 
-- Documentos: recetas, órdenes de laboratorio y estudios, certificados médicos, incapacidades,
+- Hecho: recetas, órdenes de estudios, indicaciones, certificados y constancias de reposo y de asistencia,
+  emitidos desde la consulta, con folio, cancelación e historial. El PDF se guarda desde la impresión.
+- Falta: plantillas propias, logotipo, planes alimenticios, rutinas, resúmenes y archivos adjuntos.
+- Alcance completo: recetas, órdenes de laboratorio y estudios, certificados médicos, incapacidades,
   constancias de asistencia, planes alimenticios, rutinas de ejercicios, indicaciones
   postoperatorias y resúmenes de consulta.
 - Generados desde la consulta, sin volver a capturar datos: PDF con plantillas personalizables,
@@ -283,7 +286,7 @@ documentos y cobre.
 | 4 | Expediente clínico electrónico | Indispensable | Parcial: expediente general |
 | 5 | Gestión de consultas | Indispensable | Hecho |
 | 6 | Agenda y citas | Indispensable | Parcial (lo principal hecho) |
-| 7 | Documentos y recetas | Indispensable | Pendiente |
+| 7 | Documentos y recetas | Indispensable | Hecho; faltan plantillas y logotipo |
 | 8 | Servicios y pagos | Indispensable | Pendiente |
 | 9 | Formularios por especialidad | Diferenciador | Pendiente |
 | 10 | Dashboard y reportes básicos | Indispensable | Inicial |
@@ -295,7 +298,7 @@ documentos y cobre.
 | 1 | Clínicas, usuarios, roles y permisos | Lista; falta el registro de clínicas por autoservicio (tarea 5) |
 | 2 | Pacientes y expedientes clínicos | Pacientes hecho; expediente pendiente |
 | 3 | Consultas y agenda | Agenda casi lista; consultas pendiente |
-| 4 | Documentos y recetas | Pendiente |
+| 4 | Documentos y recetas | Hecho |
 | 5 | Pagos y servicios | Pendiente |
 | 6 | Formularios personalizados | Pendiente |
 | 7 | Reportes y estadísticas | Pendiente |
@@ -319,7 +322,8 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 8. ~~**Consultas y expediente general**~~: hecho. Notas, signos vitales, diagnósticos, firma y adendas,
    con lectura reservada en psicología. Quedan para después los formularios por especialidad, el
    odontograma y el catálogo CIE-10.
-9. **Documentos y recetas** en PDF.
+9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas, el logotipo y los archivos
+   adjuntos, que necesitan almacenamiento de archivos.
 10. **Cobros y caja**.
 11. **Inicio por rol y reportes básicos**.
 12. **Diseño de inicio de sesión y registro**: rediseñar las pantallas de entrar y crear cuenta

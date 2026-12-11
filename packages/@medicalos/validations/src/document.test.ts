@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { cancelDocumentSchema, issueDocumentSchema } from './document';
+
+const item = { name: 'Paracetamol', presentation: '', dose: '500 mg', route: 'Oral', frequency: 'Cada 8 h', duration: '3 días' };
+const ok = (value: unknown) => issueDocumentSchema.safeParse(value).success;
+
+describe('issueDocumentSchema', () => {
+  it('receta: exige un medicamento con dosis, vía, frecuencia y duración', () => {
+    expect(ok({ type: 'PRESCRIPTION', content: { items: [item] } })).toBe(true);
+    expect(ok({ type: 'PRESCRIPTION', content: { items: [] } })).toBe(false);
+    for (const field of ['name', 'dose', 'route', 'frequency', 'duration']) {
+      expect(ok({ type: 'PRESCRIPTION', content: { items: [{ ...item, [field]: ' ' }] } })).toBe(false);
+    }
+  });
+
+  it('el contenido debe ser el del tipo', () => {
+    expect(ok({ type: 'CERTIFICATE', content: { items: [item] } })).toBe(false);
+    expect(ok({ type: 'CERTIFICATE', content: { body: 'Sano' } })).toBe(true);
+    expect(ok({ type: 'OTRO', content: { body: 'x' } })).toBe(false);
+  });
+
+  it('reposo: de 1 a 180 días y con fecha válida', () => {
+    const rest = (days: number, startDate = '2026-12-10') => ok({ type: 'REST_NOTE', content: { startDate, days, body: 'x' } });
+    expect([rest(1), rest(180), rest(0), rest(181), rest(1.5), rest(3, '2026-02-30')]).toEqual([true, true, false, false, false, false]);
+  });
+});
+
+it('cancelar exige motivo', () => {
+  expect(cancelDocumentSchema.safeParse({ reason: '  ' }).success).toBe(false);
+});
