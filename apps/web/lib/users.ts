@@ -21,7 +21,7 @@ export const ROLE_HINTS: Record<UserRoleName, string> = {
   RECEPTIONIST: 'Agenda (incluidos los horarios de los médicos), pacientes, cobros y caja.',
   ASSISTANT:    'Agenda y pacientes.',
   NURSE:        'Agenda, pacientes y signos vitales en las consultas.',
-  ACCOUNTANT:   'Lista de pacientes y consulta de cobros y caja, sin modificarlos.',
+  ACCOUNTANT:   'Reporte de ingresos, lista de pacientes y consulta de cobros y caja, sin modificarlos.',
 };
 
 export const ROLE_OPTIONS = USER_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));

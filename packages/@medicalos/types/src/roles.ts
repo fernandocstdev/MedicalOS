@@ -40,6 +40,12 @@ export const BILLING_WRITE_ROLES = ['CLINIC_ADMIN', 'RECEPTIONIST'] as const sat
 /** Reembolsan, cancelan cobros y cambian el descuento de uno ya hecho. */
 export const BILLING_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 
+/** Ven el reporte de ingresos y descargan los pagos. */
+export const INCOME_REPORT_ROLES = ['CLINIC_ADMIN', 'ACCOUNTANT'] as const satisfies readonly UserRoleName[];
+
+/** Ven el reporte de citas, consultas y pacientes. */
+export const ACTIVITY_REPORT_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
+
 /** Roles que pueden dar de baja a un paciente. */
 export const PATIENT_DELETE_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 

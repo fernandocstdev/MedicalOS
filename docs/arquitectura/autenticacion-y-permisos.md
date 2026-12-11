@@ -99,7 +99,7 @@ remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) 
 | `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar horarios y bloqueos de cualquier médico; cobrar y manejar la caja |
 | `ASSISTANT` | Asistente | Ver, crear y editar pacientes; agendar y llevar el estado de las citas |
 | `NURSE` | Enfermería | Lo mismo que Asistente, más la información médica de la ficha y los signos vitales de las consultas (no la nota) |
-| `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición ni agenda, y la consulta de cobros y caja. Los reportes llegan después |
+| `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición ni agenda, la consulta de cobros y caja y el reporte de ingresos |
 
 Los grupos de roles por permiso (`PATIENT_RECORD_ROLES`, `PATIENT_DELETE_ROLES`, `CLINIC_SETTINGS_ROLES`,
 `USER_ADMIN_ROLES`…), la lista de roles (`USER_ROLES`) y las etiquetas (`ROLE_LABELS`) viven en [`@medicalos/types`](../../packages/@medicalos/types/src/roles.ts): la API
@@ -120,7 +120,8 @@ la de sucursales por [`branches.controller.spec.ts`](../../apps/api/src/branches
 servicios por [`services.controller.spec.ts`](../../apps/api/src/services/services.controller.spec.ts) y la de
 usuarios por [`users.controller.spec.ts`](../../apps/api/src/users/users.controller.spec.ts) y la de
 información médica por [`medical-record.spec.ts`](../../apps/api/src/patients/medical-record.spec.ts) y la de cobros y caja por
-[`billing.spec.ts`](../../apps/api/src/billing/billing.spec.ts).
+[`billing.spec.ts`](../../apps/api/src/billing/billing.spec.ts) y la de reportes por
+[`reports.spec.ts`](../../apps/api/src/reports/reports.spec.ts).
 Enfermería tiene los mismos permisos que Asistente en toda la tabla, salvo la información médica de la
 ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#consultas).
 
@@ -151,6 +152,9 @@ ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#co
 | `GET /charges`, `GET /charges/:id`, `GET /cash-sessions`, `GET /cash-sessions/:id` | ✓ | — | ✓ | — | ✓ |
 | `POST /charges`, `POST /charges/:id/payments`, `POST /cash-sessions`, `POST /cash-sessions/:id/movements`, `POST /cash-sessions/:id/closing` | ✓ | — | ✓ | — | — |
 | `POST /charges/:id/refunds`, `PATCH /charges/:id/discount`, `POST /charges/:id/cancellation` | ✓ | — | — | — | — |
+| `GET /reports/income`, `GET /reports/payments` | ✓ | — | — | — | ✓ |
+| `GET /reports/activity` | ✓ | — | — | — | — |
+| `GET /encounters/drafts` | ✓ | ✓ | — | — | — |
 | `GET /arco-requests`, `GET /arco-requests/:id`, `POST /arco-requests`, `PATCH /arco-requests/:id/resolution` | ✓ | — | — | — | — |
 
 "Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil
