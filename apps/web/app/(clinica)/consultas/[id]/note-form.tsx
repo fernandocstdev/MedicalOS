@@ -105,7 +105,7 @@ export function NoteForm({ encounterId, note }: { encounterId: string; note: Enc
               <div key={index} className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Input aria-label={`Diagnóstico ${index + 1}`} value={item.description} maxLength={300} placeholder="Diagnóstico"
-                    className="min-w-48 flex-1" aria-invalid={textError ? true : undefined}
+                    className="basis-full sm:flex-1 sm:basis-0" aria-invalid={textError ? true : undefined}
                     onChange={(event) => updateDiagnosis(index, { description: event.target.value })} />
                   <Input aria-label={`Código CIE-10 del diagnóstico ${index + 1}`} value={item.cie10Code ?? ''} maxLength={6} placeholder="CIE-10"
                     className="w-24" aria-invalid={codeError ? true : undefined}

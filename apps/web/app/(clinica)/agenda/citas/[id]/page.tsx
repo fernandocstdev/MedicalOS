@@ -32,11 +32,12 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
   const { encounter } = appointment;
   const own = me.user.providerId === provider.id;
   const isNurse = me.user.role === 'NURSE';
-  // El médico abre su consulta (también si la cita ya se completó sin nota); Enfermería, para tomar signos vitales
-  const opensEncounter = encounter?.status !== 'SIGNED' && appointment.status !== 'CANCELLED' && appointment.status !== 'NO_SHOW'
+  const day = localDateOf(appointment.startsAt, timeZone);
+  // El médico abre su consulta (también si la cita ya se completó sin nota); Enfermería, para tomar
+  // signos vitales. Nunca antes del día de la cita: la pasaría a "en consulta"
+  const opensEncounter = encounter?.status !== 'SIGNED' && appointment.status !== 'CANCELLED' && appointment.status !== 'NO_SHOW' && day <= todayIn(timeZone)
     && (own || (isNurse && appointment.status !== 'COMPLETED'));
   const seesEncounter = encounter !== null && (isNurse || hasRole(me.user.role, ENCOUNTER_WRITE_ROLES));
-  const day = localDateOf(appointment.startsAt, timeZone);
 
   const details: [string, React.ReactNode][] = [
     ['Paciente', (
