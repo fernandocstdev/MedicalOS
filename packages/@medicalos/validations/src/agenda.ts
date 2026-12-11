@@ -114,9 +114,24 @@ export const availabilityQuerySchema = z.object({
   message: 'Indica la duración o el servicio, no ambos', path: ['serviceId'],
 });
 
+const MAX_AVAILABILITY_DAYS = 7;
+
+/** Disponibilidad de varios médicos (o uno) en un rango de hasta una semana: lo que pinta el calendario. */
+export const availabilityRangeQuerySchema = z.object({
+  from:       calendarDateSchema,
+  to:         calendarDateSchema,
+  providerId: z.string().uuid().optional(),
+  branchId:   z.string().uuid().optional(),
+})
+  .refine((query) => query.from <= query.to, { message: 'Rango inválido', path: ['to'] })
+  .refine((query) => (Date.parse(query.to) - Date.parse(query.from)) / 86_400_000 < MAX_AVAILABILITY_DAYS, {
+    message: `Hasta ${MAX_AVAILABILITY_DAYS} días`, path: ['to'],
+  });
+
 export type CreateProviderInput      = z.infer<typeof createProviderSchema>;
 export type UpdateProviderInput      = z.infer<typeof updateProviderSchema>;
 export type ScheduleIntervalInput    = z.infer<typeof scheduleIntervalSchema>;
 export type WeeklyScheduleInput      = z.infer<typeof weeklyScheduleSchema>;
 export type CreateScheduleBlockInput = z.infer<typeof createScheduleBlockSchema>;
 export type AvailabilityQuery        = z.infer<typeof availabilityQuerySchema>;
+export type AvailabilityRangeQuery   = z.infer<typeof availabilityRangeQuerySchema>;

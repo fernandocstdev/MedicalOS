@@ -17,6 +17,8 @@ import { CalendarGrid, type CalendarColumn } from './calendar-grid';
 import { UrlSelect } from './url-select';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** Citas que se listan bajo el calendario antes de "Ver todas" */
+const LIST_LIMIT = 50;
 type View = 'dia' | 'semana' | 'consultorios';
 const VIEW_LABELS: Record<View, string> = { dia: 'Día', semana: 'Semana', consultorios: 'Consultorios' };
 
@@ -58,17 +60,14 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
   const days = view === 'semana'
     ? Array.from({ length: 7 }, (_, i) => shiftDate(weekStart(date), i))
     : [date];
-  const shown = showAll ? providers : [provider];
 
   const range = new URLSearchParams({ from: days[0], to: days.at(-1)! });
   if (!showAll) range.set('providerId', provider.id);
   if (filterBranch) range.set('branchId', filterBranch.id);
-  const [appointments, ...availabilities] = await Promise.all([
+  const [appointments, availabilities] = await Promise.all([
     apiFetch<Appointment[]>(`/appointments?${range}`),
-    ...shown.flatMap((item) => days.map((day) =>
-      apiFetch<Availability>(`/providers/${item.id}/availability?${new URLSearchParams({
-        date: day, ...(filterBranch ? { branchId: filterBranch.id } : {}),
-      })}`))),
+    // Una sola consulta para todos los médicos y días, en el orden de `providers`
+    apiFetch<Availability[]>(`/providers/availability?${range}`),
   ]);
   const nameOf = (providerId: string) => doctorName(providers.find((p) => p.id === providerId)!);
 
@@ -78,9 +77,10 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
         const item = providers.find((p) => p.id === availability.providerId)!;
         return {
           key:          `${item.id}-${availability.date}`,
-          title:        showAll ? doctorName(item) : formatShortDay(availability.date),
+          title:        showAll ? doctorName(item) : capitalize(formatShortDay(availability.date)),
           subtitle:     showAll ? item.specialty : undefined,
           isToday:      availability.date === today && (view === 'semana' || !showAll),
+          showNow:      availability.date === today,
           date:         availability.date,
           schedule:     availability.schedule,
           blocks:       availability.blocks,
@@ -113,6 +113,7 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
     return `/agenda?${next}`;
   };
   const active = appointments.filter((a) => a.status !== 'CANCELLED').length;
+  const listed = params.lista === 'todas' ? appointments : appointments.slice(0, LIST_LIMIT);
   const title  = view === 'semana'
     ? `Semana del ${formatLongDate(days[0]).replace(/^\w+, /, '')}`
     : formatLongDate(date);
@@ -126,7 +127,7 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
     <>
       <PageHeader
         title={capitalize(title)}
-        description={`${active} cita${active === 1 ? '' : 's'} · ${scope}`}
+        description={`${active.toLocaleString('es-MX')} cita${active === 1 ? '' : 's'} · ${scope}`}
         actions={<Button asChild><Link href={newHref}><PlusIcon /> Agendar cita</Link></Button>}
       />
 
@@ -185,24 +186,31 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
               Sin citas. Elige un espacio libre en el calendario para agendar.
             </p>
           ) : (
-            <ul className="flex flex-col divide-y">
-              {appointments.map((appointment) => (
-                <li key={appointment.id}>
-                  <Link href={`/agenda/citas/${appointment.id}`}
-                    className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm hover:bg-muted/50',
-                      appointment.status === 'CANCELLED' && 'text-muted-foreground')}>
-                    <span className="w-28 shrink-0 tabular-nums">
-                      {view === 'semana' && <span className="mr-1 text-muted-foreground">{formatShortDay(localDateOf(appointment.startsAt, timeZone))}</span>}
-                      {formatTime(appointment.startsAt, timeZone)}
-                    </span>
-                    <span className="min-w-40 flex-1 font-medium">{appointment.patient.firstName} {appointment.patient.lastName}</span>
-                    {showAll && <span className="text-muted-foreground">{doctorName(appointment.provider)}</span>}
-                    {showPlaces && <span className="text-muted-foreground">{where(appointment)}</span>}
-                    <AppointmentStatusChip status={appointment.status} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="flex flex-col divide-y">
+                {listed.map((appointment) => (
+                  <li key={appointment.id}>
+                    <Link href={`/agenda/citas/${appointment.id}`}
+                      className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm hover:bg-muted/50',
+                        appointment.status === 'CANCELLED' && 'text-muted-foreground')}>
+                      <span className="w-28 shrink-0 tabular-nums">
+                        {view === 'semana' && <span className="mr-1 text-muted-foreground">{formatShortDay(localDateOf(appointment.startsAt, timeZone))}</span>}
+                        {formatTime(appointment.startsAt, timeZone)}
+                      </span>
+                      <span className="min-w-40 flex-1 font-medium">{appointment.patient.firstName} {appointment.patient.lastName}</span>
+                      {showAll && <span className="text-muted-foreground">{doctorName(appointment.provider)}</span>}
+                      {showPlaces && <span className="text-muted-foreground">{where(appointment)}</span>}
+                      <AppointmentStatusChip status={appointment.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {listed.length < appointments.length && (
+                <Button asChild variant="outline" className="mt-3 w-full">
+                  <Link href={href({ lista: 'todas' })} scroll={false}>Ver las {appointments.length.toLocaleString('es-MX')} citas</Link>
+                </Button>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
@@ -229,6 +237,7 @@ function roomColumns(
     ])];
     return {
       key, title, isToday,
+      showNow:      isToday,
       subtitle:     providerIds.length > 0 ? providerIds.map(nameOf).join(', ') : 'Libre',
       date:         availabilities[0]?.date ?? '',
       schedule:     here.flatMap((availability) => availability.schedule.filter((window) => window.roomId === roomId)),

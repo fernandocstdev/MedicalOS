@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   availabilityQuerySchema,
+  availabilityRangeQuerySchema,
   createProviderSchema,
   createScheduleBlockSchema,
   weeklyScheduleSchema,
@@ -90,5 +91,17 @@ describe('availabilityQuerySchema', () => {
   it('lee la duración opcional de la query', () => {
     expect(availabilityQuerySchema.parse({ date: '2026-12-08', duration: '45' })).toEqual({ date: '2026-12-08', duration: 45 });
     expect(availabilityQuerySchema.parse({ date: '2026-12-08' })).toEqual({ date: '2026-12-08' });
+  });
+});
+
+describe('availabilityRangeQuerySchema', () => {
+  it('acepta de un día a una semana', () => {
+    expect(availabilityRangeQuerySchema.safeParse({ from: '2026-12-07', to: '2026-12-07' }).success).toBe(true);
+    expect(availabilityRangeQuerySchema.safeParse({ from: '2026-12-07', to: '2026-12-13', branchId: BRANCH_ID }).success).toBe(true);
+  });
+
+  it('rechaza más de siete días o un rango invertido', () => {
+    expect(availabilityRangeQuerySchema.safeParse({ from: '2026-12-07', to: '2026-12-14' }).success).toBe(false);
+    expect(availabilityRangeQuerySchema.safeParse({ from: '2026-12-08', to: '2026-12-07' }).success).toBe(false);
   });
 });

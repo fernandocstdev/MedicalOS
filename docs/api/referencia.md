@@ -308,6 +308,13 @@ Cada turno se divide en espacios de `durationMinutes` desde su inicio; se quitan
 empezaron y los que tocan un bloqueo, una cita no cancelada del médico o una cita de otro médico en
 el consultorio del turno. Cada espacio lleva la sucursal y el consultorio de su turno.
 
+### `GET /providers/availability?from=&to=`
+
+Disponibilidad de todos los médicos activos para cada día del rango (hasta 7 días): un arreglo con la
+respuesta de `GET /providers/:id/availability`, ordenado por médico (como `GET /providers`) y luego por
+fecha. Filtros opcionales: `providerId` (404 si no existe o está inactivo) y `branchId`. La usa el
+calendario para no hacer una petición por médico y día.
+
 ### `POST /providers`
 
 Solo `CLINIC_ADMIN`. Cuerpo: `userId` (usuario activo con rol `DOCTOR` o `CLINIC_ADMIN`),

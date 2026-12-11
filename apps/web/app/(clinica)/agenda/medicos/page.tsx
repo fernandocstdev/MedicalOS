@@ -35,12 +35,12 @@ export default async function ProvidersPage() {
             <TableBody>
               {providers.map((provider) => (
                 <TableRow key={provider.id}>
-                  <TableCell className="pl-4">
+                  <TableCell className="min-w-40 pl-4 whitespace-normal">
                     <Link href={`/agenda/medicos/${provider.id}`} className="font-medium text-primary hover:underline">
                       {doctorName(provider)}
                     </Link>
                   </TableCell>
-                  <TableCell>{provider.specialty}</TableCell>
+                  <TableCell className="min-w-32 whitespace-normal">{provider.specialty}</TableCell>
                   <TableCell className="hidden sm:table-cell tabular-nums">{provider.licenseNumber}</TableCell>
                   <TableCell className="pr-4">{provider.defaultDuration} min</TableCell>
                 </TableRow>
