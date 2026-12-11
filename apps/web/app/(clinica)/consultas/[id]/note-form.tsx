@@ -43,12 +43,23 @@ export function NoteForm({ encounterId, note }: { encounterId: string; note: Enc
   const [pending, startTransition] = useTransition();
   const dirty = Object.keys(changesBetween(saved, current)).length > 0;
 
-  // Cerrar o recargar con cambios sin guardar pide confirmación
+  // Salir con cambios sin guardar pide confirmación: al cerrar o recargar, y al seguir un enlace de la app
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const confirmLink = (event: MouseEvent) => {
+      const link = (event.target as Element).closest?.('a[href]');
+      if (!link || link.getAttribute('href')!.startsWith('#') || event.metaKey || event.ctrlKey) return;
+      if (window.confirm('La nota tiene cambios sin guardar. ¿Salir sin guardarlos?')) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
+    document.addEventListener('click', confirmLink, true);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      document.removeEventListener('click', confirmLink, true);
+    };
   }, [dirty]);
 
   const run = (next: 'save' | 'sign') => {

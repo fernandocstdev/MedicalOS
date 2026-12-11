@@ -35,7 +35,7 @@ export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id
   const isAdmin   = hasRole(me.user.role, PROVIDER_ADMIN_ROLES);
   const canManage = canManageSchedule(me.user.role, provider.userId === me.user.id);
   const profile   = {
-    specialty: provider.specialty, licenseNumber: provider.licenseNumber, defaultDuration: String(provider.defaultDuration),
+    specialty: provider.specialty, licenseNumber: provider.licenseNumber, degreeInstitution: provider.degreeInstitution ?? '', defaultDuration: String(provider.defaultDuration),
   };
 
   return (

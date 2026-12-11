@@ -33,6 +33,7 @@ export interface ProviderDto {
   lastName:        string;
   specialty:       string;
   licenseNumber:   string;
+  degreeInstitution: string | null;
   defaultDuration: number;
 }
 
@@ -302,6 +303,7 @@ function toDto(provider: ProviderWithUser): ProviderDto {
     lastName:        provider.user.lastName,
     specialty:       provider.specialty,
     licenseNumber:   provider.licenseNumber,
+    degreeInstitution: provider.degreeInstitution,
     defaultDuration: provider.defaultDuration,
   };
 }

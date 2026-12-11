@@ -169,6 +169,30 @@
 }
 
 
+/* Papel: documentos para imprimir, siempre claros aunque la app esté en modo oscuro */
+.paper {
+    --foreground: #050505;
+    --card: #FFFFFF;
+    --muted-foreground: #5E6169;
+    --destructive: #B42318;
+    --border: #E8E8EB;
+    color-scheme: light;
+    background: #FFFFFF;
+    color: var(--foreground);
+}
+@media print {
+    :root {
+        --background: #FFFFFF;
+        --foreground: #050505;
+        --card: #FFFFFF;
+        --muted-foreground: #5E6169;
+        --destructive: #B42318;
+        --border: #E8E8EB;
+        color-scheme: light;
+    }
+    @page { margin: 15mm; }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

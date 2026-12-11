@@ -9,4 +9,5 @@ export * from './user';
 export * from './signup';
 export * from './medical-history';
 export * from './encounter';
+export * from './document';
 export { z } from 'zod';

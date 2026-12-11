@@ -58,6 +58,7 @@ erDiagram
   encounters ||--o{ vital_signs : "mide"
   encounters ||--o{ encounter_diagnoses : "diagnostica"
   encounters ||--o{ encounter_addenda : "se corrige con"
+  encounters ||--o{ clinical_documents : "emite"
 
   users { uuid id string clerk_id string email enum role bool is_active }
   providers { uuid id uuid user_id string specialty string license_number int default_duration }
@@ -81,6 +82,7 @@ erDiagram
   vital_signs { uuid id uuid encounter_id decimal weight_kg smallint systolic timestamptz measured_at }
   encounter_diagnoses { uuid id uuid encounter_id string cie10_code string description bool is_primary }
   encounter_addenda { uuid id uuid encounter_id uuid author_id string reason string content }
+  clinical_documents { uuid id uuid encounter_id enum type int folio json content json letterhead timestamptz cancelled_at }
 ```
 
 ### `users`
@@ -227,6 +229,15 @@ La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especiali
 - Índice parcial `encounters_open_walk_in_key`: un profesional tiene una sola consulta abierta sin cita
   por apartado.
 
+### `clinical_documents`
+Recetas, órdenes de estudios, indicaciones, certificados y constancias, siempre de una consulta.
+
+- `content` es JSON según `type` ([`document.ts`](../../packages/@medicalos/validations/src/document.ts)) y
+  `letterhead` copia los datos impresos (clínica, domicilio, profesional y paciente) al emitir: así una
+  reimpresión es idéntica aunque después cambien.
+- **Inmutable**: un trigger (`document_immutable`) solo permite cancelarlo, una vez y con motivo.
+- `folio`: consecutivo de la clínica; puede tener saltos.
+
 ### `payments`
 Cobro a un paciente, opcionalmente ligado a una cita. Métodos `CASH`, `TRANSFER`, `CARD`; estados
 `PENDING`, `PAID`, `REFUNDED`. No incluye facturación (CFDI).
@@ -248,7 +259,7 @@ Bitácora append-only. Ver [auditoría](auditoria.md).
 
 ## Fuera del modelo por ahora
 
-Formularios por especialidad, odontograma, recetas, órdenes de estudios, adjuntos y facturas.
+Formularios por especialidad, odontograma, adjuntos y facturas.
 
 ## Tipos duplicados
 

@@ -1,7 +1,8 @@
 import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ENCOUNTER_ROLES, hasRole } from '@medicalos/types';
+import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPES, ENCOUNTER_ROLES, hasRole } from '@medicalos/types';
+import { DocumentList } from '@/components/document-list';
 import { ConfidentialChip, EncounterStatusChip } from '@/components/encounter-status';
 import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { doctorName, formatDateTime } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
+import type { DocumentSummary } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote } from '@/lib/encounters';
 import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
 import { ageFrom, SEX_LABELS } from '@/lib/patients';
@@ -37,7 +39,11 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
   }
   const timeZone = me.tenant.timezone;
   const { patient, provider, specialty, note, can } = encounter;
-  const medical = await apiFetch<MedicalRecord>(`/patients/${patient.id}/medical`);
+  const [medical, documents] = await Promise.all([
+    apiFetch<MedicalRecord>(`/patients/${patient.id}/medical`),
+    note ? apiFetch<DocumentSummary[]>(`/encounters/${encounter.id}/documents`) : Promise.resolve([]),
+  ]);
+  const issues = provider.id === me.user.providerId;
 
   return (
     <div className="max-w-4xl">
@@ -69,6 +75,24 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
           <p className="text-sm text-muted-foreground">
             Firmada por {encounter.signedBy.firstName} {encounter.signedBy.lastName}, cédula {encounter.licenseNumber}, el {formatDateTime(encounter.signedAt, timeZone)}.
           </p>
+        )}
+
+        {note && (
+          <Card>
+            <CardHeader><CardTitle>Documentos</CardTitle></CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <DocumentList documents={documents} timeZone={timeZone} />
+              {issues && (
+                <nav aria-label="Emitir documento" className="flex flex-wrap gap-2">
+                  {DOCUMENT_TYPES.map((type) => (
+                    <Button key={type} asChild variant="outline" size="sm">
+                      <Link href={`/consultas/${encounter.id}/documentos/nuevo?tipo=${type}`}>{DOCUMENT_TYPE_LABELS[type]}</Link>
+                    </Button>
+                  ))}
+                </nav>
+              )}
+            </CardContent>
+          </Card>
         )}
 
         {note && encounter.status === 'SIGNED' && (encounter.addenda.length > 0 || can.amend) && (

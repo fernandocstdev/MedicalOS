@@ -11,14 +11,17 @@ import { accessTo, canAmend, ENCOUNTER_INCLUDE, toDetail, toSummary, type Encoun
  * - SIGNED: la consulta ya está firmada
  * - NOT_SIGNED: solo una consulta firmada lleva adendas
  * - INCOMPLETE: faltan datos obligatorios para firmar (`missing`)
+ * - BRANCH_REQUIRED: hay que elegir con qué domicilio se emite el documento
+ * - ALREADY_CANCELLED: el documento ya estaba cancelado
  * - NO_PROVIDER_PROFILE / NOT_YOUR_ENCOUNTER / CONFIDENTIAL: permisos (403)
  */
 export type EncounterErrorCode =
   | 'APPOINTMENT_CLOSED' | 'SIGNED' | 'NOT_SIGNED' | 'INCOMPLETE'
+  | 'BRANCH_REQUIRED' | 'ALREADY_CANCELLED'
   | 'NO_PROVIDER_PROFILE' | 'NOT_YOUR_ENCOUNTER' | 'CONFIDENTIAL';
 
-const conflict  = (code: EncounterErrorCode, message: string, extra: object = {}) => new ConflictException({ code, message, ...extra });
-const forbidden = (code: EncounterErrorCode, message: string) => new ForbiddenException({ code, message });
+export const conflict  = (code: EncounterErrorCode, message: string, extra: object = {}) => new ConflictException({ code, message, ...extra });
+export const forbidden = (code: EncounterErrorCode, message: string) => new ForbiddenException({ code, message });
 
 type Actor = Pick<User, 'id' | 'role'>;
 
@@ -197,7 +200,8 @@ export class EncountersService {
     return this.get(db, user, id);
   }
 
-  private async load(db: PrismaClient, user: Actor, id: string): Promise<{ viewer: Viewer; row: EncounterRow }> {
+  /** La consulta, si quien pregunta puede ver al menos una parte. */
+  async load(db: PrismaClient, user: Actor, id: string): Promise<{ viewer: Viewer; row: EncounterRow }> {
     const [viewer, row] = await Promise.all([
       viewerOf(db, user),
       db.encounter.findFirst({ where: { id, specialtyRecord: { patient: { deletedAt: null } } }, include: ENCOUNTER_INCLUDE }),

@@ -49,6 +49,7 @@ function mockDb(options: { encounter?: object | null; appointment?: object | nul
   };
   const db = {
     encounter,
+    clinicalDocument: { findMany: jest.fn().mockResolvedValue([]) },
     provider: {
       findUnique:        jest.fn().mockImplementation(({ where }) => Promise.resolve(providers[where.userId] ?? null)),
       findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 'prov-doc', specialtyId: GENERAL.id, specialty: 'Medicina general' }),

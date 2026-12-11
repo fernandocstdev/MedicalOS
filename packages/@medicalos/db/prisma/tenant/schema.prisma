@@ -2,7 +2,7 @@
 // Las migraciones se generan contra el schema `tenant_template` (TENANT_DATABASE_URL)
 // y se aplican a cada schema de tenant con `prisma migrate deploy`.
 // Alcance MVP: sucursales y consultorios, usuarios, doctores, horarios, servicios, pacientes, citas, pagos,
-// expediente y consultas, solicitudes ARCO y auditoría.
+// expediente y consultas, documentos clínicos, solicitudes ARCO y auditoría.
 // Formularios por especialidad, odontograma y adjuntos se agregan después (ADR 0007).
 
 generator client {
@@ -41,6 +41,22 @@ enum EncounterStatus {
   DRAFT
   /// Firmada: la nota queda congelada (triggers) y solo se corrige con adendas
   SIGNED
+}
+
+/// Documento emitido desde una consulta
+enum DocumentType {
+  /// Receta
+  PRESCRIPTION
+  /// Orden de laboratorio o estudios
+  STUDY_ORDER
+  /// Indicaciones y cuidados
+  INSTRUCTIONS
+  /// Certificado médico
+  CERTIFICATE
+  /// Constancia de reposo
+  REST_NOTE
+  /// Constancia de asistencia
+  ATTENDANCE
 }
 
 enum PaymentMethod {
@@ -150,6 +166,8 @@ model User {
   encountersSigned        Encounter[]
   vitalSignsRecorded      VitalSigns[]
   addendaWritten          EncounterAddendum[]
+  documentsIssued         ClinicalDocument[]      @relation("DocumentIssuedBy")
+  documentsCancelled      ClinicalDocument[]      @relation("DocumentCancelledBy")
 
   @@map("users")
 }
@@ -192,17 +210,19 @@ model Room {
 
 /// Extensión clínica de un User con rol DOCTOR
 model Provider {
-  id              String   @id @default(uuid()) @db.Uuid
-  userId          String   @unique @map("user_id") @db.Uuid
-  specialty       String   @db.VarChar(100)
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @unique @map("user_id") @db.Uuid
+  specialty         String   @db.VarChar(100)
   /// Especialidad del catálogo que corresponde al texto de `specialty`; la mantiene la API
-  specialtyId     String?  @map("specialty_id") @db.Uuid
+  specialtyId       String?  @map("specialty_id") @db.Uuid
+  /// Institución que expidió el título; va impresa en las recetas (LGS, art. 83)
+  degreeInstitution String?  @map("degree_institution") @db.VarChar(150)
   /// Cédula profesional
-  licenseNumber   String   @unique @map("license_number") @db.VarChar(20)
+  licenseNumber     String   @unique @map("license_number") @db.VarChar(20)
   /// Duración estándar de consulta en minutos
-  defaultDuration Int      @default(30) @map("default_duration")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  defaultDuration   Int      @default(30) @map("default_duration")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user           User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
   specialtyRef   Specialty?               @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
@@ -506,6 +526,7 @@ model Encounter {
   vitalSigns      VitalSigns[]
   diagnoses       EncounterDiagnosis[]
   addenda         EncounterAddendum[]
+  documents       ClinicalDocument[]
 
   @@index([specialtyRecordId, createdAt])
   @@index([providerId, createdAt])
@@ -570,6 +591,31 @@ model EncounterAddendum {
 
   @@index([encounterId, createdAt])
   @@map("encounter_addenda")
+}
+
+/// Receta, orden, certificado… emitido desde una consulta. Inmutable: solo se cancela (trigger).
+model ClinicalDocument {
+  id            String       @id @default(uuid()) @db.Uuid
+  encounterId   String       @map("encounter_id") @db.Uuid
+  type          DocumentType
+  /// Consecutivo de la clínica; puede tener saltos
+  folio         Int          @unique @default(autoincrement())
+  /// Según `type`: ver document.ts en @medicalos/validations
+  content       Json
+  /// Datos impresos tal como estaban al emitir: clínica, sucursal, profesional y paciente
+  letterhead    Json
+  issuedById    String       @map("issued_by_id") @db.Uuid
+  issuedAt      DateTime     @default(now()) @map("issued_at") @db.Timestamptz(3)
+  cancelledAt   DateTime?    @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById String?      @map("cancelled_by_id") @db.Uuid
+  cancelReason  String?      @map("cancel_reason") @db.VarChar(300)
+
+  encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+  issuedBy    User      @relation("DocumentIssuedBy", fields: [issuedById], references: [id], onDelete: Restrict)
+  cancelledBy User?     @relation("DocumentCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+
+  @@index([encounterId, issuedAt])
+  @@map("clinical_documents")
 }
 
 model Payment {

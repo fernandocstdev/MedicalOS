@@ -1,7 +1,8 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { APPOINTMENT_STATUS_LABELS, ARCO_REQUEST_STATUS_LABELS, ARCO_REQUEST_TYPE_LABELS, type AppointmentStatusName } from '@medicalos/types';
+import { APPOINTMENT_STATUS_LABELS, ARCO_REQUEST_STATUS_LABELS, ARCO_REQUEST_TYPE_LABELS, DOCUMENT_TYPE_LABELS, type AppointmentStatusName } from '@medicalos/types';
+import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { doctorName, formatDateTime } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
@@ -11,9 +12,9 @@ import {
   ALLERGY_CATEGORY_LABELS, ALLERGY_SEVERITY_LABELS, BLOOD_TYPE_LABELS, HISTORY_TEXT_FIELDS, OBSTETRIC_FIELDS,
   STATUS_TEXT, SUBSTANCE_USE_LABELS,
 } from '@/lib/medical-record';
+import { documentText, formatFolio, type DocumentBody } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, vitalRows } from '@/lib/encounters';
 import { formatDate, formatPhone, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
-import { PrintButton } from './print-button';
 
 /**
  * Copia de los datos personales del paciente para atender el derecho de acceso.
@@ -130,6 +131,9 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
                         ] as const),
                         ...detail.addenda.map((addendum) => [
                           `Adenda (${dateTime(addendum.createdAt)}, ${doctorName(addendum.author)})`, `${addendum.reason}: ${addendum.content}`,
+                        ] as const),
+                        ...detail.documents.map((item) => [
+                          `${DOCUMENT_TYPE_LABELS[item.type]} ${formatFolio(item.folio)}${item.cancelledAt ? ' (cancelado)' : ''}`, documentText(item as DocumentBody),
                         ] as const),
                       ].filter(([, text]) => text).map(([label, text], i) => (
                         <div key={i}>

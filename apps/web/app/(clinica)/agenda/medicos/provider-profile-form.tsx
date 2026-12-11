@@ -12,7 +12,7 @@ import type { FormState } from './actions';
 
 interface Props {
   action:      (prev: FormState, formData: FormData) => Promise<FormState>;
-  initial?:    { specialty: string; licenseNumber: string; defaultDuration: string };
+  initial?:    { specialty: string; licenseNumber: string; degreeInstitution: string; defaultDuration: string };
   /** Solo al dar de alta: usuarios que pueden recibir perfil de médico */
   users?:      StaffUser[];
   cancelHref?: string;
@@ -60,6 +60,7 @@ export function ProviderProfileForm({ action, initial, users, cancelHref, specia
         {field('licenseNumber', 'Cédula profesional', <Input {...control('licenseNumber')} required inputMode="numeric" maxLength={8} />, '6 a 8 dígitos')}
         {field('defaultDuration', 'Duración de la consulta', <Input {...control('defaultDuration')} type="number" min={5} max={240} step={5} required />, 'Minutos')}
       </div>
+      {field('degreeInstitution', 'Institución que expidió el título', <Input {...control('degreeInstitution')} maxLength={150} placeholder="Universidad Nacional Autónoma de México" />, 'Se imprime en recetas y constancias')}
 
       <div className="flex justify-end gap-2">
         {cancelHref && <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>}

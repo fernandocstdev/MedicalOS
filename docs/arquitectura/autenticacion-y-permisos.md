@@ -135,6 +135,7 @@ ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#co
 | `GET /patients/:id/medical`, `PATCH …/medical/history`, `POST`/`DELETE …/medical/allergies`, `POST`/`DELETE …/medical/medications` | ✓ | ✓ | — | — | — |
 | `GET /patients/:id/encounters`, `POST /encounters`, `GET /encounters/:id`, `POST`/`DELETE /encounters/:id/vital-signs` | Ver abajo | Ver abajo | — | — | — |
 | `PATCH /encounters/:id`, `POST /encounters/:id/signature`, `POST /encounters/:id/addenda` | Ver abajo | Ver abajo | — | — | — |
+| `GET /patients/:id/documents`, `GET`/`POST /encounters/:id/documents`, `GET /documents/:id`, `POST /documents/:id/cancellation` | Ver abajo | Ver abajo | — | — | — |
 | `GET /specialties` | ✓ | ✓ | ✓ | ✓ | — |
 | `PATCH /clinic/privacy-notice` | ✓ | — | — | — | — |
 | `GET /users`, `GET /users/:id`, `POST /users`, `PATCH /users/:id`, `POST`/`DELETE /users/:id/invitation` | ✓ | — | — | — | — |
@@ -162,6 +163,9 @@ El rol solo abre la puerta; qué se lee o edita se decide por consulta
 | Otro profesional de la misma especialidad | Lee y agrega adendas | Lee y agrega adendas |
 | Otro médico, Administrador | Lee | Solo que existe |
 | Enfermería | Signos vitales, antes de firmar | Solo que existe |
+
+Los documentos (recetas, constancias) los lee quien lee completa la consulta, los emite quien la atiende y
+los cancela quien podría agregarle una adenda.
 
 Un administrador con perfil de médico cuenta como profesional de su especialidad. Como cambiar la
 especialidad de un perfil da acceso a su apartado, ese cambio queda en la bitácora (`provider.update`).

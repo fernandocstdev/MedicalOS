@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { optionalText } from './patient';
 
 /** Hora local de la clínica en formato 24 h `HH:mm`. */
 export const timeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora inválida (HH:mm)');
@@ -36,6 +37,7 @@ export const licenseNumberSchema = z
 const providerProfileFields = {
   specialty:       z.string().trim().min(1, 'Requerido').max(100, 'Máximo 100 caracteres'),
   licenseNumber:   licenseNumberSchema,
+  degreeInstitution: optionalText(150),
   defaultDuration: durationSchema,
 };
 

@@ -16,7 +16,7 @@ accede o modifica la información.
 | Bitácora no alterable | Hecho | Trigger append-only en `audit_logs` |
 | Consulta de la bitácora | Pendiente | |
 | Catálogos oficiales (CIE-10, CLUES, etc.) | Pendiente | El diagnóstico acepta un código CIE-10, sin compararlo con el catálogo |
-| Firma electrónica de documentos clínicos | Pendiente | |
+| Firma electrónica de documentos clínicos | Pendiente | Recetas y constancias se firman a mano al imprimirlas |
 
 ## NOM-004-SSA3-2012 — Del expediente clínico
 
@@ -26,6 +26,15 @@ accede o modifica la información.
 | Contenido mínimo del expediente (historia clínica, notas de evolución, etc.) | Parcial | Antecedentes en la ficha y nota de evolución por consulta; falta consentimiento informado |
 | Identificación del médico con cédula profesional | Hecho | Cédula del médico en la consulta firmada |
 | Notas no modificables una vez firmadas | Hecho | Triggers en `encounters`; correcciones en `encounter_addenda` |
+
+## Recetas (LGS y Reglamento de Insumos para la Salud)
+
+| Requisito | Estado | Dónde |
+|---|---|---|
+| Nombre, domicilio y cédula de quien prescribe, institución del título y fecha | Hecho | Membrete de la receta. El domicilio sale de la sucursal y la institución del perfil del médico: hay que capturarlos |
+| Dosis, vía, frecuencia y duración de cada medicamento | Hecho | Obligatorios al emitir |
+| Firma autógrafa | Manual | El documento deja el espacio: se imprime y se firma a mano |
+| Estupefacientes y psicotrópicos | No cubierto | Requieren recetario especial; no emitirlos desde aquí |
 
 ## LFPDPPP — Ley Federal de Protección de Datos Personales en Posesión de los Particulares
 

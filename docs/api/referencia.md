@@ -506,6 +506,21 @@ completa, salvo la lista.
 Errores con `code`: 409 `APPOINTMENT_CLOSED`, `SIGNED`, `NOT_SIGNED`, `INCOMPLETE` (con `missing`); 403
 `NO_PROVIDER_PROFILE`, `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
 
+### Documentos
+
+| Endpoint | Cuerpo | Auditoría |
+|---|---|---|
+| `GET /patients/:id/documents` | — Los 100 más recientes, sin los de consultas que no puede leer | `patient.documents.read` |
+| `GET /encounters/:id/documents` | — Los de una consulta | `encounter.documents.read` |
+| `POST /encounters/:id/documents` | `type`, `content` y `branchId` opcional (domicilio impreso; sin él, el de la consulta o el de la única sucursal) | `document.issue` |
+| `GET /documents/:id` | — Con `content` y `letterhead` | `document.read` |
+| `POST /documents/:id/cancellation` | `reason` (300) | `document.cancel` |
+
+`content` según `type`: `PRESCRIPTION` (`items`: `name`, `presentation`, `dose`, `route`, `frequency`,
+`duration`; `notes`), `STUDY_ORDER` (`items`: `name`, `notes`; `notes`), `REST_NOTE` (`startDate`, `days`,
+`body`), e `INSTRUCTIONS`, `CERTIFICATE` y `ATTENDANCE` (`body`). Errores: 409 `BRANCH_REQUIRED`,
+`ALREADY_CANCELLED`; 403 `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
+
 `GET /specialties` devuelve el catálogo de especialidades (`id`, `name`, `confidential`).
 
 ## Cuenta
