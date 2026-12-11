@@ -38,7 +38,7 @@ Usuario y clínica de la sesión.
 
 ```json
 {
-  "user":   { "id": "…", "email": "ana@clinica.mx", "firstName": "Ana", "lastName": "Pérez", "role": "CLINIC_ADMIN" },
+  "user":   { "id": "…", "email": "ana@clinica.mx", "firstName": "Ana", "lastName": "Pérez", "role": "CLINIC_ADMIN", "providerId": null },
   "tenant": { "slug": "clinicaabc", "name": "Clínica ABC", "status": "ACTIVE", "plan": "STARTER", "timezone": "America/Mexico_City" }
 }
 ```
@@ -166,7 +166,8 @@ responden el `MedicalRecord` completo y 404 si el paciente no existe o está dad
 
 Solo `CLINIC_ADMIN`. Copia de los datos personales para atender el derecho de acceso; incluye
 pacientes dados de baja (`deletedAt`). Incluye `medical` (el `MedicalRecord`, con las alergias y
-medicamentos quitados y su `removedAt`). Auditado (`patient.export`). 404 si no existe.
+medicamentos quitados y su `removedAt`) y `encounters` (las confidenciales que el administrador no puede
+leer van con `detail: null`). Auditado (`patient.export`). 404 si no existe.
 
 ```json
 {
@@ -443,6 +444,7 @@ endpoints de `/appointments` exigen un rol de agenda (todos salvo Contador).
 | `branch` | objeto | `id`, `name` |
 | `room` | objeto \| null | `id`, `name`; `null` si el turno no tiene consultorio |
 | `service` | objeto \| null | `id`, `name`, `price` (precio actual del catálogo); `null` si se agendó sin servicio |
+| `encounter` | objeto \| null | `id`, `status` de su consulta, si ya se abrió |
 
 ### `GET /appointments?from=…&to=…&providerId=…&patientId=…&branchId=…`
 
@@ -483,6 +485,28 @@ Responden `{ "code": "…", "message": "…" }` para que la interfaz muestre su 
 | `INVALID_TRANSITION` | El cambio de estado no está permitido o la cita cambió mientras tanto |
 | `TOO_EARLY` | Marcar `NO_SHOW` antes de la hora de inicio, o `WAITING` antes del día de la cita |
 | `ALREADY_RESOLVED` | Resolver una solicitud ARCO que ya no está pendiente |
+
+## Consultas
+
+Validaciones en [`encounter.ts`](../../packages/@medicalos/validations/src/encounter.ts); quién lee y edita
+qué, en [permisos](../arquitectura/autenticacion-y-permisos.md#consultas). Todos responden la consulta
+completa, salvo la lista.
+
+| Endpoint | Cuerpo | Auditoría |
+|---|---|---|
+| `GET /patients/:id/encounters` | — Las 100 más recientes, resumidas; las que no puede leer, con `access: "NONE"` y sin contenido | `patient.encounters.read` |
+| `POST /encounters` | `appointmentId` o `patientId` (sin cita). Devuelve la que ya exista. El médico la inicia y la cita pasa a `IN_PROGRESS`; Enfermería solo la abre | `encounter.open` |
+| `GET /encounters/:id` | — `note` es `null` para Enfermería | `encounter.read` |
+| `PATCH /encounters/:id` | `reason` (500), `currentIllness`, `physicalExam`, `plan` (5000), `prognosis` (1000), `diagnoses` (reemplaza la lista: `description`, `cie10Code` opcional, `isPrimary`) | `encounter.update` |
+| `POST /encounters/:id/signature` | — Exige motivo, padecimiento, plan y un diagnóstico. Completa la cita si estaba en consulta | `encounter.sign` |
+| `POST /encounters/:id/vital-signs` | `weightKg`, `heightCm`, `systolic` y `diastolic` (juntas), `heartRate`, `respiratoryRate`, `temperatureC`, `spo2`, `glucose`; al menos uno | `encounter.vitals.add` |
+| `DELETE /encounters/:id/vital-signs/:vitalSignsId` | — Antes de firmar | `encounter.vitals.remove` |
+| `POST /encounters/:id/addenda` | `reason` (300), `content` (5000). Solo firmadas | `encounter.addendum.add` |
+
+Errores con `code`: 409 `APPOINTMENT_CLOSED`, `SIGNED`, `NOT_SIGNED`, `INCOMPLETE` (con `missing`); 403
+`NO_PROVIDER_PROFILE`, `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
+
+`GET /specialties` devuelve el catálogo de especialidades (`id`, `name`, `confidential`).
 
 ## Cuenta
 

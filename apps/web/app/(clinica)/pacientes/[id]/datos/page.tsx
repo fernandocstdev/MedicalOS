@@ -11,6 +11,7 @@ import {
   ALLERGY_CATEGORY_LABELS, ALLERGY_SEVERITY_LABELS, BLOOD_TYPE_LABELS, HISTORY_TEXT_FIELDS, OBSTETRIC_FIELDS,
   STATUS_TEXT, SUBSTANCE_USE_LABELS,
 } from '@/lib/medical-record';
+import { diagnosisText, NOTE_FIELDS, vitalRows } from '@/lib/encounters';
 import { formatDate, formatPhone, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
 import { PrintButton } from './print-button';
 
@@ -102,6 +103,47 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
             </dl>
           </section>
         ))}
+
+        <section>
+          <h2 className="mb-2 text-base font-semibold">Consultas ({data.encounters.length})</h2>
+          {data.encounters.length === 0 ? (
+            <p className="text-muted-foreground">Sin consultas registradas.</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {data.encounters.map(({ date, status, specialty, provider, detail }, index) => (
+                <li key={index} className="rounded-lg border p-4">
+                  <h3 className="font-medium">
+                    {dateTime(date)} · {specialty.name} · {doctorName(provider)}
+                    {status === 'DRAFT' && <span className="font-normal text-muted-foreground"> · sin firmar</span>}
+                  </h3>
+                  {!detail ? (
+                    <p className="mt-1 text-muted-foreground">
+                      Apartado confidencial: la copia la entrega un profesional de {specialty.name}.
+                    </p>
+                  ) : (
+                    <dl className="mt-2 flex flex-col gap-2">
+                      {[
+                        ...NOTE_FIELDS.map(({ name, label }) => [label, detail.note?.[name]] as const),
+                        ['Diagnósticos', detail.note?.diagnoses.map(diagnosisText).join('; ')] as const,
+                        ...detail.vitalSigns.map((vitals) => [
+                          `Signos vitales (${dateTime(vitals.measuredAt)})`, vitalRows(vitals).map((row) => row.join(': ')).join(' · '),
+                        ] as const),
+                        ...detail.addenda.map((addendum) => [
+                          `Adenda (${dateTime(addendum.createdAt)}, ${doctorName(addendum.author)})`, `${addendum.reason}: ${addendum.content}`,
+                        ] as const),
+                      ].filter(([, text]) => text).map(([label, text], i) => (
+                        <div key={i}>
+                          <dt className="text-muted-foreground">{label}</dt>
+                          <dd className="whitespace-pre-line">{text}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section>
           <h2 className="mb-2 text-base font-semibold">Citas ({data.appointments.length})</h2>

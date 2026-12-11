@@ -1,0 +1,141 @@
+import { Prisma } from '@medicalos/db';
+import { encounterAccess, type EncounterAccess, type Viewer } from './encounter-access';
+
+const NAME = { select: { firstName: true, lastName: true } } as const;
+type PersonName = { firstName: string; lastName: string };
+
+export const ENCOUNTER_INCLUDE = {
+  specialtyRecord: {
+    include: {
+      specialty: { select: { id: true, name: true, confidential: true } },
+      patient:   { select: { id: true, firstName: true, lastName: true, dateOfBirth: true, sex: true } },
+    },
+  },
+  provider:    { select: { id: true, specialtyId: true, licenseNumber: true, user: NAME } },
+  appointment: { select: { id: true, startsAt: true, status: true } },
+  signedBy:    NAME,
+  vitalSigns:  { include: { recordedBy: NAME }, orderBy: { measuredAt: 'desc' } },
+  diagnoses:   { orderBy: { position: 'asc' } },
+  addenda:     { include: { author: NAME }, orderBy: { createdAt: 'asc' } },
+} satisfies Prisma.EncounterInclude;
+export type EncounterRow = Prisma.EncounterGetPayload<{ include: typeof ENCOUNTER_INCLUDE }>;
+
+export interface DiagnosisDto { cie10Code: string | null; description: string; isPrimary: boolean }
+
+export interface EncounterSummaryDto {
+  id:         string;
+  status:     EncounterRow['status'];
+  /** Inicio de la consulta; si solo se tomaron signos vitales, cuándo se abrió */
+  date:       string;
+  started:    boolean;
+  specialty:  { id: string; name: string; confidential: boolean };
+  provider:   { id: string; firstName: string; lastName: string };
+  access:     EncounterAccess;
+  /** Vacíos si `access` no es `FULL` */
+  reason:     string | null;
+  diagnoses:  DiagnosisDto[];
+}
+
+export interface VitalSignsDto {
+  id:              string;
+  weightKg:        number | null;
+  heightCm:        number | null;
+  systolic:        number | null;
+  diastolic:       number | null;
+  heartRate:       number | null;
+  respiratoryRate: number | null;
+  temperatureC:    number | null;
+  spo2:            number | null;
+  glucose:         number | null;
+  measuredAt:      string;
+  recordedBy:      PersonName;
+}
+
+export interface EncounterNoteDto {
+  reason:         string | null;
+  currentIllness: string | null;
+  physicalExam:   string | null;
+  prognosis:      string | null;
+  plan:           string | null;
+  diagnoses:      DiagnosisDto[];
+}
+
+export interface AddendumDto { id: string; reason: string; content: string; createdAt: string; author: PersonName }
+
+export interface EncounterDto extends Omit<EncounterSummaryDto, 'reason' | 'diagnoses'> {
+  patient:     { id: string; firstName: string; lastName: string; dateOfBirth: string; sex: string };
+  appointment: { id: string; startsAt: string; status: string } | null;
+  licenseNumber: string;
+  vitalSigns:  VitalSignsDto[];
+  /** `null` si quien consulta solo puede ver los signos vitales */
+  note:        EncounterNoteDto | null;
+  signedAt:    string | null;
+  signedBy:    PersonName | null;
+  addenda:     AddendumDto[];
+  /** Qué puede hacer quien la consulta */
+  can: { edit: boolean; recordVitals: boolean; amend: boolean };
+}
+
+export const accessTo = (viewer: Viewer, row: EncounterRow) =>
+  encounterAccess(viewer, { providerId: row.providerId, specialty: row.specialtyRecord.specialty });
+
+const toDiagnosis = ({ cie10Code, description, isPrimary }: EncounterRow['diagnoses'][number]): DiagnosisDto =>
+  ({ cie10Code, description, isPrimary });
+
+export function toSummary(viewer: Viewer, row: EncounterRow): EncounterSummaryDto {
+  const access = accessTo(viewer, row);
+  return {
+    id:        row.id,
+    status:    row.status,
+    date:      (row.startedAt ?? row.createdAt).toISOString(),
+    started:   row.startedAt !== null,
+    specialty: row.specialtyRecord.specialty,
+    provider:  { id: row.provider.id, ...row.provider.user },
+    access,
+    reason:    access === 'FULL' ? row.reason : null,
+    diagnoses: access === 'FULL' ? row.diagnoses.map(toDiagnosis) : [],
+  };
+}
+
+export function toVitalSigns(row: EncounterRow['vitalSigns'][number]): VitalSignsDto {
+  const number = (value: Prisma.Decimal | null) => (value === null ? null : Number(value));
+  return {
+    id: row.id, weightKg: number(row.weightKg), heightCm: number(row.heightCm),
+    systolic: row.systolic, diastolic: row.diastolic, heartRate: row.heartRate, respiratoryRate: row.respiratoryRate,
+    temperatureC: number(row.temperatureC), spo2: row.spo2, glucose: row.glucose,
+    measuredAt: row.measuredAt.toISOString(), recordedBy: row.recordedBy,
+  };
+}
+
+/** Detalle de la consulta. Solo con acceso (`FULL` o `VITALS`): quien llama ya rechazó `NONE`. */
+export function toDetail(viewer: Viewer, row: EncounterRow): EncounterDto {
+  const { reason, diagnoses, ...summary } = toSummary(viewer, row);
+  const full   = summary.access === 'FULL';
+  const draft  = row.status === 'DRAFT';
+  const own    = viewer.provider?.id === row.providerId;
+  const patient = row.specialtyRecord.patient;
+  return {
+    ...summary,
+    patient:       { ...patient, dateOfBirth: patient.dateOfBirth.toISOString().slice(0, 10) },
+    appointment:   row.appointment && { ...row.appointment, startsAt: row.appointment.startsAt.toISOString() },
+    licenseNumber: row.provider.licenseNumber,
+    vitalSigns:    row.vitalSigns.map(toVitalSigns),
+    note: full
+      ? { reason, currentIllness: row.currentIllness, physicalExam: row.physicalExam, prognosis: row.prognosis, plan: row.plan, diagnoses }
+      : null,
+    signedAt: row.signedAt?.toISOString() ?? null,
+    signedBy: row.signedBy,
+    addenda:  full
+      ? row.addenda.map(({ id, reason: why, content, createdAt, author }) => ({ id, reason: why, content, createdAt: createdAt.toISOString(), author }))
+      : [],
+    can: {
+      edit:         draft && own,
+      recordVitals: draft && summary.access !== 'NONE',
+      amend:        !draft && full && canAmend(viewer, row),
+    },
+  };
+}
+
+/** Corrigen una nota firmada quien la atendió o un profesional de la misma especialidad (p. ej. si ya no trabaja ahí). */
+export const canAmend = ({ provider }: Viewer, row: EncounterRow) =>
+  provider !== null && (provider.id === row.providerId || provider.specialtyId === row.specialtyRecord.specialty.id);

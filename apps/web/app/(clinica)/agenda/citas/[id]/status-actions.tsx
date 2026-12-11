@@ -31,6 +31,8 @@ interface Props {
   started: boolean;
   /** Hoy es el día de la cita: habilita "Registrar llegada" */
   today:   boolean;
+  /** Quien la ve es el médico de la cita: la consulta se inicia desde su propio botón, no desde aquí */
+  ownEncounter: boolean;
 }
 
 /**
@@ -42,14 +44,14 @@ const PRIMARY_ORDER: Record<'today' | 'other', Target[]> = {
   other: ['COMPLETED', 'CONFIRMED', 'IN_PROGRESS'],
 };
 
-export function StatusActions({ id, status, started, today }: Props) {
+export function StatusActions({ id, status, started, today, ownEncounter }: Props) {
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<Target | null>(null);
   const [error, setError]     = useState<string>();
   const [reason, setReason]   = useState('');
 
   const targets = APPOINTMENT_TRANSITIONS[status].filter((target): target is Target =>
-    target !== 'PENDING' && (target !== 'NO_SHOW' || started) && (target !== 'WAITING' || today));
+    target !== 'PENDING' && (target !== 'NO_SHOW' || started) && (target !== 'WAITING' || today) && (target !== 'IN_PROGRESS' || !ownEncounter));
   if (targets.length === 0) return null;
 
   const run = (target: Target, cancellationReason?: string) => {
@@ -62,7 +64,7 @@ export function StatusActions({ id, status, started, today }: Props) {
     });
   };
   const primary = PRIMARY_ORDER[today ? 'today' : 'other'].find((target) => targets.includes(target));
-  const variantOf = (target: Target) => (target === primary ? 'default' : ACTIONS[target].variant);
+  const variantOf = (target: Target) => (ownEncounter && target !== 'CANCELLED' ? 'outline' : target === primary ? 'default' : ACTIONS[target].variant);
 
   return (
     <div className="flex flex-col gap-3">

@@ -1,0 +1,95 @@
+import type { VitalName } from '@medicalos/validations';
+
+export type EncounterStatus = 'DRAFT' | 'SIGNED';
+/** `FULL`: la nota; `VITALS`: solo signos vitales; `NONE`: confidencial, solo se sabe que existe. */
+export type EncounterAccess = 'FULL' | 'VITALS' | 'NONE';
+type PersonName = { firstName: string; lastName: string };
+
+export interface Diagnosis { cie10Code: string | null; description: string; isPrimary: boolean }
+
+/** Cada elemento de `GET /patients/:id/encounters`. */
+export interface EncounterSummary {
+  id:        string;
+  status:    EncounterStatus;
+  date:      string;
+  /** `false`: solo se abrió para tomar signos vitales */
+  started:   boolean;
+  specialty: { id: string; name: string; confidential: boolean };
+  provider:  { id: string; firstName: string; lastName: string };
+  access:    EncounterAccess;
+  reason:    string | null;
+  diagnoses: Diagnosis[];
+}
+
+export type VitalSigns = Record<VitalName, number | null> & { id: string; measuredAt: string; recordedBy: PersonName };
+
+export interface EncounterNote {
+  reason:         string | null;
+  currentIllness: string | null;
+  physicalExam:   string | null;
+  prognosis:      string | null;
+  plan:           string | null;
+  diagnoses:      Diagnosis[];
+}
+
+export interface Addendum { id: string; reason: string; content: string; createdAt: string; author: PersonName }
+
+/** `GET /encounters/:id` */
+export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'> {
+  patient:       { id: string; firstName: string; lastName: string; dateOfBirth: string; sex: 'MALE' | 'FEMALE' | 'OTHER' };
+  appointment:   { id: string; startsAt: string; status: string } | null;
+  licenseNumber: string;
+  vitalSigns:    VitalSigns[];
+  note:          EncounterNote | null;
+  signedAt:      string | null;
+  signedBy:      PersonName | null;
+  addenda:       Addendum[];
+  can:           { edit: boolean; recordVitals: boolean; amend: boolean };
+}
+
+/** Consulta en la copia ARCO; `detail` es `null` si es confidencial para quien la genera. */
+export interface EncounterExport extends Pick<EncounterSummary, 'date' | 'status' | 'specialty' | 'provider'> {
+  detail: Pick<Encounter, 'note' | 'vitalSigns' | 'addenda' | 'signedAt'> | null;
+}
+
+/** Campos de la nota, en el orden de la nota de evolución (NOM-004). */
+export const NOTE_FIELDS = [
+  { name: 'reason',         label: 'Motivo de consulta',              rows: 2, max: 500,  required: true,  placeholder: '' },
+  { name: 'currentIllness', label: 'Padecimiento actual o evolución', rows: 5, max: 5000, required: true,  placeholder: 'Inicio, síntomas, evolución, tratamientos previos…' },
+  { name: 'physicalExam',   label: 'Exploración física',              rows: 4, max: 5000, required: false, placeholder: '' },
+  { name: 'plan',           label: 'Plan e indicaciones',             rows: 5, max: 5000, required: true,  placeholder: 'Tratamiento, estudios, cuidados y próxima cita' },
+  { name: 'prognosis',      label: 'Pronóstico',                      rows: 2, max: 1000, required: false, placeholder: '' },
+] as const;
+
+export type NoteFieldName = (typeof NOTE_FIELDS)[number]['name'];
+
+/** Lo obligatorio para firmar, como lo devuelve la API en `missing`. */
+export const REQUIRED_LABELS: Record<string, string> = {
+  ...Object.fromEntries(NOTE_FIELDS.map(({ name, label }) => [name, label])),
+  diagnoses: 'Al menos un diagnóstico',
+};
+
+/** Índice de masa corporal, con un decimal. */
+export function bodyMassIndex({ weightKg, heightCm }: Pick<VitalSigns, 'weightKg' | 'heightCm'>): number | null {
+  if (!weightKg || !heightCm) return null;
+  return Math.round((weightKg / (heightCm / 100) ** 2) * 10) / 10;
+}
+
+/** Datos capturados de una toma: `['Presión', '120/80 mmHg']`; omite lo vacío. */
+export function vitalRows(vitals: VitalSigns): [string, string][] {
+  const bmi = bodyMassIndex(vitals);
+  const rows: [string, string | null][] = [
+    ['Presión', vitals.systolic === null ? null : `${vitals.systolic}/${vitals.diastolic} mmHg`],
+    ['Frec. cardiaca', vitals.heartRate === null ? null : `${vitals.heartRate} lpm`],
+    ['Frec. respiratoria', vitals.respiratoryRate === null ? null : `${vitals.respiratoryRate} rpm`],
+    ['Temperatura', vitals.temperatureC === null ? null : `${vitals.temperatureC} °C`],
+    ['Saturación', vitals.spo2 === null ? null : `${vitals.spo2} %`],
+    ['Glucosa', vitals.glucose === null ? null : `${vitals.glucose} mg/dL`],
+    ['Peso', vitals.weightKg === null ? null : `${vitals.weightKg} kg`],
+    ['Talla', vitals.heightCm === null ? null : `${vitals.heightCm} cm`],
+    ['IMC', bmi === null ? null : String(bmi)],
+  ];
+  return rows.filter((row): row is [string, string] => row[1] !== null);
+}
+
+export const diagnosisText = ({ cie10Code, description }: Diagnosis) => (cie10Code ? `${cie10Code} · ${description}` : description);

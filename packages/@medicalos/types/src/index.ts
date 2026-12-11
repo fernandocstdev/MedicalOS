@@ -93,3 +93,4 @@ export * from './tenant-slug';
 // Ciclo de la cita (compartido por web y API)
 export * from './appointments';
 export * from './arco';
+export * from './specialties';

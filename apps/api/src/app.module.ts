@@ -10,6 +10,7 @@ import { ClerkModule } from './clerk/clerk.module';
 import { ServicesModule } from './services/services.module';
 import { ClinicModule } from './clinic/clinic.module';
 import { ConfigModule } from './config/config.module';
+import { EncountersModule } from './encounters/encounters.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { PatientsModule } from './patients/patients.module';
@@ -18,6 +19,6 @@ import { TenancyModule } from './tenancy/tenancy.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
-  imports: [ConfigModule, ClerkModule, RateLimitModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, BranchesModule, ServicesModule, AgendaModule, AppointmentsModule, ArcoModule, UsersModule, AccountModule],
+  imports: [ConfigModule, ClerkModule, RateLimitModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, BranchesModule, ServicesModule, AgendaModule, AppointmentsModule, EncountersModule, ArcoModule, UsersModule, AccountModule],
 })
 export class AppModule {}

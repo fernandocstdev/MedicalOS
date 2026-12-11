@@ -98,7 +98,7 @@ remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) 
 | `DOCTOR` | Médico | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar **su propio** horario y bloqueos |
 | `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar horarios y bloqueos de cualquier médico |
 | `ASSISTANT` | Asistente | Ver, crear y editar pacientes; agendar y llevar el estado de las citas |
-| `NURSE` | Enfermería | Lo mismo que Asistente, más la información médica de la ficha. Signos vitales y notas de enfermería llegan con Consultas |
+| `NURSE` | Enfermería | Lo mismo que Asistente, más la información médica de la ficha y los signos vitales de las consultas (no la nota) |
 | `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición ni agenda. Su acceso real llega con Pagos y Reportes |
 
 Los grupos de roles por permiso (`PATIENT_RECORD_ROLES`, `PATIENT_DELETE_ROLES`, `CLINIC_SETTINGS_ROLES`,
@@ -121,7 +121,7 @@ servicios por [`services.controller.spec.ts`](../../apps/api/src/services/servic
 usuarios por [`users.controller.spec.ts`](../../apps/api/src/users/users.controller.spec.ts) y la de
 información médica por [`medical-record.spec.ts`](../../apps/api/src/patients/medical-record.spec.ts).
 Enfermería tiene los mismos permisos que Asistente en toda la tabla, salvo la información médica de la
-ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico.
+ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#consultas).
 
 | Endpoint | Admin | Médico | Recepción | Asistente | Contador |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -133,6 +133,9 @@ ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico.
 | `DELETE /patients/:id` | ✓ | — | — | — | — |
 | `GET /patients/:id/export` | ✓ | — | — | — | — |
 | `GET /patients/:id/medical`, `PATCH …/medical/history`, `POST`/`DELETE …/medical/allergies`, `POST`/`DELETE …/medical/medications` | ✓ | ✓ | — | — | — |
+| `GET /patients/:id/encounters`, `POST /encounters`, `GET /encounters/:id`, `POST`/`DELETE /encounters/:id/vital-signs` | Ver abajo | Ver abajo | — | — | — |
+| `PATCH /encounters/:id`, `POST /encounters/:id/signature`, `POST /encounters/:id/addenda` | Ver abajo | Ver abajo | — | — | — |
+| `GET /specialties` | ✓ | ✓ | ✓ | ✓ | — |
 | `PATCH /clinic/privacy-notice` | ✓ | — | — | — | — |
 | `GET /users`, `GET /users/:id`, `POST /users`, `PATCH /users/:id`, `POST`/`DELETE /users/:id/invitation` | ✓ | — | — | — | — |
 | `GET /providers`, `GET /providers/:id`, `GET /providers/:id/availability` | ✓ | ✓ | ✓ | ✓ | — |
@@ -148,7 +151,22 @@ ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico.
 "Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil
 sea suyo (`canManageSchedule` en `@medicalos/types`); si no, 403.
 
+### Consultas
+
+El rol solo abre la puerta; qué se lee o edita se decide por consulta
+([`encounter-access.ts`](../../apps/api/src/encounters/encounter-access.ts)):
+
+| | Especialidad normal | Confidencial (psicología) |
+|---|---|---|
+| Quien atiende | Todo; edita y firma | Todo; edita y firma |
+| Otro profesional de la misma especialidad | Lee y agrega adendas | Lee y agrega adendas |
+| Otro médico, Administrador | Lee | Solo que existe |
+| Enfermería | Signos vitales, antes de firmar | Solo que existe |
+
+Un administrador con perfil de médico cuenta como profesional de su especialidad. Como cambiar la
+especialidad de un perfil da acceso a su apartado, ese cambio queda en la bitácora (`provider.update`).
+
 ## Pendiente
 
 - Sincronizar con webhooks de Clerk la salida de un miembro de la organización con `users.is_active`.
-- Permisos más finos que el rol (por ejemplo, que recepción no vea notas clínicas).
+- Permisos por sucursal.

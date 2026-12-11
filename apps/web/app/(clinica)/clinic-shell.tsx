@@ -1,7 +1,7 @@
 'use client';
 
 import { UserButton } from '@clerk/nextjs';
-import { CalendarDaysIcon, ChevronRightIcon, HouseIcon, MenuIcon, PanelLeftIcon, SettingsIcon, ShieldCheckIcon, UsersIcon, XIcon, type LucideIcon } from 'lucide-react';
+import { CalendarDaysIcon, ChevronRightIcon, HouseIcon, MenuIcon, PanelLeftIcon, SettingsIcon, ShieldCheckIcon, StethoscopeIcon, UsersIcon, XIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -32,6 +32,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   agenda: 'Agenda',
   medicos: 'Médicos',
   citas: 'Citas',
+  consultas: 'Consultas',
   nueva: 'Nueva',
   pacientes: 'Pacientes',
   nuevo: 'Nuevo',
@@ -47,12 +48,12 @@ const SEGMENT_LABELS: Record<string, string> = {
   antecedentes: 'Antecedentes',
 };
 /** Segmentos sin página propia: se muestran pero no enlazan. */
-const UNLINKED_SEGMENTS = new Set(['citas']);
+const UNLINKED_SEGMENTS = new Set(['citas', 'consultas']);
 /** Etiqueta de un id dinámico según la colección que lo contiene. */
-const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario' };
+const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', consultas: 'Consulta', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
-  agenda: CalendarDaysIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon,
+  agenda: CalendarDaysIcon, consultas: StethoscopeIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon,
 };
 
 function navGroups(isAdmin: boolean, showAgenda: boolean): NavGroup[] {

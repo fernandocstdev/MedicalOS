@@ -15,7 +15,8 @@ export default async function NewProviderPage() {
   const me = await getMe();
   if (!hasRole(me.user.role, PROVIDER_ADMIN_ROLES)) redirect('/agenda/medicos');
 
-  const users = (await apiFetch<StaffUser[]>('/users'))
+  const [staff, specialties] = await Promise.all([apiFetch<StaffUser[]>('/users'), apiFetch<{ name: string }[]>('/specialties')]);
+  const users = staff
     .filter((user) => user.isActive && !user.providerId && hasRole(user.role, PROVIDER_ELIGIBLE_ROLES));
 
   return (
@@ -32,7 +33,7 @@ export default async function NewProviderPage() {
               <Link href="/configuracion/usuarios/nuevo" className="text-primary hover:underline">Configuración → Usuarios</Link>.
             </p>
           ) : (
-            <ProviderProfileForm action={createProvider} users={users} cancelHref="/agenda/medicos" />
+            <ProviderProfileForm action={createProvider} users={users} cancelHref="/agenda/medicos" specialties={specialties.map(({ name }) => name)} />
           )}
         </CardContent>
       </Card>

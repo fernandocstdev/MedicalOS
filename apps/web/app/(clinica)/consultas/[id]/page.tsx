@@ -1,0 +1,151 @@
+import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ENCOUNTER_ROLES, hasRole } from '@medicalos/types';
+import { ConfidentialChip, EncounterStatusChip } from '@/components/encounter-status';
+import { PageHeader } from '@/components/page-header';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { doctorName, formatDateTime } from '@/lib/agenda';
+import { ApiError, apiFetch } from '@/lib/api-client';
+import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote } from '@/lib/encounters';
+import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
+import { ageFrom, SEX_LABELS } from '@/lib/patients';
+import { getMe } from '@/lib/session';
+import { AddendumForm } from './addendum-form';
+import { NoteForm } from './note-form';
+import { VitalsCard } from './vitals-card';
+
+/** `null`: sin permiso para leerla (confidencial o rol sin acceso). */
+async function loadEncounter(id: string): Promise<Encounter | null> {
+  try {
+    return await apiFetch<Encounter>(`/encounters/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
+    if (error instanceof ApiError && error.status === 403) return null;
+    throw error;
+  }
+}
+
+export default async function EncounterPage(props: PageProps<'/consultas/[id]'>) {
+  const { id } = await props.params;
+  const me = await getMe();
+  const encounter = hasRole(me.user.role, ENCOUNTER_ROLES) ? await loadEncounter(id) : null;
+  if (!encounter) {
+    return <Alert variant="destructive"><AlertDescription>No tienes permiso para ver esta consulta.</AlertDescription></Alert>;
+  }
+  const timeZone = me.tenant.timezone;
+  const { patient, provider, specialty, note, can } = encounter;
+  const medical = await apiFetch<MedicalRecord>(`/patients/${patient.id}/medical`);
+
+  return (
+    <div className="max-w-4xl">
+      <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
+        <Link href={`/pacientes/${patient.id}`}><ArrowLeftIcon /> Ficha del paciente</Link>
+      </Button>
+      <PageHeader
+        title={`${patient.firstName} ${patient.lastName}`}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            {ageFrom(patient.dateOfBirth)} años · {SEX_LABELS[patient.sex]} · {specialty.name} con {doctorName(provider)} · {formatDateTime(encounter.date, timeZone)}
+            <EncounterStatusChip status={encounter.status} />
+            {specialty.confidential && <ConfidentialChip />}
+          </span>
+        }
+        actions={encounter.appointment && (
+          <Button asChild variant="outline"><Link href={`/agenda/citas/${encounter.appointment.id}`}>Ver cita</Link></Button>
+        )}
+      />
+
+      <div className="flex flex-col gap-4">
+        <PatientContext medical={medical} />
+        <VitalsCard encounterId={encounter.id} vitalSigns={encounter.vitalSigns} canRecord={can.recordVitals} timeZone={timeZone} />
+
+        {note && (can.edit ? <NoteForm encounterId={encounter.id} note={note} /> : <ReadOnlyNote note={note} />)}
+        {!note && <p className="text-sm text-muted-foreground">La nota de la consulta solo la ven el médico y el administrador.</p>}
+
+        {encounter.signedAt && encounter.signedBy && (
+          <p className="text-sm text-muted-foreground">
+            Firmada por {encounter.signedBy.firstName} {encounter.signedBy.lastName}, cédula {encounter.licenseNumber}, el {formatDateTime(encounter.signedAt, timeZone)}.
+          </p>
+        )}
+
+        {note && encounter.status === 'SIGNED' && (encounter.addenda.length > 0 || can.amend) && (
+          <Card>
+            <CardHeader><CardTitle>Adendas</CardTitle></CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              {encounter.addenda.length > 0 && (
+                <ul className="flex flex-col divide-y">
+                  {encounter.addenda.map((addendum) => (
+                    <li key={addendum.id} className="py-3 text-sm first:pt-0 last:pb-0">
+                      <p className="font-medium">{addendum.reason}</p>
+                      <p className="whitespace-pre-line">{addendum.content}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {formatDateTime(addendum.createdAt, timeZone)} · {addendum.author.firstName} {addendum.author.lastName}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {can.amend && <AddendumForm encounterId={encounter.id} />}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Lo que conviene tener a la vista al atender: alergias, medicamentos y enfermedades crónicas. */
+function PatientContext({ medical }: { medical: MedicalRecord }) {
+  const { allergies, medications, history } = medical;
+  const rows: [string, string][] = [
+    ['Alergias', allergies.length > 0 ? allergies.map((a) => a.substance).join(', ') : STATUS_TEXT.allergies[medical.allergyStatus === 'NONE' ? 'NONE' : 'UNKNOWN']],
+    ['Medicamentos actuales', medications.length > 0
+      ? medications.map((m) => [m.name, m.dosage].filter(Boolean).join(' ')).join(', ')
+      : STATUS_TEXT.medications[medical.medicationStatus === 'NONE' ? 'NONE' : 'UNKNOWN']],
+    ['Enfermedades crónicas', history?.chronicConditions ?? '—'],
+  ];
+  return (
+    <dl className="grid gap-x-6 gap-y-3 rounded-xl border bg-card p-4 text-sm sm:grid-cols-3">
+      {rows.map(([label, text]) => {
+        const alert = label === 'Alergias' && allergies.length > 0;
+        return (
+          <div key={label}>
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className={alert ? 'flex items-center gap-1 font-medium text-destructive' : 'whitespace-pre-line'}>
+              {alert && <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />}{text}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function ReadOnlyNote({ note }: { note: EncounterNote }) {
+  return (
+    <Card>
+      <CardHeader><CardTitle>Nota de la consulta</CardTitle></CardHeader>
+      <CardContent>
+        <dl className="flex flex-col gap-4">
+          {NOTE_FIELDS.map(({ name, label }) => note[name] && (
+            <div key={name}>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="whitespace-pre-line">{note[name]}</dd>
+            </div>
+          ))}
+          {note.diagnoses.length > 0 && (
+            <div>
+              <dt className="text-sm text-muted-foreground">Diagnósticos</dt>
+              {note.diagnoses.map((item, index) => (
+                <dd key={index}>{diagnosisText(item)}{item.isPrimary && <span className="text-muted-foreground"> · Principal</span>}</dd>
+              ))}
+            </div>
+          )}
+        </dl>
+      </CardContent>
+    </Card>
+  );
+}

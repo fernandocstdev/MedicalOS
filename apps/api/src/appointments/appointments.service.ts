@@ -27,6 +27,8 @@ export interface AppointmentDto {
   room:               { id: string; name: string } | null;
   /** Servicio elegido al agendar; `price` es el precio actual del catálogo (`"600.00"`) */
   service:            { id: string; name: string; price: string } | null;
+  /** Consulta de la cita, si ya se abrió (sin contenido clínico) */
+  encounter:          { id: string; status: 'DRAFT' | 'SIGNED' } | null;
 }
 
 /**
@@ -50,6 +52,7 @@ const INCLUDE = {
   branch:   { select: { id: true, name: true } },
   room:     { select: { id: true, name: true } },
   service:  { select: { id: true, name: true, price: true } },
+  encounter: { select: { id: true, status: true } },
 } satisfies Prisma.AppointmentInclude;
 type AppointmentWithRelations = Prisma.AppointmentGetPayload<{ include: typeof INCLUDE }>;
 
@@ -197,5 +200,6 @@ function toDto(appointment: AppointmentWithRelations): AppointmentDto {
     branch:  appointment.branch,
     room:    appointment.room,
     service: appointment.service && { ...appointment.service, price: appointment.service.price.toFixed(2) },
+    encounter: appointment.encounter ?? null,
   };
 }

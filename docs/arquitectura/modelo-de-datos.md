@@ -49,6 +49,15 @@ erDiagram
   patients ||--o| patient_medical_history : "antecedentes"
   patients ||--o{ patient_allergies : "alergias"
   patients ||--o{ patient_medications : "medicamentos"
+  specialties ||--o{ providers : "ejerce"
+  specialties ||--o{ patient_specialty_records : "de"
+  patients ||--o{ patient_specialty_records : "apartados"
+  patient_specialty_records ||--o{ encounters : "consultas"
+  appointments |o--o| encounters : "se atiende en"
+  providers ||--o{ encounters : "atiende"
+  encounters ||--o{ vital_signs : "mide"
+  encounters ||--o{ encounter_diagnoses : "diagnostica"
+  encounters ||--o{ encounter_addenda : "se corrige con"
 
   users { uuid id string clerk_id string email enum role bool is_active }
   providers { uuid id uuid user_id string specialty string license_number int default_duration }
@@ -66,6 +75,12 @@ erDiagram
   patient_medical_history { uuid patient_id enum blood_type bool no_known_allergies bool no_current_medications text family_history }
   patient_allergies { uuid id uuid patient_id string substance enum category enum severity timestamptz removed_at }
   patient_medications { uuid id uuid patient_id string name string dosage timestamptz removed_at }
+  specialties { uuid id string name string search_name bool confidential }
+  patient_specialty_records { uuid id uuid patient_id uuid specialty_id uuid primary_provider_id }
+  encounters { uuid id uuid specialty_record_id uuid appointment_id uuid provider_id enum status timestamptz signed_at }
+  vital_signs { uuid id uuid encounter_id decimal weight_kg smallint systolic timestamptz measured_at }
+  encounter_diagnoses { uuid id uuid encounter_id string cie10_code string description bool is_primary }
+  encounter_addenda { uuid id uuid encounter_id uuid author_id string reason string content }
 ```
 
 ### `users`
@@ -191,6 +206,27 @@ stateDiagram-v2
   el servicio; sin él, la consulta estándar del médico.
   `appointments_room_no_overlap` impide dos citas no canceladas encimadas en el mismo consultorio.
 
+### `specialties` y `patient_specialty_records`
+Especialidades de la clínica (catálogo base sembrado por la migración) y el **apartado** de cada paciente
+en una especialidad, que se abre con su primera consulta. `providers.specialty` sigue siendo texto;
+`providers.specialty_id` es su especialidad del catálogo y lo mantiene la API (`resolveSpecialtyId`): si
+el texto no está en el catálogo, la agrega. Psicología y psiquiatría nacen `confidential`.
+
+### `encounters`, `vital_signs`, `encounter_diagnoses`, `encounter_addenda`
+La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especialidad.md)). Estados `DRAFT` y
+`SIGNED`. Los formularios por especialidad y el odontograma del ADR aún no existen.
+
+- `appointment_id` es único y opcional (paciente sin cita). `started_at` vacío: Enfermería la abrió para
+  tomar signos vitales y el médico aún no empieza.
+- **Firmada es inmutable.** Triggers rechazan cualquier cambio a la consulta, sus signos vitales y sus
+  diagnósticos (`encounter_signed`). Se corrige con `encounter_addenda`, que es append-only.
+- `vital_signs`: una fila por toma, con rangos en `CHECK` (los mismos de `VITAL_RANGES` en
+  `@medicalos/validations`). El IMC se calcula, no se guarda.
+- `encounter_diagnoses`: texto y código CIE-10 opcional, con a lo más un principal. Solo se valida la
+  forma del código; el catálogo oficial no está cargado.
+- Índice parcial `encounters_open_walk_in_key`: un profesional tiene una sola consulta abierta sin cita
+  por apartado.
+
 ### `payments`
 Cobro a un paciente, opcionalmente ligado a una cita. Métodos `CASH`, `TRANSFER`, `CARD`; estados
 `PENDING`, `PAID`, `REFUNDED`. No incluye facturación (CFDI).
@@ -212,7 +248,7 @@ Bitácora append-only. Ver [auditoría](auditoria.md).
 
 ## Fuera del modelo por ahora
 
-Expediente clínico (notas SOAP), diagnósticos, recetas, órdenes de estudios, adjuntos y facturas.
+Formularios por especialidad, odontograma, recetas, órdenes de estudios, adjuntos y facturas.
 
 ## Tipos duplicados
 

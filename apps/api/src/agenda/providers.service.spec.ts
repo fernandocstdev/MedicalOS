@@ -42,8 +42,9 @@ function mockDb() {
   const branch = { findMany: jest.fn().mockResolvedValue([{ id: BRANCH }]) };
   const room   = { findMany: jest.fn().mockResolvedValue([{ id: ROOM, branchId: BRANCH }]) };
   const $transaction = jest.fn().mockResolvedValue([]);
-  const db = { provider, user, schedule, scheduleBlock, appointment, branch, room, $transaction } as unknown as PrismaClient;
-  return { db, provider, user, schedule, scheduleBlock, appointment, branch, room, $transaction };
+  const specialty = { upsert: jest.fn().mockResolvedValue({ id: 'sp1' }) };
+  const db = { provider, specialty, user, schedule, scheduleBlock, appointment, branch, room, $transaction } as unknown as PrismaClient;
+  return { db, provider, specialty, user, schedule, scheduleBlock, appointment, branch, room, $transaction };
 }
 
 const service = new ProvidersService();
@@ -51,9 +52,18 @@ const input = { userId: DOCTOR_USER, specialty: 'Pediatría', licenseNumber: '12
 
 describe('ProvidersService.create', () => {
   it('registra a un usuario médico', async () => {
-    const { db, provider } = mockDb();
+    const { db, provider, specialty } = mockDb();
     await expect(service.create(db, PlanType.STARTER, input)).resolves.toMatchObject({ firstName: 'Ana', specialty: 'Pediatría' });
-    expect(provider.create.mock.calls[0][0].data).toEqual(input);
+    expect(provider.create.mock.calls[0][0].data).toEqual({ ...input, specialtyId: 'sp1' });
+    expect(specialty.upsert.mock.calls[0][0].where).toEqual({ searchName: 'pediatria' });
+  });
+
+  it('una especialidad nueva de psicología entra al catálogo como confidencial, aunque se escriba distinto', async () => {
+    const { db, specialty } = mockDb();
+    await service.create(db, PlanType.STARTER, { ...input, specialty: ' Psicóloga ' });
+    expect(specialty.upsert.mock.calls[0][0]).toMatchObject({ where: { searchName: 'psicologia' }, create: { confidential: true } });
+    await service.update(db, PROVIDER_ID, { specialty: 'Psicoterapia infantil' });
+    expect(specialty.upsert.mock.calls[1][0].create).toMatchObject({ name: 'Psicoterapia infantil', confidential: true });
   });
 
   it('respeta el límite de médicos del plan', async () => {

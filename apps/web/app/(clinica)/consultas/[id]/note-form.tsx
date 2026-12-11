@@ -1,0 +1,164 @@
+'use client';
+
+import { PlusIcon, XIcon } from 'lucide-react';
+import { useEffect, useState, useTransition } from 'react';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { NOTE_FIELDS, type Diagnosis, type EncounterNote, type NoteFieldName } from '@/lib/encounters';
+import { saveNote, signNote, type NoteChanges, type NoteResult } from '../actions';
+
+type Values = Record<NoteFieldName, string>;
+interface Draft { values: Values; diagnoses: Diagnosis[] }
+
+const toDraft = (note: EncounterNote): Draft => ({
+  values:    Object.fromEntries(NOTE_FIELDS.map(({ name }) => [name, note[name] ?? ''])) as Values,
+  diagnoses: note.diagnoses,
+});
+
+/** Lo que cambió entre lo guardado y lo capturado. Un renglón de diagnóstico vacío no cuenta. */
+function changesBetween(saved: Draft, current: Draft): NoteChanges {
+  const changes: NoteChanges = {};
+  for (const { name } of NOTE_FIELDS) {
+    if (saved.values[name].trim() !== current.values[name].trim()) changes[name] = current.values[name];
+  }
+  const diagnoses = current.diagnoses.filter((item) => item.description.trim() || item.cie10Code?.trim());
+  if (JSON.stringify(diagnoses) !== JSON.stringify(saved.diagnoses)) changes.diagnoses = diagnoses;
+  return changes;
+}
+
+/** Nota de la consulta en borrador: se guarda las veces que haga falta y se firma al terminar. */
+export function NoteForm({ encounterId, note }: { encounterId: string; note: EncounterNote }) {
+  const [saved, setSaved]     = useState(() => toDraft(note));
+  const [current, setCurrent] = useState(saved);
+  const [result, setResult]   = useState<NoteResult | null>(null);
+  const [task, setTask]       = useState<'save' | 'sign' | null>(null);
+  const [pending, startTransition] = useTransition();
+  const dirty = Object.keys(changesBetween(saved, current)).length > 0;
+
+  // Cerrar o recargar con cambios sin guardar pide confirmación
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const run = (next: 'save' | 'sign') => {
+    setTask(next);
+    startTransition(async () => {
+      // Sin renglones vacíos, para que los índices de los errores coincidan con lo que se ve
+      const draft = { ...current, diagnoses: current.diagnoses.filter((item) => item.description.trim() || item.cie10Code?.trim()) };
+      setCurrent(draft);
+      let outcome = await saveNote(encounterId, changesBetween(saved, draft));
+      if (outcome.ok) {
+        setSaved(draft);
+        if (next === 'sign') outcome = await signNote(encounterId);
+      }
+      setResult(outcome);
+      setTask(null);
+    });
+  };
+
+  const error = (name: string) => result?.fieldErrors?.[name];
+  const edit = (change: Partial<Draft>) => { setResult(null); setCurrent((draft) => ({ ...draft, ...change })); };
+  const setDiagnoses = (diagnoses: Diagnosis[]) => edit({
+    // Siempre hay un principal: si se quitó, lo es el primero
+    diagnoses: diagnoses.length > 0 && !diagnoses.some((item) => item.isPrimary)
+      ? diagnoses.map((item, i) => ({ ...item, isPrimary: i === 0 })) : diagnoses,
+  });
+  const updateDiagnosis = (index: number, change: Partial<Diagnosis>) =>
+    setDiagnoses(current.diagnoses.map((item, i) => (i === index ? { ...item, ...change } : item)));
+
+  const textField = ({ name, label, rows, max, required, placeholder }: (typeof NOTE_FIELDS)[number]) => (
+    <Field key={name} data-invalid={error(name) ? true : undefined}>
+      <FieldLabel htmlFor={name}>
+        {label}{!required && <span className="font-normal text-muted-foreground"> (opcional)</span>}
+      </FieldLabel>
+      <Textarea id={name} rows={rows} maxLength={max} placeholder={placeholder} value={current.values[name]} disabled={pending}
+        onChange={(event) => edit({ values: { ...current.values, [name]: event.target.value } })}
+        aria-invalid={error(name) ? true : undefined} aria-describedby={error(name) ? `${name}-error` : undefined} />
+      {error(name) && <FieldError id={`${name}-error`}>{error(name)}</FieldError>}
+    </Field>
+  );
+  const planIndex = NOTE_FIELDS.findIndex(({ name }) => name === 'plan');
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Nota de la consulta</CardTitle></CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        {NOTE_FIELDS.slice(0, planIndex).map(textField)}
+
+        <fieldset className="flex flex-col gap-3" disabled={pending}>
+          <legend className="mb-2 text-sm font-medium">Diagnósticos</legend>
+          {current.diagnoses.map((item, index) => {
+            const codeError = error(`diagnoses.${index}.cie10Code`);
+            const textError = error(`diagnoses.${index}.description`);
+            return (
+              <div key={index} className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input aria-label={`Diagnóstico ${index + 1}`} value={item.description} maxLength={300} placeholder="Diagnóstico"
+                    className="min-w-48 flex-1" aria-invalid={textError ? true : undefined}
+                    onChange={(event) => updateDiagnosis(index, { description: event.target.value })} />
+                  <Input aria-label={`Código CIE-10 del diagnóstico ${index + 1}`} value={item.cie10Code ?? ''} maxLength={6} placeholder="CIE-10"
+                    className="w-24" aria-invalid={codeError ? true : undefined}
+                    onChange={(event) => updateDiagnosis(index, { cie10Code: event.target.value || null })} />
+                  <label className="flex items-center gap-1.5 text-sm">
+                    <input type="radio" name="primary-diagnosis" checked={item.isPrimary} className="accent-primary"
+                      onChange={() => setDiagnoses(current.diagnoses.map((other, i) => ({ ...other, isPrimary: i === index })))} />
+                    Principal
+                  </label>
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar diagnóstico ${index + 1}`}
+                    onClick={() => setDiagnoses(current.diagnoses.filter((_, i) => i !== index))}>
+                    <XIcon />
+                  </Button>
+                </div>
+                {(textError || codeError) && <FieldError>{textError ?? codeError}</FieldError>}
+              </div>
+            );
+          })}
+          {error('diagnoses') && <FieldError>{error('diagnoses')}</FieldError>}
+          <Button type="button" variant="outline" size="sm" className="self-start" disabled={current.diagnoses.length >= 20}
+            onClick={() => setDiagnoses([...current.diagnoses, { cie10Code: null, description: '', isPrimary: current.diagnoses.length === 0 }])}>
+            <PlusIcon /> Agregar diagnóstico
+          </Button>
+        </fieldset>
+
+        {NOTE_FIELDS.slice(planIndex).map(textField)}
+        {result?.error && <Alert variant="destructive"><AlertDescription>{result.error}</AlertDescription></Alert>}
+      </CardContent>
+      <CardFooter className="flex-wrap justify-end gap-2 border-t">
+        <p role="status" className="mr-auto text-sm text-muted-foreground">
+          {dirty ? 'Cambios sin guardar' : result?.ok ? 'Guardado' : ''}
+        </p>
+        <Button type="button" variant="outline" disabled={pending || !dirty} onClick={() => run('save')}>
+          {task === 'save' ? 'Guardando…' : 'Guardar borrador'}
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button type="button" disabled={pending}>{task === 'sign' ? 'Firmando…' : 'Firmar y terminar'}</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Firmar esta consulta?</AlertDialogTitle>
+              <AlertDialogDescription>
+                La nota, los diagnósticos y los signos vitales ya no se podrán cambiar. Las correcciones se agregan como adenda.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Volver</AlertDialogCancel>
+              <AlertDialogAction onClick={() => run('sign')}>Firmar consulta</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardFooter>
+    </Card>
+  );
+}
