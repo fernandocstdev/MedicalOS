@@ -2,7 +2,7 @@ import { auth } from '@clerk/nextjs/server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { AGENDA_ROLES, BILLING_READ_ROLES, CLINIC_SETTINGS_ROLES, hasRole, ROLE_LABELS } from '@medicalos/types';
+import { AGENDA_ROLES, BILLING_READ_ROLES, CLINIC_SETTINGS_ROLES, hasRole, INCOME_REPORT_ROLES, ROLE_LABELS } from '@medicalos/types';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ApiError, isRootPortal } from '@/lib/api-client';
 import { getMe } from '@/lib/session';
@@ -42,6 +42,7 @@ export default async function ClinicLayout({ children }: { children: ReactNode }
       isAdmin={hasRole(me.user.role, CLINIC_SETTINGS_ROLES)}
       showAgenda={hasRole(me.user.role, AGENDA_ROLES)}
       showBilling={hasRole(me.user.role, BILLING_READ_ROLES)}
+      showReports={hasRole(me.user.role, INCOME_REPORT_ROLES)}
       sidebarCollapsed={(await cookies()).get('sidebar')?.value === 'collapsed'}
     >
       {children}

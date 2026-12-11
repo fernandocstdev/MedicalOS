@@ -25,7 +25,10 @@ export const forbidden = (code: EncounterErrorCode, message: string) => new Forb
 
 type Actor = Pick<User, 'id' | 'role'>;
 
+export interface DraftEncounterDto { id: string; startedAt: string; patient: { firstName: string; lastName: string } }
+
 const PATIENT_LIMIT = 100;
+const DRAFTS_LIMIT  = 20;
 
 /** Consultas: notas de evolución, signos vitales, diagnósticos, firma y adendas (NOM-004, ADR 0007). */
 @Injectable()
@@ -40,6 +43,18 @@ export class EncountersService {
       }),
     ]);
     return rows.map((row) => toSummary(viewer, row));
+  }
+
+  /** Consultas propias sin firmar, las más antiguas primero. */
+  async drafts(db: PrismaClient, user: Actor): Promise<DraftEncounterDto[]> {
+    const { provider } = await viewerOf(db, user);
+    if (!provider) return [];
+    const rows = await db.encounter.findMany({
+      where:   { providerId: provider.id, status: 'DRAFT', startedAt: { not: null } },
+      select:  { id: true, startedAt: true, specialtyRecord: { select: { patient: { select: { firstName: true, lastName: true } } } } },
+      orderBy: { startedAt: 'asc' }, take: DRAFTS_LIMIT,
+    });
+    return rows.map((row) => ({ id: row.id, startedAt: row.startedAt!.toISOString(), patient: row.specialtyRecord.patient }));
   }
 
   async get(db: PrismaClient, user: Actor, id: string): Promise<EncounterDto> {

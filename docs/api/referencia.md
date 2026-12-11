@@ -547,6 +547,18 @@ devuelven en pesos, como texto (`"600.00"`).
 Errores 409 con `code`: `ALREADY_CHARGED` (con `chargeId`), `BRANCH_REQUIRED`, `SERVICE_UNAVAILABLE`,
 `DISCOUNT_TOO_HIGH`, `AMOUNT_TOO_HIGH`, `CHARGE_CANCELLED`, `HAS_PAYMENTS`, `CASH_CLOSED`, `CASH_OPEN`.
 
+## Reportes
+
+Todos piden `from` y `to` (`AAAA-MM-DD`, ambos incluidos, hasta un año), en la zona horaria de la clínica.
+
+| Endpoint | Respuesta |
+|---|---|
+| `GET /reports/income` | Pagos menos reembolsos: total, serie por día (por mes si pasa de 31 días), por forma de pago, por profesional de la cita y por concepto cobrado; y lo que se debe hoy |
+| `GET /reports/activity` | Citas por estado, profesional y servicio; consultas iniciadas; pacientes nuevos, atendidos y recurrentes |
+| `GET /reports/payments` | Pagos y reembolsos uno por uno, para descargarlos. Auditado (`report.payments.export`) |
+
+`GET /encounters/drafts` devuelve las consultas propias sin firmar (hasta 20), para el inicio.
+
 ## Cuenta
 
 Endpoints del portal raíz, fuera de cualquier clínica: `@SessionOnly()` (token de Clerk del portal

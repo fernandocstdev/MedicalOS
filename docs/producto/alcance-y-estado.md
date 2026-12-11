@@ -47,16 +47,12 @@ Principios de producto:
 
 ## Funcionalidades por punto
 
-### 1. Dashboard (Inicio) — Inicial
+### 1. Dashboard (Inicio) — Hecho
 
-- Hecho: saludo con el rol, accesos rápidos (disponibilidad, pacientes, registrar paciente) y aviso de
-  solicitudes ARCO vencidas o por vencer para el administrador.
-- Falta:
-  - Indicadores: citas del día, pacientes atendidos y pendientes, cancelaciones, pacientes nuevos,
-    ingresos del día, semana y mes, cuentas por cobrar y evolución de ingresos.
-  - Accesos a iniciar consulta, registrar un pago y consultar expedientes.
-  - Inicio distinto por rol: el médico ve sus próximas consultas y expedientes recientes; recepción,
-    agenda, confirmaciones y pagos; el administrador, estadísticas e ingresos.
+- Hecho: inicio según el rol. Quien usa la agenda ve las citas del día y sus estados (el médico, solo las
+  suyas); el médico, sus consultas por firmar; recepción, lo que falta cobrar y la caja; el contador,
+  ingresos y saldos; el administrador, todo lo de la clínica y el aviso de solicitudes ARCO.
+- Falta: comparación contra periodos anteriores y expedientes recientes del médico.
 
 ### 2. Gestión de pacientes — Parcial
 
@@ -178,8 +174,11 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
   indicaciones; resultados de estudios autorizados; pagos y comprobantes; actualizar sus datos y
   recibir notificaciones. Una app móvil puede venir después reutilizando la misma API.
 
-### 11. Reportes y estadísticas — Pendiente
+### 11. Reportes y estadísticas — Parcial
 
+- Hecho: ingresos (por día o mes, forma de pago, profesional y concepto) y actividad (citas, consultas y
+  pacientes), por periodo, con impresión; descarga de los pagos en CSV para Excel.
+- Falta: gastos y utilidad, tasas comparadas y los reportes clínicos. Alcance completo:
 - Operativos: consultas por periodo, pacientes nuevos y recurrentes, cancelaciones, inasistencias,
   consultas por profesional y servicios más solicitados.
 - Financieros: ingresos por periodo, profesional y servicio; pagos pendientes; gastos y utilidad
@@ -289,7 +288,7 @@ documentos y cobre.
 | 7 | Documentos y recetas | Indispensable | Hecho; faltan plantillas y logotipo |
 | 8 | Servicios y pagos | Indispensable | Hecho; falta facturación (CFDI), paquetes y promociones |
 | 9 | Formularios por especialidad | Diferenciador | Pendiente |
-| 10 | Dashboard y reportes básicos | Indispensable | Inicial |
+| 10 | Dashboard y reportes básicos | Indispensable | Hecho |
 
 ## Fases
 
@@ -301,7 +300,7 @@ documentos y cobre.
 | 4 | Documentos y recetas | Hecho |
 | 5 | Pagos y servicios | Hecho |
 | 6 | Formularios personalizados | Pendiente |
-| 7 | Reportes y estadísticas | Pendiente |
+| 7 | Reportes y estadísticas | Básicos hechos |
 | 8 | Portal del paciente y WhatsApp | Pendiente |
 | 9 | Inventario, IA y telemedicina | Pendiente |
 
@@ -326,7 +325,7 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
    adjuntos, que necesitan almacenamiento de archivos.
 10. ~~**Cobros y caja**~~: hecho. Quedan para después el CFDI, los paquetes, las promociones y las tarifas
     por profesional.
-11. **Inicio por rol y reportes básicos**.
+11. ~~**Inicio por rol y reportes básicos**~~: hecho.
 12. **Diseño de inicio de sesión y registro**: rediseñar las pantallas de entrar y crear cuenta
     (`/sign-in`, `/sign-up`, la invitación) con el logo y los colores de MedicalOS, y alinear
     `/cuenta` y `/registro` al mismo estilo. Hoy usan los componentes de Clerk sin personalizar y,
