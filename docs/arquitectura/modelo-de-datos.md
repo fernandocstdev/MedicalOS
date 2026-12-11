@@ -42,8 +42,14 @@ erDiagram
   providers ||--o{ schedule_blocks : "bloqueos"
   providers ||--o{ appointments : "atiende"
   patients ||--o{ appointments : "agenda"
-  patients ||--o{ payments : "paga"
-  appointments ||--o{ payments : "se cobra en"
+  patients ||--o{ charges : "debe"
+  appointments |o--o{ charges : "se cobra en"
+  charges ||--|{ charge_items : "conceptos"
+  charges ||--o{ payments : "se paga con"
+  payments |o--o{ payments : "se reembolsa con"
+  branches ||--o{ cash_sessions : "caja"
+  cash_sessions |o--o{ payments : "recibe"
+  cash_sessions ||--o{ cash_movements : "entradas y salidas"
   patients ||--o{ arco_requests : "solicita"
   users ||--o{ arco_requests : "registra y resuelve"
   patients ||--o| patient_medical_history : "antecedentes"
@@ -70,7 +76,11 @@ erDiagram
   schedule_blocks { uuid id uuid provider_id timestamptz starts_at timestamptz ends_at }
   patients { uuid id string first_name string last_name date date_of_birth enum sex char curp string phone timestamptz deleted_at }
   appointments { uuid id uuid provider_id uuid patient_id uuid branch_id uuid room_id uuid service_id timestamptz starts_at timestamptz ends_at enum status }
-  payments { uuid id uuid patient_id uuid appointment_id decimal amount enum method enum status }
+  charges { uuid id int folio uuid patient_id uuid appointment_id uuid branch_id decimal total decimal paid timestamptz cancelled_at }
+  charge_items { uuid id uuid charge_id uuid service_id string description int quantity decimal unit_price }
+  payments { uuid id int folio uuid charge_id uuid refund_of_id decimal amount enum method uuid cash_session_id }
+  cash_sessions { uuid id uuid branch_id decimal opening_amount decimal expected_amount decimal counted_amount timestamptz closed_at }
+  cash_movements { uuid id uuid cash_session_id enum kind decimal amount string concept }
   audit_logs { uuid id uuid user_id string action string entity_type uuid entity_id json changes }
   arco_requests { uuid id uuid patient_id enum type enum status date received_on date due_on }
   patient_medical_history { uuid patient_id enum blood_type bool no_known_allergies bool no_current_medications text family_history }
@@ -238,9 +248,25 @@ Recetas, órdenes de estudios, indicaciones, certificados y constancias, siempre
 - **Inmutable**: un trigger (`document_immutable`) solo permite cancelarlo, una vez y con motivo.
 - `folio`: consecutivo de la clínica; puede tener saltos.
 
-### `payments`
-Cobro a un paciente, opcionalmente ligado a una cita. Métodos `CASH`, `TRANSFER`, `CARD`; estados
-`PENDING`, `PAID`, `REFUNDED`. No incluye facturación (CFDI).
+### `charges`, `charge_items` y `payments`
+Un cobro es la cuenta de un paciente, opcionalmente de una cita (una sola vigente por cita). Se paga en uno
+o varios pagos (`CASH`, `TRANSFER`, `CARD`). No incluye facturación (CFDI).
+
+- El estado se calcula: por cobrar, pago parcial, pagado o cancelado. `paid` es la suma de pagos menos
+  reembolsos; la API lo actualiza en la misma transacción que el pago, con la cuenta bloqueada.
+- `CHECK`: `total = subtotal - discount`, `0 <= paid <= total`, el descuento lleva motivo y solo se
+  cancela lo que no tiene dinero pagado.
+- Los conceptos copian nombre y precio del servicio.
+- Un reembolso es un pago con `refund_of_id` y motivo. La cuenta vuelve a deber ese monto: se ajusta con
+  descuento o se cancela.
+- Pagos y conceptos no se editan ni se borran (trigger `billing_append_only`); un cobro cancelado no cambia.
+
+### `cash_sessions` y `cash_movements`
+Turno de caja de una sucursal, con una sola abierta a la vez (índice parcial). El efectivo, cobrado o
+reembolsado, exige caja abierta (`payments_cash_check`); tarjeta y transferencia quedan ligadas a ella si la hay.
+
+- Efectivo esperado = apertura + cobros − reembolsos en efectivo + entradas − salidas. Al cerrar se guarda
+  junto con lo contado; una caja cerrada no cambia.
 
 ### `arco_requests`
 Solicitudes de derechos ARCO de un paciente (también de pacientes dados de baja). Tipos

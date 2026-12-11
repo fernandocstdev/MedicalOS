@@ -28,7 +28,7 @@ function mockDb() {
   };
   const empty = { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) };
   return {
-    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, encounter: empty, clinicalDocument: empty, provider: empty } as unknown as PrismaClient,
+    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, encounter: empty, clinicalDocument: empty, charge: empty, provider: empty } as unknown as PrismaClient,
     patient,
   };
 }

@@ -140,16 +140,16 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 - Generados desde la consulta, sin volver a capturar datos: PDF con plantillas personalizables,
   logotipo, datos y cédula del profesional, firma e historial de documentos generados.
 
-### 7. Gestión administrativa y financiera — Inicial (solo modelo)
+### 7. Gestión administrativa y financiera — Parcial
 
 - Hecho:
-  - Tabla `payments` (efectivo, transferencia, tarjeta; pendiente, pagado, reembolsado),
-    opcionalmente ligada a una cita. Sin pantallas.
+  - Cobros de una cita o un paciente: pagos parciales, descuentos, reembolsos, cancelación, recibo
+    imprimible y cuentas por cobrar.
+  - Caja por sucursal: apertura, entradas y salidas de efectivo, corte e historial.
   - Catálogo de servicios con precio y duración.
 - Falta:
-  - Cobros: pagos parciales, anticipos, pendientes, reembolsos, descuentos y cuentas por cobrar.
+  - Saldo a favor: un anticipo se registra hoy como pago parcial de un cobro.
   - Servicios: paquetes de sesiones, promociones y tarifas por profesional.
-  - Caja: apertura y cierre, ingresos y egresos, corte e historial.
   - Facturación (módulo opcional): RFC, razón social, régimen fiscal, uso de CFDI y emisión de
     CFDI 4.0 con un PAC.
 
@@ -287,7 +287,7 @@ documentos y cobre.
 | 5 | Gestión de consultas | Indispensable | Hecho |
 | 6 | Agenda y citas | Indispensable | Parcial (lo principal hecho) |
 | 7 | Documentos y recetas | Indispensable | Hecho; faltan plantillas y logotipo |
-| 8 | Servicios y pagos | Indispensable | Pendiente |
+| 8 | Servicios y pagos | Indispensable | Hecho; falta facturación (CFDI), paquetes y promociones |
 | 9 | Formularios por especialidad | Diferenciador | Pendiente |
 | 10 | Dashboard y reportes básicos | Indispensable | Inicial |
 
@@ -299,7 +299,7 @@ documentos y cobre.
 | 2 | Pacientes y expedientes clínicos | Pacientes hecho; expediente pendiente |
 | 3 | Consultas y agenda | Agenda casi lista; consultas pendiente |
 | 4 | Documentos y recetas | Hecho |
-| 5 | Pagos y servicios | Pendiente |
+| 5 | Pagos y servicios | Hecho |
 | 6 | Formularios personalizados | Pendiente |
 | 7 | Reportes y estadísticas | Pendiente |
 | 8 | Portal del paciente y WhatsApp | Pendiente |
@@ -324,7 +324,8 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
    odontograma y el catálogo CIE-10.
 9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas, el logotipo y los archivos
    adjuntos, que necesitan almacenamiento de archivos.
-10. **Cobros y caja**.
+10. ~~**Cobros y caja**~~: hecho. Quedan para después el CFDI, los paquetes, las promociones y las tarifas
+    por profesional.
 11. **Inicio por rol y reportes básicos**.
 12. **Diseño de inicio de sesión y registro**: rediseñar las pantallas de entrar y crear cuenta
     (`/sign-in`, `/sign-up`, la invitación) con el logo y los colores de MedicalOS, y alinear

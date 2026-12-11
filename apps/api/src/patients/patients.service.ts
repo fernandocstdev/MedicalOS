@@ -3,6 +3,7 @@ import { Prisma, type Patient, type PrismaClient, type Tenant, type User } from 
 import { PLAN_LIMITS, type PlanType } from '@medicalos/types';
 import type { CreatePatientInput, ListPatientsQuery, UpdatePatientInput } from '@medicalos/validations';
 import { exportEncounters, type EncounterExportDto } from '../encounters/encounter-export';
+import { exportCharges, type ChargeExportDto } from '../billing/charge-export';
 import { readMedicalRecord, type MedicalRecordDto } from './medical-record';
 
 export interface PatientDto {
@@ -51,6 +52,7 @@ export interface PatientExportDto {
   }[];
   /** Consultas; las confidenciales, sin contenido si quien exporta no puede leerlas */
   encounters:   EncounterExportDto[];
+  charges: ChargeExportDto[];
   arcoRequests: { type: string; status: string; receivedOn: string; resolvedAt: string | null }[];
   /** Información médica de la ficha, con las alergias y medicamentos quitados (historial) */
   medical:      MedicalRecordDto;
@@ -185,6 +187,7 @@ export class PatientsService {
       })),
       medical:    await readMedicalRecord(db, id, { includeRemoved: true }),
       encounters: await exportEncounters(db, id, viewer),
+      charges:    await exportCharges(db, id),
     };
   }
 

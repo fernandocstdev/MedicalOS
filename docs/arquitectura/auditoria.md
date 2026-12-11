@@ -9,7 +9,7 @@ de la clínica. Responde a la NOM-024 (ver [normativa](../cumplimiento/normativa
 | Columna | Contenido |
 |---|---|
 | `user_id` | Usuario que hizo la acción |
-| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add`, `patient.encounters.read`, `encounter.open`, `encounter.read`, `encounter.update`, `encounter.sign`, `encounter.vitals.add`, `encounter.vitals.remove`, `encounter.addendum.add`, `patient.documents.read`, `encounter.documents.read`, `document.issue`, `document.read`, `document.cancel` |
+| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add`, `patient.encounters.read`, `encounter.open`, `encounter.read`, `encounter.update`, `encounter.sign`, `encounter.vitals.add`, `encounter.vitals.remove`, `encounter.addendum.add`, `patient.documents.read`, `encounter.documents.read`, `document.issue`, `document.read`, `document.cancel`, `charge.read`, `charge.create`, `charge.pay`, `charge.refund`, `charge.discount`, `charge.cancel`, `cash.read`, `cash.open`, `cash.movement`, `cash.close` |
 | `entity_type` / `entity_id` | Entidad afectada (`Patient`, `Encounter`…, UUID) |
 | `changes` | `{ "fields": ["firstName", "phone"] }`: **solo los nombres** de los campos enviados |
 | `ip_address` | IP del request |

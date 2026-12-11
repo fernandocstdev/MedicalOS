@@ -1,13 +1,15 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
+import { BILLING_READ_ROLES, ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
 import { AppointmentStatusChip } from '@/components/appointment-status';
+import { ChargeList } from '@/components/charge-list';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { capitalize, doctorName, formatAppointmentDate, formatDateTime, formatTime, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
+import type { ChargeSummary } from '@/lib/billing';
 import { placeLabel, usesPlaces, type Branch } from '@/lib/branches';
 import { formatPrice } from '@/lib/services';
 import { formatPhone } from '@/lib/patients';
@@ -38,6 +40,9 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
   const opensEncounter = encounter?.status !== 'SIGNED' && appointment.status !== 'CANCELLED' && appointment.status !== 'NO_SHOW' && day <= todayIn(timeZone)
     && (own || (isNurse && appointment.status !== 'COMPLETED'));
   const seesEncounter = encounter !== null && (isNurse || hasRole(me.user.role, ENCOUNTER_WRITE_ROLES));
+
+  const charges = hasRole(me.user.role, BILLING_READ_ROLES)
+    ? await apiFetch<ChargeSummary[]>(`/charges?${new URLSearchParams({ appointmentId: appointment.id })}`) : null;
 
   const details: [string, React.ReactNode][] = [
     ['Paciente', (
@@ -99,6 +104,20 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
             </dl>
           </CardContent>
         </Card>
+
+        {charges && (
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle>Cobro</CardTitle>
+              {charges.every((charge) => charge.status === 'CANCELLED') && (
+                <Button asChild variant="outline" size="sm"><Link href={`/cobros/nuevo?cita=${appointment.id}`}>Cobrar</Link></Button>
+              )}
+            </CardHeader>
+            <CardContent>
+              {charges.length === 0 ? <p className="text-sm text-muted-foreground">Sin cobro.</p> : <ChargeList charges={charges} timeZone={timeZone} />}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

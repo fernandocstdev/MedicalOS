@@ -5,6 +5,7 @@ import { AppointmentsModule } from './appointments/appointments.module';
 import { ArcoModule } from './arco/arco.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
+import { BillingModule } from './billing/billing.module';
 import { BranchesModule } from './branches/branches.module';
 import { ClerkModule } from './clerk/clerk.module';
 import { ServicesModule } from './services/services.module';
@@ -19,6 +20,6 @@ import { TenancyModule } from './tenancy/tenancy.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
-  imports: [ConfigModule, ClerkModule, RateLimitModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, BranchesModule, ServicesModule, AgendaModule, AppointmentsModule, EncountersModule, ArcoModule, UsersModule, AccountModule],
+  imports: [ConfigModule, ClerkModule, RateLimitModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, BranchesModule, ServicesModule, AgendaModule, AppointmentsModule, EncountersModule, BillingModule, ArcoModule, UsersModule, AccountModule],
 })
 export class AppModule {}

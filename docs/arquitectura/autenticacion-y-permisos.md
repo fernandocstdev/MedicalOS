@@ -96,10 +96,10 @@ remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) 
 |---|---|---|
 | `CLINIC_ADMIN` | Administrador | Todo, incluida la baja de pacientes, el alta de médicos y las solicitudes ARCO |
 | `DOCTOR` | Médico | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar **su propio** horario y bloqueos |
-| `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar horarios y bloqueos de cualquier médico |
+| `RECEPTIONIST` | Recepción | Ver, crear y editar pacientes; agendar y llevar el estado de las citas; editar horarios y bloqueos de cualquier médico; cobrar y manejar la caja |
 | `ASSISTANT` | Asistente | Ver, crear y editar pacientes; agendar y llevar el estado de las citas |
 | `NURSE` | Enfermería | Lo mismo que Asistente, más la información médica de la ficha y los signos vitales de las consultas (no la nota) |
-| `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición ni agenda. Su acceso real llega con Pagos y Reportes |
+| `ACCOUNTANT` | Contador | Solo la lista de pacientes (datos mínimos), sin ficha ni edición ni agenda, y la consulta de cobros y caja. Los reportes llegan después |
 
 Los grupos de roles por permiso (`PATIENT_RECORD_ROLES`, `PATIENT_DELETE_ROLES`, `CLINIC_SETTINGS_ROLES`,
 `USER_ADMIN_ROLES`…), la lista de roles (`USER_ROLES`) y las etiquetas (`ROLE_LABELS`) viven en [`@medicalos/types`](../../packages/@medicalos/types/src/roles.ts): la API
@@ -119,7 +119,8 @@ solicitudes ARCO por [`arco.controller.spec.ts`](../../apps/api/src/arco/arco.co
 la de sucursales por [`branches.controller.spec.ts`](../../apps/api/src/branches/branches.controller.spec.ts) y la de
 servicios por [`services.controller.spec.ts`](../../apps/api/src/services/services.controller.spec.ts) y la de
 usuarios por [`users.controller.spec.ts`](../../apps/api/src/users/users.controller.spec.ts) y la de
-información médica por [`medical-record.spec.ts`](../../apps/api/src/patients/medical-record.spec.ts).
+información médica por [`medical-record.spec.ts`](../../apps/api/src/patients/medical-record.spec.ts) y la de cobros y caja por
+[`billing.spec.ts`](../../apps/api/src/billing/billing.spec.ts).
 Enfermería tiene los mismos permisos que Asistente en toda la tabla, salvo la información médica de la
 ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#consultas).
 
@@ -147,6 +148,9 @@ ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#co
 | `GET /services` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `POST /services`, `PATCH /services/:id` | ✓ | — | — | — | — |
 | `POST /branches`, `PATCH /branches/:id`, `POST /branches/:id/rooms`, `PATCH /branches/:id/rooms/:roomId` | ✓ | — | — | — | — |
+| `GET /charges`, `GET /charges/:id`, `GET /cash-sessions`, `GET /cash-sessions/:id` | ✓ | — | ✓ | — | ✓ |
+| `POST /charges`, `POST /charges/:id/payments`, `POST /cash-sessions`, `POST /cash-sessions/:id/movements`, `POST /cash-sessions/:id/closing` | ✓ | — | ✓ | — | — |
+| `POST /charges/:id/refunds`, `PATCH /charges/:id/discount`, `POST /charges/:id/cancellation` | ✓ | — | — | — | — |
 | `GET /arco-requests`, `GET /arco-requests/:id`, `POST /arco-requests`, `PATCH /arco-requests/:id/resolution` | ✓ | — | — | — | — |
 
 "Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil

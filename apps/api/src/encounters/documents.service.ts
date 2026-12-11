@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient, type Tenant, type User } from '@medicalos/db';
 import type { CancelDocumentInput, IssueDocumentInput } from '@medicalos/validations';
+import { resolveBranch } from '../branches/resolve-branch';
 import { viewerOf } from './encounter-access';
 import { accessTo, canAmend, ENCOUNTER_INCLUDE } from './encounter-dto';
 import { conflict, EncountersService, forbidden } from './encounters.service';
@@ -75,7 +76,7 @@ export class DocumentsService {
     if (viewer.provider?.id !== row.providerId) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only the treating provider can issue documents');
     const [provider, branch] = await Promise.all([
       db.provider.findUniqueOrThrow({ where: { id: row.providerId }, include: { user: NAME } }),
-      this.branchFor(db, input.branchId ?? row.branchId),
+      resolveBranch(db, input.branchId ?? row.branchId),
     ]);
     const { firstName, lastName, dateOfBirth, sex } = row.specialtyRecord.patient;
     const { specialty, licenseNumber, degreeInstitution } = provider;
@@ -119,18 +120,6 @@ export class DocumentsService {
     if (!row) throw new NotFoundException('Document not found');
     if (accessTo(viewer, row.encounter) !== 'FULL') throw forbidden('CONFIDENTIAL', 'No access to this encounter');
     return { row, canCancel: !row.cancelledAt && canAmend(viewer, row.encounter) };
-  }
-
-  /** La sucursal pedida; sin ella, la única activa. */
-  private async branchFor(db: PrismaClient, id: string | null) {
-    if (id) {
-      const branch = await db.branch.findUnique({ where: { id } });
-      if (!branch) throw new NotFoundException('Branch not found');
-      return branch;
-    }
-    const active = await db.branch.findMany({ where: { isActive: true }, take: 2 });
-    if (active.length !== 1) throw conflict('BRANCH_REQUIRED', 'Select a branch');
-    return active[0];
   }
 }
 

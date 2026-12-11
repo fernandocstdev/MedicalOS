@@ -18,10 +18,10 @@ export interface StaffMember {
 export const ROLE_HINTS: Record<UserRoleName, string> = {
   CLINIC_ADMIN: 'Todo, incluida la configuración de la clínica y el personal.',
   DOCTOR:       'Agenda, pacientes y su propio horario. Para dar consulta necesita perfil de médico.',
-  RECEPTIONIST: 'Agenda (incluidos los horarios de los médicos) y pacientes.',
+  RECEPTIONIST: 'Agenda (incluidos los horarios de los médicos), pacientes, cobros y caja.',
   ASSISTANT:    'Agenda y pacientes.',
-  NURSE:        'Agenda y pacientes. Signos vitales cuando llegue el módulo de consultas.',
-  ACCOUNTANT:   'Solo la lista de pacientes por ahora; pagos y reportes más adelante.',
+  NURSE:        'Agenda, pacientes y signos vitales en las consultas.',
+  ACCOUNTANT:   'Lista de pacientes y consulta de cobros y caja, sin modificarlos.',
 };
 
 export const ROLE_OPTIONS = USER_ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }));
