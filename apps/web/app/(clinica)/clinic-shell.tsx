@@ -5,6 +5,7 @@ import { CalendarDaysIcon, ChartColumnIcon, ChevronRightIcon, FileTextIcon, Hous
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { LogoMark } from '@/components/logo';
 import { cn } from '@/lib/utils';
 
 interface NavItem  { href: string; label: string; icon: LucideIcon }
@@ -235,7 +236,7 @@ function Sidebar({ groups, isActive, tenantName, userName, roleLabel, compact = 
   return (
     <div className="relative flex h-full flex-col gap-1 overflow-y-auto px-3 py-4">
       <div className={cn('mb-5 flex items-center gap-2.5 px-2', railCenter, !compact && 'pr-11', collapsed && 'md:flex-col md:gap-3')}>
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">M</span>
+        <LogoMark />
         <span className={cn('min-w-0 flex-1', tabletHidden)}>
           <span className="block text-[15px] leading-tight font-semibold">MedicalOS</span>
           <span className="block truncate text-xs text-muted-foreground">{tenantName}</span>

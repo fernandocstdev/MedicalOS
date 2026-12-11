@@ -1,3 +1,5 @@
+/* Clerk va debajo de las utilidades: así las clases de `lib/clerk-theme.ts` le ganan a sus estilos */
+@layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";

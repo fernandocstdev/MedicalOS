@@ -1,9 +1,10 @@
 import { SignUp } from '@clerk/nextjs';
+import type { Metadata } from 'next';
+import { AuthShell } from '@/components/auth-shell';
+import { authAppearance } from '@/lib/clerk-theme';
+
+export const metadata: Metadata = { title: 'Crea tu cuenta · MedicalOS' };
 
 export default function SignUpPage() {
-  return (
-    <main className="grid min-h-svh place-items-center p-4">
-      <SignUp />
-    </main>
-  );
+  return <AuthShell><SignUp appearance={authAppearance} /></AuthShell>;
 }

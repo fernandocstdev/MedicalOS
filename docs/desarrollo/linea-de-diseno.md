@@ -319,6 +319,9 @@ agrega nada solo para que una pantalla parezca más completa.
 | Para | Componente |
 | --- | --- |
 | Marco de la app | [`clinic-shell.tsx`](../../apps/web/app/(clinica)/clinic-shell.tsx) |
+| Marca (único lugar para cambiar el logo, junto con [`icon.svg`](../../apps/web/app/icon.svg)) | [`logo.tsx`](../../apps/web/components/logo.tsx) |
+| Pantallas de acceso | [`auth-shell.tsx`](../../apps/web/components/auth-shell.tsx) |
+| Estilo y textos de Clerk | [`clerk-theme.ts`](../../apps/web/lib/clerk-theme.ts) |
 | Encabezado de página | [`page-header.tsx`](../../apps/web/components/page-header.tsx) |
 | Pestañas de sección | [`section-tabs.tsx`](../../apps/web/components/section-tabs.tsx) |
 | Estado de una cita | [`appointment-status.tsx`](../../apps/web/components/appointment-status.tsx) |

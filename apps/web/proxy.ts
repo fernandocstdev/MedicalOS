@@ -7,7 +7,8 @@ export default clerkMiddleware(async (auth, request) => {
   if (!isPublicRoute(request)) {
     await auth.protect();
   }
-});
+  // Nuestras pantallas, no las alojadas de Clerk; relativas, para quedarse en el subdominio de la clínica
+}, { signInUrl: '/sign-in', signUpUrl: '/sign-up' });
 
 export const config = {
   matcher: [
