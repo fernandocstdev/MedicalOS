@@ -4,7 +4,7 @@ import type { UserRoleName } from '@medicalos/types';
 import { apiFetch } from './api-client';
 
 export interface Me {
-  user:   { id: string; email: string; firstName: string; lastName: string; role: UserRoleName };
+  user:   { id: string; email: string; firstName: string; lastName: string; role: UserRoleName; /** Su perfil de médico, si da consulta */ providerId: string | null };
   tenant: { slug: string; name: string; status: string; plan: string; timezone: string };
 }
 

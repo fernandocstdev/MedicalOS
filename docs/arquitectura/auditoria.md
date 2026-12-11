@@ -9,8 +9,8 @@ de la clínica. Responde a la NOM-024 (ver [normativa](../cumplimiento/normativa
 | Columna | Contenido |
 |---|---|
 | `user_id` | Usuario que hizo la acción |
-| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add` |
-| `entity_type` / `entity_id` | Entidad afectada (`Patient`, UUID) |
+| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add`, `patient.encounters.read`, `encounter.open`, `encounter.read`, `encounter.update`, `encounter.sign`, `encounter.vitals.add`, `encounter.vitals.remove`, `encounter.addendum.add` |
+| `entity_type` / `entity_id` | Entidad afectada (`Patient`, `Encounter`…, UUID) |
 | `changes` | `{ "fields": ["firstName", "phone"] }`: **solo los nombres** de los campos enviados |
 | `ip_address` | IP del request |
 | `created_at` | Momento del registro |

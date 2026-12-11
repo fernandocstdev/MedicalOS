@@ -45,8 +45,8 @@ export class PatientsController {
   @Get(':id/export')
   @Roles(...ARCO_ROLES)
   @Audit({ action: 'patient.export', entityType: 'Patient' })
-  export(@CurrentContext() { db, tenant }: RequestContext, @Param('id', uuid) id: string) {
-    return this.patients.export(db, tenant, id);
+  export(@CurrentContext() { db, tenant, user }: RequestContext, @Param('id', uuid) id: string) {
+    return this.patients.export(db, tenant, id, user);
   }
 
   @Post()

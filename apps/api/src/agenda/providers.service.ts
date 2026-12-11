@@ -22,6 +22,7 @@ import type {
   WeeklyScheduleInput,
 } from '@medicalos/validations';
 import { serviceForProvider } from '../services/services.service';
+import { resolveSpecialtyId } from './specialties';
 import { computeSlots } from './availability';
 import { dayOfWeekOf, localDateTimeToUtc, nextDate, zonedToUtc } from './zoned-time';
 
@@ -109,13 +110,15 @@ export class ProvidersService {
       throw new ForbiddenException(`Plan limit reached: ${maxDoctors} doctors`);
     }
 
-    const provider = await withConflictCheck(() => db.provider.create({ data: input, include: WITH_USER }));
+    const specialtyId = await resolveSpecialtyId(db, input.specialty);
+    const provider = await withConflictCheck(() => db.provider.create({ data: { ...input, specialtyId }, include: WITH_USER }));
     return toDto(provider);
   }
 
   async update(db: PrismaClient, id: string, input: UpdateProviderInput): Promise<ProviderDto> {
     await this.findOrFail(db, id);
-    const provider = await withConflictCheck(() => db.provider.update({ where: { id }, data: input, include: WITH_USER }));
+    const data = input.specialty === undefined ? input : { ...input, specialtyId: await resolveSpecialtyId(db, input.specialty) };
+    const provider = await withConflictCheck(() => db.provider.update({ where: { id }, data, include: WITH_USER }));
     return toDto(provider);
   }
 

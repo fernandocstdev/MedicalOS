@@ -1,0 +1,129 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { createAddendumSchema, createVitalSignsSchema, updateEncounterSchema, VITAL_NAMES } from '@medicalos/validations';
+import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { REQUIRED_LABELS, type Diagnosis, type Encounter, type NoteFieldName } from '@/lib/encounters';
+
+const MESSAGES: Record<string, string> = {
+  APPOINTMENT_CLOSED:  'La cita está cancelada o el paciente no asistió.',
+  SIGNED:              'La consulta ya está firmada. Recarga la página; las correcciones van en una adenda.',
+  NOT_SIGNED:          'La consulta aún no está firmada: corrige la nota directamente.',
+  NO_PROVIDER_PROFILE: 'Solo quien tiene perfil de médico puede iniciar una consulta.',
+  NOT_YOUR_ENCOUNTER:  'Solo el profesional que atiende puede hacer esto.',
+  CONFIDENTIAL:        'La especialidad es confidencial: solo la ven sus profesionales.',
+};
+
+/** Mensaje para un error esperado de la API; relanza los demás. */
+function errorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) throw error;
+  if (error.status === 429) return RATE_LIMITED_MESSAGE;
+  const body = error.body as { code?: string; missing?: string[] } | undefined;
+  if (body?.code === 'INCOMPLETE') return `Falta para firmar: ${(body.missing ?? []).map((field) => REQUIRED_LABELS[field] ?? field).join(', ')}.`;
+  if (body?.code && MESSAGES[body.code]) return MESSAGES[body.code];
+  if (error.status === 403) return 'Tu rol no puede hacer esto.';
+  if (error.status === 404) return 'Ya no existe. Recarga la página.';
+  if (error.status === 400) return 'Revisa los datos.';
+  throw error;
+}
+
+const path = (id: string) => `/encounters/${encodeURIComponent(id)}`;
+
+function refresh(encounter: Encounter) {
+  revalidatePath(`/consultas/${encounter.id}`);
+  revalidatePath(`/pacientes/${encounter.patient.id}`);
+  revalidatePath('/agenda', 'layout');
+}
+
+/** Abre la consulta de una cita o de un paciente sin cita y va a ella. */
+export async function openEncounter(input: { appointmentId: string } | { patientId: string }): Promise<string> {
+  let encounter: Encounter;
+  try {
+    encounter = await apiSend<Encounter>('POST', '/encounters', input);
+  } catch (error) {
+    return errorMessage(error);
+  }
+  refresh(encounter);
+  redirect(`/consultas/${encounter.id}`);
+}
+
+export type NoteChanges = Partial<Record<NoteFieldName, string>> & { diagnoses?: Diagnosis[] };
+
+export interface NoteResult {
+  ok:           boolean;
+  error?:       string;
+  /** Por campo: `plan`, `diagnoses.0.cie10Code` */
+  fieldErrors?: Record<string, string>;
+}
+
+/** Guarda solo lo que cambió, para que la bitácora registre exactamente qué campos se modificaron. */
+export async function saveNote(id: string, changes: NoteChanges): Promise<NoteResult> {
+  if (Object.keys(changes).length === 0) return { ok: true };
+  const parsed = updateEncounterSchema.safeParse(changes);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) fieldErrors[issue.path.join('.') || '_'] ??= issue.message;
+    return { ok: false, fieldErrors, error: fieldErrors._ ?? 'Revisa los campos marcados.' };
+  }
+  try {
+    refresh(await apiSend<Encounter>('PATCH', path(id), parsed.data));
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+  return { ok: true };
+}
+
+/** Firma la nota ya guardada. */
+export async function signNote(id: string): Promise<NoteResult> {
+  try {
+    refresh(await apiSend<Encounter>('POST', `${path(id)}/signature`));
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+  return { ok: true };
+}
+
+export interface EncounterFormState {
+  values?:      Record<string, string>;
+  fieldErrors?: Record<string, string>;
+  formError?:   string;
+  /** Se agregó: el formulario se vacía */
+  added?:       number;
+}
+
+async function addItem(
+  endpoint: string, fields: readonly string[], schema: typeof createVitalSignsSchema | typeof createAddendumSchema, formData: FormData,
+): Promise<EncounterFormState> {
+  const values = Object.fromEntries(fields.map((field) => [field, String(formData.get(field) ?? '')]));
+  const parsed = schema.safeParse(values);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0] ?? '_')] ??= issue.message;
+    return { values, fieldErrors };
+  }
+  try {
+    refresh(await apiSend<Encounter>('POST', endpoint, parsed.data));
+  } catch (error) {
+    return { values, formError: errorMessage(error) };
+  }
+  return { added: Date.now() };
+}
+
+export async function addVitalSigns(id: string, _prev: EncounterFormState, formData: FormData) {
+  return addItem(`${path(id)}/vital-signs`, VITAL_NAMES, createVitalSignsSchema, formData);
+}
+
+export async function addAddendum(id: string, _prev: EncounterFormState, formData: FormData) {
+  return addItem(`${path(id)}/addenda`, ['reason', 'content'], createAddendumSchema, formData);
+}
+
+/** Quita una toma de signos vitales. Devuelve un mensaje si falla. */
+export async function removeVitalSigns(id: string, vitalSignsId: string): Promise<string | null> {
+  try {
+    refresh(await apiSend<Encounter>('DELETE', `${path(id)}/vital-signs/${encodeURIComponent(vitalSignsId)}`));
+  } catch (error) {
+    return errorMessage(error);
+  }
+  return null;
+}

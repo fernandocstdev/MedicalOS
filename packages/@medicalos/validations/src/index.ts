@@ -8,4 +8,5 @@ export * from './service';
 export * from './user';
 export * from './signup';
 export * from './medical-history';
+export * from './encounter';
 export { z } from 'zod';

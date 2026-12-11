@@ -1,6 +1,7 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { placeLabel, usesPlaces, type Branch } from '@/lib/branches';
 import { formatPrice } from '@/lib/services';
 import { formatPhone } from '@/lib/patients';
 import { getMe } from '@/lib/session';
+import { OpenEncounterButton } from '../../../consultas/open-button';
 import { StatusActions } from './status-actions';
 
 async function loadAppointment(id: string): Promise<Appointment> {
@@ -27,6 +29,13 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
   const [me, appointment, branches] = await Promise.all([getMe(), loadAppointment(id), apiFetch<Branch[]>('/branches')]);
   const timeZone = me.tenant.timezone;
   const { patient, provider } = appointment;
+  const { encounter } = appointment;
+  const own = me.user.providerId === provider.id;
+  const isNurse = me.user.role === 'NURSE';
+  // El médico abre su consulta (también si la cita ya se completó sin nota); Enfermería, para tomar signos vitales
+  const opensEncounter = encounter?.status !== 'SIGNED' && appointment.status !== 'CANCELLED' && appointment.status !== 'NO_SHOW'
+    && (own || (isNurse && appointment.status !== 'COMPLETED'));
+  const seesEncounter = encounter !== null && (isNurse || hasRole(me.user.role, ENCOUNTER_WRITE_ROLES));
   const day = localDateOf(appointment.startsAt, timeZone);
 
   const details: [string, React.ReactNode][] = [
@@ -63,8 +72,18 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
       />
 
       <div className="flex flex-col gap-4">
+        {(opensEncounter || seesEncounter) && (
+          <div className="flex flex-wrap gap-2">
+            {opensEncounter ? (
+              <OpenEncounterButton target={{ appointmentId: appointment.id }}
+                label={!own ? 'Signos vitales' : encounter && appointment.status !== 'WAITING' ? 'Continuar consulta' : 'Iniciar consulta'} />
+            ) : (
+              <Button asChild variant="outline"><Link href={`/consultas/${encounter!.id}`}>Ver consulta</Link></Button>
+            )}
+          </div>
+        )}
         <StatusActions id={appointment.id} status={appointment.status} started={new Date() >= new Date(appointment.startsAt)}
-          today={day === todayIn(timeZone)} />
+          today={day === todayIn(timeZone)} ownEncounter={own} />
 
         <Card>
           <CardHeader><CardTitle>Detalle de la cita</CardTitle></CardHeader>

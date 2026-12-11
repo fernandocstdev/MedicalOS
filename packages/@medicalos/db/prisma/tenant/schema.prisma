@@ -2,8 +2,8 @@
 // Las migraciones se generan contra el schema `tenant_template` (TENANT_DATABASE_URL)
 // y se aplican a cada schema de tenant con `prisma migrate deploy`.
 // Alcance MVP: sucursales y consultorios, usuarios, doctores, horarios, servicios, pacientes, citas, pagos,
-// solicitudes ARCO y auditoría.
-// Expediente SOAP y adjuntos quedan para v2.
+// expediente y consultas, solicitudes ARCO y auditoría.
+// Formularios por especialidad, odontograma y adjuntos se agregan después (ADR 0007).
 
 generator client {
   provider = "prisma-client-js"
@@ -22,7 +22,7 @@ enum UserRole {
   ASSISTANT
   /// Contador: sin acceso a la ficha de pacientes; su acceso llega con Pagos y Reportes
   ACCOUNTANT
-  /// Enfermería: por ahora el mismo acceso que asistente; signos vitales llegan con Consultas
+  /// Enfermería: acceso de asistente más la información médica y los signos vitales de la consulta
   NURSE
 }
 
@@ -35,6 +35,12 @@ enum AppointmentStatus {
   COMPLETED
   CANCELLED
   NO_SHOW
+}
+
+enum EncounterStatus {
+  DRAFT
+  /// Firmada: la nota queda congelada (triggers) y solo se corrige con adendas
+  SIGNED
 }
 
 enum PaymentMethod {
@@ -141,6 +147,9 @@ model User {
   allergiesRemoved        PatientAllergy[]        @relation("AllergyRemovedBy")
   medicationsCreated      PatientMedication[]     @relation("MedicationCreatedBy")
   medicationsRemoved      PatientMedication[]     @relation("MedicationRemovedBy")
+  encountersSigned        Encounter[]
+  vitalSignsRecorded      VitalSigns[]
+  addendaWritten          EncounterAddendum[]
 
   @@map("users")
 }
@@ -159,6 +168,7 @@ model Branch {
   rooms        Room[]
   schedules    Schedule[]
   appointments Appointment[]
+  encounters   Encounter[]
 
   @@map("branches")
 }
@@ -185,6 +195,8 @@ model Provider {
   id              String   @id @default(uuid()) @db.Uuid
   userId          String   @unique @map("user_id") @db.Uuid
   specialty       String   @db.VarChar(100)
+  /// Especialidad del catálogo que corresponde al texto de `specialty`; la mantiene la API
+  specialtyId     String?  @map("specialty_id") @db.Uuid
   /// Cédula profesional
   licenseNumber   String   @unique @map("license_number") @db.VarChar(20)
   /// Duración estándar de consulta en minutos
@@ -192,13 +204,33 @@ model Provider {
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user           User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user           User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  specialtyRef   Specialty?               @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
   schedules      Schedule[]
   scheduleBlocks ScheduleBlock[]
   appointments   Appointment[]
   services       ProviderService[]
+  encounters     Encounter[]
+  primaryRecords PatientSpecialtyRecord[]
 
   @@map("providers")
+}
+
+/// Especialidad de la clínica. Sembrada con un catálogo base por la migración; un perfil de médico con
+/// una especialidad nueva la agrega.
+model Specialty {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @unique @db.VarChar(100)
+  /// Nombre en minúsculas y sin acentos, para no duplicar "Pediatria" y "Pediatría"
+  searchName   String   @unique @map("search_name") @db.VarChar(100)
+  /// Sus consultas solo las leen los profesionales de la especialidad (p. ej. psicología)
+  confidential Boolean  @default(false)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  providers Provider[]
+  records   PatientSpecialtyRecord[]
+
+  @@map("specialties")
 }
 
 /// Servicio o tipo de consulta del catálogo: define duración y precio de la cita.
@@ -299,12 +331,13 @@ model Patient {
   createdAt                    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  appointments   Appointment[]
-  payments       Payment[]
-  arcoRequests   ArcoRequest[]
-  medicalHistory PatientMedicalHistory?
-  allergies      PatientAllergy[]
-  medications    PatientMedication[]
+  appointments     Appointment[]
+  payments         Payment[]
+  arcoRequests     ArcoRequest[]
+  medicalHistory   PatientMedicalHistory?
+  allergies        PatientAllergy[]
+  medications      PatientMedication[]
+  specialtyRecords PatientSpecialtyRecord[]
 
   @@index([lastName, firstName])
   @@index([phone])
@@ -408,18 +441,135 @@ model Appointment {
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  provider Provider  @relation(fields: [providerId], references: [id], onDelete: Restrict)
-  patient  Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  branch   Branch    @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  room     Room?     @relation(fields: [roomId], references: [id], onDelete: Restrict)
-  service  Service?  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
-  payments Payment[]
+  provider  Provider   @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  branch    Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  room      Room?      @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  service   Service?   @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  payments  Payment[]
+  encounter Encounter?
 
   @@index([providerId, startsAt])
   @@index([branchId, startsAt])
   @@index([patientId, startsAt])
   @@index([status])
   @@map("appointments")
+}
+
+/// Apartado del expediente de un paciente en una especialidad. Se abre con su primera consulta.
+model PatientSpecialtyRecord {
+  id                String   @id @default(uuid()) @db.Uuid
+  patientId         String   @map("patient_id") @db.Uuid
+  specialtyId       String   @map("specialty_id") @db.Uuid
+  /// Profesional responsable: quien abrió el apartado
+  primaryProviderId String   @map("primary_provider_id") @db.Uuid
+  openedAt          DateTime @default(now()) @map("opened_at") @db.Timestamptz(3)
+
+  patient         Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  specialty       Specialty   @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  primaryProvider Provider    @relation(fields: [primaryProviderId], references: [id], onDelete: Restrict)
+  encounters      Encounter[]
+
+  @@unique([patientId, specialtyId])
+  @@map("patient_specialty_records")
+}
+
+/// Consulta y su nota de evolución (NOM-004).
+model Encounter {
+  id                String          @id @default(uuid()) @db.Uuid
+  specialtyRecordId String          @map("specialty_record_id") @db.Uuid
+  /// Cita en la que se atiende; vacía si el paciente llegó sin cita
+  appointmentId     String?         @unique @map("appointment_id") @db.Uuid
+  providerId        String          @map("provider_id") @db.Uuid
+  branchId          String?         @map("branch_id") @db.Uuid
+  status            EncounterStatus @default(DRAFT)
+  /// Cuándo empezó el profesional; vacío si Enfermería la abrió para tomar signos vitales
+  startedAt         DateTime?       @map("started_at") @db.Timestamptz(3)
+  /// Motivo de consulta
+  reason            String?         @db.VarChar(500)
+  /// Padecimiento actual o evolución
+  currentIllness    String?         @map("current_illness") @db.VarChar(5000)
+  physicalExam      String?         @map("physical_exam") @db.VarChar(5000)
+  prognosis         String?         @db.VarChar(1000)
+  /// Plan de tratamiento e indicaciones
+  plan              String?         @db.VarChar(5000)
+  signedAt          DateTime?       @map("signed_at") @db.Timestamptz(3)
+  signedById        String?         @map("signed_by_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  specialtyRecord PatientSpecialtyRecord @relation(fields: [specialtyRecordId], references: [id], onDelete: Restrict)
+  appointment     Appointment?           @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  provider        Provider               @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  branch          Branch?                @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  signedBy        User?                  @relation(fields: [signedById], references: [id], onDelete: Restrict)
+  vitalSigns      VitalSigns[]
+  diagnoses       EncounterDiagnosis[]
+  addenda         EncounterAddendum[]
+
+  @@index([specialtyRecordId, createdAt])
+  @@index([providerId, createdAt])
+  @@map("encounters")
+}
+
+/// Una toma de signos vitales y somatometría durante la consulta.
+model VitalSigns {
+  id              String   @id @default(uuid()) @db.Uuid
+  encounterId     String   @map("encounter_id") @db.Uuid
+  weightKg        Decimal? @map("weight_kg") @db.Decimal(5, 2)
+  heightCm        Decimal? @map("height_cm") @db.Decimal(4, 1)
+  systolic        Int?     @db.SmallInt
+  diastolic       Int?     @db.SmallInt
+  /// Latidos por minuto
+  heartRate       Int?     @map("heart_rate") @db.SmallInt
+  /// Respiraciones por minuto
+  respiratoryRate Int?     @map("respiratory_rate") @db.SmallInt
+  temperatureC    Decimal? @map("temperature_c") @db.Decimal(3, 1)
+  /// Saturación de oxígeno, %
+  spo2            Int?     @db.SmallInt
+  /// Glucosa capilar, mg/dL
+  glucose         Int?     @db.SmallInt
+  measuredAt      DateTime @default(now()) @map("measured_at") @db.Timestamptz(3)
+  recordedById    String   @map("recorded_by_id") @db.Uuid
+
+  encounter  Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+  recordedBy User      @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([encounterId, measuredAt])
+  @@map("vital_signs")
+}
+
+model EncounterDiagnosis {
+  id          String  @id @default(uuid()) @db.Uuid
+  encounterId String  @map("encounter_id") @db.Uuid
+  /// CIE-10, opcional ("J06.9")
+  cie10Code   String? @map("cie10_code") @db.VarChar(6)
+  description String  @db.VarChar(300)
+  isPrimary   Boolean @default(false) @map("is_primary")
+  /// Orden en que se capturaron
+  position    Int     @db.SmallInt
+
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+
+  @@unique([encounterId, position])
+  @@index([cie10Code])
+  @@map("encounter_diagnoses")
+}
+
+/// Corrección de una nota firmada: se agrega, el original no cambia. Append-only.
+model EncounterAddendum {
+  id          String   @id @default(uuid()) @db.Uuid
+  encounterId String   @map("encounter_id") @db.Uuid
+  authorId    String   @map("author_id") @db.Uuid
+  reason      String   @db.VarChar(300)
+  content     String   @db.VarChar(5000)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([encounterId, createdAt])
+  @@map("encounter_addenda")
 }
 
 model Payment {

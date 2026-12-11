@@ -1,0 +1,22 @@
+import type { PrismaClient, User } from '@medicalos/db';
+import { viewerOf } from './encounter-access';
+import { accessTo, ENCOUNTER_INCLUDE, toDetail, toSummary, type EncounterDto, type EncounterSummaryDto } from './encounter-dto';
+
+/** Consulta en la copia ARCO. Sin `detail`: es de una especialidad confidencial que quien exporta no puede leer. */
+export interface EncounterExportDto extends Pick<EncounterSummaryDto, 'date' | 'status' | 'specialty' | 'provider'> {
+  detail: Pick<EncounterDto, 'note' | 'vitalSigns' | 'addenda' | 'signedAt'> | null;
+}
+
+/** Consultas del paciente para el derecho de acceso (ARCO), las más recientes primero. */
+export async function exportEncounters(db: PrismaClient, patientId: string, user: Pick<User, 'id' | 'role'>): Promise<EncounterExportDto[]> {
+  const [viewer, rows] = await Promise.all([
+    viewerOf(db, user),
+    db.encounter.findMany({ where: { specialtyRecord: { patientId } }, include: ENCOUNTER_INCLUDE, orderBy: { createdAt: 'desc' } }),
+  ]);
+  return rows.map((row) => {
+    const { date, status, specialty, provider } = toSummary(viewer, row);
+    if (accessTo(viewer, row) !== 'FULL') return { date, status, specialty, provider, detail: null };
+    const { note, vitalSigns, addenda, signedAt } = toDetail(viewer, row);
+    return { date, status, specialty, provider, detail: { note, vitalSigns, addenda, signedAt } };
+  });
+}

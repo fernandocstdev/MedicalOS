@@ -15,7 +15,7 @@ accede o modifica la información.
 | Bitácora de accesos y cambios | Hecho para pacientes | [Auditoría](../arquitectura/auditoria.md) |
 | Bitácora no alterable | Hecho | Trigger append-only en `audit_logs` |
 | Consulta de la bitácora | Pendiente | |
-| Catálogos oficiales (CIE-10, CLUES, etc.) | Pendiente | Llegan con consultas y diagnósticos |
+| Catálogos oficiales (CIE-10, CLUES, etc.) | Pendiente | El diagnóstico acepta un código CIE-10, sin compararlo con el catálogo |
 | Firma electrónica de documentos clínicos | Pendiente | |
 
 ## NOM-004-SSA3-2012 — Del expediente clínico
@@ -23,9 +23,9 @@ accede o modifica la información.
 | Requisito | Estado | Dónde |
 |---|---|---|
 | Conservar el expediente al menos 5 años desde el último acto médico | Parcial | Baja lógica de pacientes (`deleted_at`); no hay purga. Ver [retención](#retención-de-5-años-pendiente) |
-| Contenido mínimo del expediente (historia clínica, notas de evolución, etc.) | Pendiente (v2) | |
-| Identificación del médico con cédula profesional | Modelo listo | `providers.license_number` |
-| Notas no modificables una vez firmadas | Pendiente | |
+| Contenido mínimo del expediente (historia clínica, notas de evolución, etc.) | Parcial | Antecedentes en la ficha y nota de evolución por consulta; falta consentimiento informado |
+| Identificación del médico con cédula profesional | Hecho | Cédula del médico en la consulta firmada |
+| Notas no modificables una vez firmadas | Hecho | Triggers en `encounters`; correcciones en `encounter_addenda` |
 
 ## LFPDPPP — Ley Federal de Protección de Datos Personales en Posesión de los Particulares
 

@@ -1,19 +1,22 @@
 import { ArrowLeftIcon, FileDownIcon, TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
 import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES } from '@medicalos/types';
+import { ConfidentialChip, EncounterStatusChip } from '@/components/encounter-status';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { ArcoStatusChip, DeadlineChip } from '@/components/arco-status';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { capitalize, doctorName, formatAppointmentDate, localDateOf, todayIn, type Appointment, type AppointmentStatus } from '@/lib/agenda';
+import { capitalize, doctorName, formatAppointmentDate, formatDateTime, localDateOf, todayIn, type Appointment, type AppointmentStatus } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
 import type { ArcoRequest } from '@/lib/arco';
 import {
   BLOOD_TYPE_LABELS, HISTORY_TEXT_FIELDS, OBSTETRIC_FIELDS, SUBSTANCE_USE_LABELS, type MedicalRecord,
 } from '@/lib/medical-record';
+import { diagnosisText, type EncounterSummary } from '@/lib/encounters';
 import { ageFrom, formatDate, formatPhone, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
+import { OpenEncounterButton } from '../../consultas/open-button';
 import { DeletePatientButton } from './delete-button';
 import { loadPatient } from './load';
 import { AllergiesCard, MedicationsCard } from './medical-lists';
@@ -26,7 +29,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
   const usesAgenda = hasRole(me.user.role, AGENDA_ROLES);
   const handlesArco = hasRole(me.user.role, ARCO_ROLES);
   const seesMedical = hasRole(me.user.role, MEDICAL_INFO_ROLES);
-  const [appointments, arcoRequests, medical] = await Promise.all([
+  const [appointments, arcoRequests, medical, encounters] = await Promise.all([
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
@@ -34,6 +37,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
       ? apiFetch<ArcoRequest[]>(`/arco-requests?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
     seesMedical ? apiFetch<MedicalRecord>(`/patients/${encodeURIComponent(patient.id)}/medical`) : Promise.resolve(null),
+    seesMedical ? apiFetch<EncounterSummary[]>(`/patients/${encodeURIComponent(patient.id)}/encounters`) : Promise.resolve([]),
   ]);
   const today = todayIn(me.tenant.timezone);
   // Instantes (aceptación, oposición, alta) → fecha en la zona de la clínica, no en UTC
@@ -79,8 +83,9 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
         }
         actions={
           <>
+            {me.user.providerId && <OpenEncounterButton target={{ patientId: patient.id }} label="Iniciar consulta" />}
             {usesAgenda && (
-              <Button asChild><Link href={`/agenda/citas/nueva?paciente=${patient.id}`}>Agendar cita</Link></Button>
+              <Button asChild variant={me.user.providerId ? 'outline' : 'default'}><Link href={`/agenda/citas/nueva?paciente=${patient.id}`}>Agendar cita</Link></Button>
             )}
             <Button asChild variant="outline"><Link href={`/pacientes/${patient.id}/editar`}>Editar</Link></Button>
             {hasRole(me.user.role, PATIENT_DELETE_ROLES) && <DeletePatientButton id={patient.id} />}
@@ -138,6 +143,44 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
             </CardContent>
           </Card>
         </section>
+      )}
+
+      {seesMedical && (
+        <Card className="mt-4">
+          <CardHeader><CardTitle>Consultas</CardTitle></CardHeader>
+          <CardContent>
+            {encounters.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Sin consultas registradas.</p>
+            ) : (
+              <ul className="flex flex-col divide-y">
+                {encounters.map((encounter) => {
+                  const summary = [encounter.reason, encounter.diagnoses.map(diagnosisText).join(', ')].filter(Boolean).join(' → ');
+                  const content = (
+                    <>
+                      <span className="min-w-0">
+                        {capitalize(formatDateTime(encounter.date, me.tenant.timezone))}
+                        <span className="text-muted-foreground"> · {encounter.specialty.name} · {doctorName(encounter.provider)}</span>
+                        {summary && <span className="block truncate text-muted-foreground">{summary}</span>}
+                      </span>
+                      <span className="flex flex-wrap gap-2">
+                        {encounter.specialty.confidential && <ConfidentialChip />}
+                        <EncounterStatusChip status={encounter.status} />
+                      </span>
+                    </>
+                  );
+                  const row = 'flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm';
+                  return (
+                    <li key={encounter.id}>
+                      {encounter.access === 'NONE'
+                        ? <div className={row}>{content}</div>
+                        : <Link href={`/consultas/${encounter.id}`} className={`${row} hover:bg-muted/50`}>{content}</Link>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {usesAgenda && (

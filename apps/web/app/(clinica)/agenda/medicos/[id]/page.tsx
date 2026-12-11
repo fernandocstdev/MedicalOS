@@ -26,8 +26,9 @@ async function loadProvider(id: string): Promise<ProviderDetail> {
 
 export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id]'>) {
   const { id } = await props.params;
-  const [me, provider, branches, services] = await Promise.all([
+  const [me, provider, branches, services, specialties] = await Promise.all([
     getMe(), loadProvider(id), apiFetch<Branch[]>('/branches'), apiFetch<Service[]>('/services'),
+    apiFetch<{ name: string }[]>('/specialties'),
   ]);
   const offered = servicesOf(services, provider.id);
   const showPlaces = usesPlaces(activeBranches(branches));
@@ -117,7 +118,8 @@ export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id
           <Card>
             <CardHeader><CardTitle>Perfil</CardTitle></CardHeader>
             <CardContent>
-              <ProviderProfileForm action={updateProvider.bind(null, provider.id, profile)} initial={profile} />
+              <ProviderProfileForm action={updateProvider.bind(null, provider.id, profile)} initial={profile}
+                specialties={specialties.map(({ name }) => name)} />
             </CardContent>
           </Card>
         )}

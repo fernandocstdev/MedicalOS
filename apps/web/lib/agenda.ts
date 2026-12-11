@@ -108,6 +108,7 @@ export interface Appointment {
   room:               { id: string; name: string } | null;
   /** `price`: precio actual del catálogo (`"600.00"`) */
   service:            { id: string; name: string; price: string } | null;
+  encounter:          { id: string; status: 'DRAFT' | 'SIGNED' } | null;
 }
 
 /** Fecha local (`AAAA-MM-DD`) de un instante en la zona de la clínica. */

@@ -1,0 +1,227 @@
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, type PrismaClient, type User } from '@medicalos/db';
+import type { CreateAddendumInput, CreateVitalSignsInput, OpenEncounterInput, UpdateEncounterInput } from '@medicalos/validations';
+import { resolveSpecialtyId } from '../agenda/specialties';
+import { encounterAccess, viewerOf, type Viewer } from './encounter-access';
+import { accessTo, canAmend, ENCOUNTER_INCLUDE, toDetail, toSummary, type EncounterDto, type EncounterRow, type EncounterSummaryDto } from './encounter-dto';
+
+/**
+ * Por qué no se pudo, para que el web muestre un mensaje claro.
+ * - APPOINTMENT_CLOSED: la cita está cancelada o el paciente no asistió
+ * - SIGNED: la consulta ya está firmada
+ * - NOT_SIGNED: solo una consulta firmada lleva adendas
+ * - INCOMPLETE: faltan datos obligatorios para firmar (`missing`)
+ * - NO_PROVIDER_PROFILE / NOT_YOUR_ENCOUNTER / CONFIDENTIAL: permisos (403)
+ */
+export type EncounterErrorCode =
+  | 'APPOINTMENT_CLOSED' | 'SIGNED' | 'NOT_SIGNED' | 'INCOMPLETE'
+  | 'NO_PROVIDER_PROFILE' | 'NOT_YOUR_ENCOUNTER' | 'CONFIDENTIAL';
+
+const conflict  = (code: EncounterErrorCode, message: string, extra: object = {}) => new ConflictException({ code, message, ...extra });
+const forbidden = (code: EncounterErrorCode, message: string) => new ForbiddenException({ code, message });
+
+type Actor = Pick<User, 'id' | 'role'>;
+
+const PATIENT_LIMIT = 100;
+
+/** Consultas: notas de evolución, signos vitales, diagnósticos, firma y adendas (NOM-004, ADR 0007). */
+@Injectable()
+export class EncountersService {
+  /** Consultas de un paciente, las más recientes primero. Las que no puede leer salen sin contenido. */
+  async listByPatient(db: PrismaClient, user: Actor, patientId: string): Promise<EncounterSummaryDto[]> {
+    await this.ensurePatient(db, patientId);
+    const [viewer, rows] = await Promise.all([
+      viewerOf(db, user),
+      db.encounter.findMany({
+        where: { specialtyRecord: { patientId } }, include: ENCOUNTER_INCLUDE, orderBy: { createdAt: 'desc' }, take: PATIENT_LIMIT,
+      }),
+    ]);
+    return rows.map((row) => toSummary(viewer, row));
+  }
+
+  async get(db: PrismaClient, user: Actor, id: string): Promise<EncounterDto> {
+    const { viewer, row } = await this.load(db, user, id);
+    return toDetail(viewer, row);
+  }
+
+  /**
+   * Abre la consulta de una cita (o la que ya tenía), o de un paciente sin cita. El médico la inicia y la
+   * cita pasa a "En consulta"; Enfermería solo la abre para tomar signos vitales, sin iniciarla.
+   */
+  async open(db: PrismaClient, user: Actor, input: OpenEncounterInput, now = new Date()): Promise<EncounterDto> {
+    const viewer = await viewerOf(db, user);
+    const id = 'appointmentId' in input
+      ? await this.openForAppointment(db, viewer, input.appointmentId, now)
+      : await this.openWalkIn(db, viewer, input.patientId, now);
+    return this.get(db, user, id);
+  }
+
+  private async openForAppointment(db: PrismaClient, viewer: Viewer, appointmentId: string, now: Date): Promise<string> {
+    const appointment = await db.appointment.findFirst({
+      where:   { id: appointmentId, patient: { deletedAt: null } },
+      include: { provider: { include: { specialtyRef: true } }, encounter: { select: { id: true } } },
+    });
+    if (!appointment) throw new NotFoundException('Appointment not found');
+    const own = viewer.provider?.id === appointment.providerId;
+    if (viewer.user.role !== 'NURSE' && !own) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only the appointment provider can start it');
+    if (appointment.status === 'CANCELLED' || appointment.status === 'NO_SHOW') {
+      throw conflict('APPOINTMENT_CLOSED', 'The appointment was cancelled or missed');
+    }
+    const specialtyId = appointment.provider.specialtyId ?? await resolveSpecialtyId(db, appointment.provider.specialty);
+    const specialty   = appointment.provider.specialtyRef ?? await db.specialty.findUniqueOrThrow({ where: { id: specialtyId } });
+    if (encounterAccess(viewer, { providerId: appointment.providerId, specialty }) === 'NONE') {
+      throw forbidden('CONFIDENTIAL', 'Confidential specialty');
+    }
+
+    let id = appointment.encounter?.id;
+    if (!id) {
+      const record = await this.ensureRecord(db, appointment.patientId, specialtyId, appointment.providerId);
+      id = await this.createOnce(db, {
+        specialtyRecordId: record, appointmentId, providerId: appointment.providerId, branchId: appointment.branchId,
+        // El motivo de la cita es el punto de partida de la nota
+        reason: appointment.reason, startedAt: own ? now : null,
+      });
+    }
+    if (own) {
+      await db.encounter.updateMany({ where: { id, status: 'DRAFT', startedAt: null }, data: { startedAt: now } });
+      await db.appointment.updateMany({
+        where: { id: appointmentId, status: { in: ['PENDING', 'CONFIRMED', 'WAITING'] } }, data: { status: 'IN_PROGRESS' },
+      });
+    }
+    return id;
+  }
+
+  private async openWalkIn(db: PrismaClient, viewer: Viewer, patientId: string, now: Date): Promise<string> {
+    if (!viewer.provider) throw forbidden('NO_PROVIDER_PROFILE', 'Only a provider can start an encounter without appointment');
+    await this.ensurePatient(db, patientId);
+    const provider = await db.provider.findUniqueOrThrow({ where: { id: viewer.provider.id } });
+    const specialtyId = provider.specialtyId ?? await resolveSpecialtyId(db, provider.specialty);
+    const record = await this.ensureRecord(db, patientId, specialtyId, provider.id);
+    return this.createOnce(db, { specialtyRecordId: record, appointmentId: null, providerId: provider.id, startedAt: now });
+  }
+
+  /** Crea la consulta, o devuelve la que ya existe de esa cita (o la abierta sin cita) si alguien se adelantó. */
+  private async createOnce(
+    db: PrismaClient,
+    data: { specialtyRecordId: string; appointmentId: string | null; providerId: string; branchId?: string; reason?: string | null; startedAt: Date | null },
+  ): Promise<string> {
+    const existing = () => db.encounter.findFirst({
+      where: data.appointmentId
+        ? { appointmentId: data.appointmentId }
+        : { specialtyRecordId: data.specialtyRecordId, providerId: data.providerId, appointmentId: null, status: 'DRAFT' },
+      select: { id: true },
+    });
+    const found = await existing();
+    if (found) return found.id;
+    try {
+      return (await db.encounter.create({ data, select: { id: true } })).id;
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+      const raced = await existing();
+      if (!raced) throw error;
+      return raced.id;
+    }
+  }
+
+  private async ensureRecord(db: PrismaClient, patientId: string, specialtyId: string, primaryProviderId: string): Promise<string> {
+    const { id } = await db.patientSpecialtyRecord.upsert({
+      where:  { patientId_specialtyId: { patientId, specialtyId } },
+      update: {},
+      create: { patientId, specialtyId, primaryProviderId },
+      select: { id: true },
+    });
+    return id;
+  }
+
+  /** Guarda la nota; solo quien atiende y mientras no esté firmada. */
+  async update(db: PrismaClient, user: Actor, id: string, input: UpdateEncounterInput, now = new Date()): Promise<EncounterDto> {
+    const { row } = await this.loadEditable(db, user, id);
+    const { diagnoses, ...fields } = input;
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.encounter.updateMany({
+        where: { id, status: 'DRAFT' }, data: { ...fields, startedAt: row.startedAt ?? now },
+      });
+      if (count === 0) throw conflict('SIGNED', 'The encounter is already signed');
+      if (diagnoses) {
+        await tx.encounterDiagnosis.deleteMany({ where: { encounterId: id } });
+        await tx.encounterDiagnosis.createMany({
+          data: diagnoses.map((item, position) => ({
+            encounterId: id, position, description: item.description, cie10Code: item.cie10Code ?? null, isPrimary: item.isPrimary,
+          })),
+        });
+      }
+    });
+    return this.get(db, user, id);
+  }
+
+  /** Firma la consulta: la nota queda congelada y la cita, completada. */
+  async sign(db: PrismaClient, user: Actor, id: string, now = new Date()): Promise<EncounterDto> {
+    const { row } = await this.loadEditable(db, user, id);
+    const missing = [
+      ...(['reason', 'currentIllness', 'plan'] as const).filter((field) => !row[field]),
+      ...(row.diagnoses.length === 0 ? ['diagnoses'] : []),
+    ];
+    if (missing.length > 0) throw conflict('INCOMPLETE', 'Missing required fields to sign', { missing });
+
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.encounter.updateMany({
+        where: { id, status: 'DRAFT' }, data: { status: 'SIGNED', signedAt: now, signedById: user.id, startedAt: row.startedAt ?? now },
+      });
+      if (count === 0) throw conflict('SIGNED', 'The encounter is already signed');
+      if (row.appointmentId) {
+        await tx.appointment.updateMany({ where: { id: row.appointmentId, status: 'IN_PROGRESS' }, data: { status: 'COMPLETED' } });
+      }
+    });
+    return this.get(db, user, id);
+  }
+
+  async addVitalSigns(db: PrismaClient, user: Actor, id: string, input: CreateVitalSignsInput): Promise<EncounterDto> {
+    await this.loadDraft(db, user, id);
+    await db.vitalSigns.create({ data: { ...input, encounterId: id, recordedById: user.id } });
+    return this.get(db, user, id);
+  }
+
+  /** Quita una toma capturada por error, solo antes de firmar. */
+  async removeVitalSigns(db: PrismaClient, user: Actor, id: string, vitalSignsId: string): Promise<EncounterDto> {
+    await this.loadDraft(db, user, id);
+    const { count } = await db.vitalSigns.deleteMany({ where: { id: vitalSignsId, encounterId: id } });
+    if (count === 0) throw new NotFoundException('Vital signs not found');
+    return this.get(db, user, id);
+  }
+
+  async addAddendum(db: PrismaClient, user: Actor, id: string, input: CreateAddendumInput): Promise<EncounterDto> {
+    const { viewer, row } = await this.load(db, user, id);
+    if (row.status !== 'SIGNED') throw conflict('NOT_SIGNED', 'Only a signed encounter can be amended');
+    if (!canAmend(viewer, row)) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only its specialty providers can amend it');
+    await db.encounterAddendum.create({ data: { ...input, encounterId: id, authorId: user.id } });
+    return this.get(db, user, id);
+  }
+
+  private async load(db: PrismaClient, user: Actor, id: string): Promise<{ viewer: Viewer; row: EncounterRow }> {
+    const [viewer, row] = await Promise.all([
+      viewerOf(db, user),
+      db.encounter.findFirst({ where: { id, specialtyRecord: { patient: { deletedAt: null } } }, include: ENCOUNTER_INCLUDE }),
+    ]);
+    if (!row) throw new NotFoundException('Encounter not found');
+    if (accessTo(viewer, row) === 'NONE') throw forbidden('CONFIDENTIAL', 'Confidential specialty');
+    return { viewer, row };
+  }
+
+  private async loadDraft(db: PrismaClient, user: Actor, id: string) {
+    const loaded = await this.load(db, user, id);
+    if (loaded.row.status !== 'DRAFT') throw conflict('SIGNED', 'The encounter is already signed');
+    return loaded;
+  }
+
+  private async loadEditable(db: PrismaClient, user: Actor, id: string) {
+    const loaded = await this.load(db, user, id);
+    if (loaded.viewer.provider?.id !== loaded.row.providerId) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only the treating provider can edit it');
+    if (loaded.row.status !== 'DRAFT') throw conflict('SIGNED', 'The encounter is already signed');
+    return loaded;
+  }
+
+  private async ensurePatient(db: PrismaClient, patientId: string): Promise<void> {
+    const patient = await db.patient.findFirst({ where: { id: patientId, deletedAt: null }, select: { id: true } });
+    if (!patient) throw new NotFoundException('Patient not found');
+  }
+}

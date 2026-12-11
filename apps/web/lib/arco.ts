@@ -1,3 +1,4 @@
+import type { EncounterExport } from './encounters';
 import type { MedicalRecord } from './medical-record';
 import type { MaritalStatus } from './patients';
 import {
@@ -45,6 +46,8 @@ export interface PatientExport {
     cancelledAt: string | null; cancellationReason: string | null;
     provider: { firstName: string; lastName: string; specialty: string };
   }[];
+  /** Consultas; las confidenciales, sin contenido */
+  encounters: EncounterExport[];
   arcoRequests: { type: ArcoRequestTypeName; status: ArcoRequestStatusName; receivedOn: string; resolvedAt: string | null }[];
 }
 

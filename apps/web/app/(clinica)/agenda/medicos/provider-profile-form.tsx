@@ -16,10 +16,12 @@ interface Props {
   /** Solo al dar de alta: usuarios que pueden recibir perfil de médico */
   users?:      StaffUser[];
   cancelHref?: string;
+  /** Especialidades del catálogo, como sugerencias */
+  specialties: string[];
 }
 
 /** Alta y edición del perfil del médico: especialidad, cédula y duración de la consulta. */
-export function ProviderProfileForm({ action, initial, users, cancelHref }: Props) {
+export function ProviderProfileForm({ action, initial, users, cancelHref, specialties }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const isNew = Boolean(users);
   const value = (name: string) =>
@@ -52,8 +54,9 @@ export function ProviderProfileForm({ action, initial, users, cancelHref }: Prop
         </NativeSelect>
       ), 'La persona que dará consulta. Debe tener cuenta en la clínica.')}
 
+      <datalist id="specialties">{specialties.map((name) => <option key={name} value={name} />)}</datalist>
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
-        {field('specialty', 'Especialidad', <Input {...control('specialty')} required maxLength={100} placeholder="Medicina general" />)}
+        {field('specialty', 'Especialidad', <Input {...control('specialty')} required maxLength={100} placeholder="Medicina general" list="specialties" />)}
         {field('licenseNumber', 'Cédula profesional', <Input {...control('licenseNumber')} required inputMode="numeric" maxLength={8} />, '6 a 8 dígitos')}
         {field('defaultDuration', 'Duración de la consulta', <Input {...control('defaultDuration')} type="number" min={5} max={240} step={5} required />, 'Minutos')}
       </div>

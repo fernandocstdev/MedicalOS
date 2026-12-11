@@ -1,7 +1,8 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type Patient, type PrismaClient, type Tenant } from '@medicalos/db';
+import { Prisma, type Patient, type PrismaClient, type Tenant, type User } from '@medicalos/db';
 import { PLAN_LIMITS, type PlanType } from '@medicalos/types';
 import type { CreatePatientInput, ListPatientsQuery, UpdatePatientInput } from '@medicalos/validations';
+import { exportEncounters, type EncounterExportDto } from '../encounters/encounter-export';
 import { readMedicalRecord, type MedicalRecordDto } from './medical-record';
 
 export interface PatientDto {
@@ -48,6 +49,8 @@ export interface PatientExportDto {
     cancellationReason: string | null;
     provider:           { firstName: string; lastName: string; specialty: string };
   }[];
+  /** Consultas; las confidenciales, sin contenido si quien exporta no puede leerlas */
+  encounters:   EncounterExportDto[];
   arcoRequests: { type: string; status: string; receivedOn: string; resolvedAt: string | null }[];
   /** Información médica de la ficha, con las alergias y medicamentos quitados (historial) */
   medical:      MedicalRecordDto;
@@ -143,7 +146,7 @@ export class PatientsService {
   }
 
   /** Datos del paciente para el derecho de acceso (ARCO), aunque esté dado de baja. */
-  async export(db: PrismaClient, tenant: Pick<Tenant, 'name' | 'legalName'>, id: string, now = new Date()): Promise<PatientExportDto> {
+  async export(db: PrismaClient, tenant: Pick<Tenant, 'name' | 'legalName'>, id: string, viewer: Pick<User, 'id' | 'role'>, now = new Date()): Promise<PatientExportDto> {
     const patient = await db.patient.findUnique({
       where:   { id },
       include: {
@@ -180,7 +183,8 @@ export class PatientsService {
         receivedOn: toDateString(request.receivedOn),
         resolvedAt: request.resolvedAt?.toISOString() ?? null,
       })),
-      medical: await readMedicalRecord(db, id, { includeRemoved: true }),
+      medical:    await readMedicalRecord(db, id, { includeRemoved: true }),
+      encounters: await exportEncounters(db, id, viewer),
     };
   }
 

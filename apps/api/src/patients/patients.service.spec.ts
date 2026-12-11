@@ -28,11 +28,12 @@ function mockDb() {
   };
   const empty = { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) };
   return {
-    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty } as unknown as PrismaClient,
+    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, encounter: empty, provider: empty } as unknown as PrismaClient,
     patient,
   };
 }
 
+const viewer = { id: 'u-admin', role: 'CLINIC_ADMIN' as const };
 const service = new PatientsService();
 
 describe('PatientsService', () => {
@@ -152,7 +153,7 @@ describe('PatientsService.export', () => {
       arcoRequests: [{ type: 'ACCESS', status: 'PENDING', receivedOn: new Date('2026-12-07T00:00:00Z'), resolvedAt: null }],
     });
 
-    const result = await service.export(db, tenant, ID, NOW);
+    const result = await service.export(db, tenant, ID, viewer, NOW);
 
     expect(patient.findUnique.mock.calls[0][0].where).toEqual({ id: ID });
     expect(result.generatedAt).toBe(NOW.toISOString());
@@ -162,13 +163,14 @@ describe('PatientsService.export', () => {
       status: 'COMPLETED', provider: { firstName: 'Luis', lastName: 'Gómez', specialty: 'Pediatría' },
     })]);
     expect(result.arcoRequests).toEqual([{ type: 'ACCESS', status: 'PENDING', receivedOn: '2026-12-07', resolvedAt: null }]);
+    expect(result.encounters).toEqual([]);
     expect(result.medical).toEqual({ history: null, allergyStatus: 'UNKNOWN', medicationStatus: 'UNKNOWN', allergies: [], medications: [] });
   });
 
   it('404 si el paciente no existe', async () => {
     const { db, patient } = mockDb();
     patient.findUnique.mockResolvedValue(null);
-    await expect(service.export(db, tenant, ID)).rejects.toThrow(NotFoundException);
+    await expect(service.export(db, tenant, ID, viewer)).rejects.toThrow(NotFoundException);
   });
 });
 

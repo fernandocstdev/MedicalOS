@@ -76,7 +76,7 @@ Principios de producto:
     de pagos.
   - Varios expedientes por especialidad para un mismo paciente, sin duplicar sus datos personales.
 
-### 3. Expediente clínico electrónico — Pendiente
+### 3. Expediente clínico electrónico — Parcial
 
 Un expediente general más apartados por especialidad.
 
@@ -98,15 +98,16 @@ Un expediente general más apartados por especialidad.
 - Una nota finalizada no se edita: se corrige con adendas que conservan el original, autor, fecha y
   motivo.
 
-### 4. Gestión de consultas — Pendiente
+### 4. Gestión de consultas — Parcial
 
 Flujo: agenda la cita → recepción marca la llegada (en espera) → el profesional inicia la consulta →
 captura la información clínica, el diagnóstico o evaluación y el tratamiento o plan de seguimiento →
 finaliza → programa la siguiente cita si corresponde. Cada consulta queda en el historial del paciente.
 
-- Hecho (desde la agenda): la cita pasa por "en consulta" y "completada".
-- Falta: la consulta en sí, plantillas, notas de evolución, diagnósticos frecuentes, reutilizar datos
-  de consultas anteriores, fotos y documentos, duración, estado y firma del profesional.
+- Hecho: consulta desde la cita o sin cita, signos vitales (también Enfermería), nota de evolución,
+  diagnósticos, firma y adendas; historial en la ficha del paciente.
+- Falta: plantillas, diagnósticos frecuentes, reutilizar datos de consultas anteriores, fotos y
+  documentos, y programar la siguiente cita al terminar.
 
 ### 5. Agenda y gestión de citas — Parcial
 
@@ -215,7 +216,7 @@ Detalle por norma en [normativa](../cumplimiento/normativa.md).
 | Aviso de privacidad y consentimiento | Hecho (plantilla; falta revisión legal) |
 | Solicitudes de derechos ARCO | Hecho |
 | Consentimientos informados clínicos | Pendiente |
-| Adendas en notas finalizadas | Pendiente (llega con el expediente) |
+| Adendas en notas finalizadas | Hecho |
 | Cifrado en tránsito y en reposo, cifrado de archivos | Depende del despliegue; pendiente |
 | Copias de seguridad y recuperación ante desastres | Pendiente |
 | Conservación de 5 años (NOM-004) | Baja lógica hecha; supresión pendiente ([política](../cumplimiento/normativa.md#retención-de-5-años-pendiente)) |
@@ -279,8 +280,8 @@ documentos y cobre.
 | 1 | Clínicas y sucursales | Indispensable | Hecho |
 | 2 | Usuarios, roles y permisos | Indispensable | Hecho: invitación, roles y desactivación; faltan permisos más finos que el rol |
 | 3 | Gestión de pacientes | Indispensable | Parcial |
-| 4 | Expediente clínico electrónico | Indispensable | Pendiente |
-| 5 | Gestión de consultas | Indispensable | Pendiente |
+| 4 | Expediente clínico electrónico | Indispensable | Parcial: expediente general |
+| 5 | Gestión de consultas | Indispensable | Hecho |
 | 6 | Agenda y citas | Indispensable | Parcial (lo principal hecho) |
 | 7 | Documentos y recetas | Indispensable | Pendiente |
 | 8 | Servicios y pagos | Indispensable | Pendiente |
@@ -315,7 +316,9 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
    ([ADR 0007](../adr/0007-formularios-por-especialidad.md)).
 7. ~~**Ficha ampliada**~~: hecho. Datos personales, contacto de emergencia, antecedentes, alergias y
    medicamentos actuales. La fotografía queda para cuando exista el almacenamiento de archivos.
-8. **Consultas y expediente general**: notas, signos vitales, diagnósticos, cierre con adendas.
+8. ~~**Consultas y expediente general**~~: hecho. Notas, signos vitales, diagnósticos, firma y adendas,
+   con lectura reservada en psicología. Quedan para después los formularios por especialidad, el
+   odontograma y el catálogo CIE-10.
 9. **Documentos y recetas** en PDF.
 10. **Cobros y caja**.
 11. **Inicio por rol y reportes básicos**.
