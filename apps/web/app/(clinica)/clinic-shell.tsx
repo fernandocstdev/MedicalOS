@@ -167,20 +167,20 @@ export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgen
       <div inert={menuOpen} className="flex min-h-svh min-w-0 flex-1 flex-col p-2 sm:p-3 md:pl-0 print:p-0">
         <div className="flex-1 rounded-3xl border bg-panel p-3 sm:p-4 print:border-0 print:bg-transparent print:p-0">
           <div className="mx-auto w-full max-w-6xl">
-            <header className="mb-6 flex min-h-12 items-center gap-2 rounded-xl border bg-card px-2 sm:px-4 print:hidden">
+            <header className="mb-4 flex min-h-11 items-center gap-1 print:hidden">
               <button ref={menuButton} type="button" aria-label="Abrir menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}
-                className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted md:hidden', FOCUS_RING)}>
+                className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-sidebar-accent md:hidden', FOCUS_RING)}>
                 <MenuIcon className="size-4" strokeWidth={1.75} />
               </button>
               <nav aria-label="Ruta" className="min-w-0">
-                <ol className="flex items-center gap-1.5 text-sm text-subtle-foreground">
+                <ol className="flex items-center gap-2 text-sm text-subtle-foreground">
                   <li aria-hidden className="shrink-0"><SectionIcon className="size-4" strokeWidth={1.75} /></li>
                   {crumbs.map(({ label, href }, i) => {
                     const isCurrent = i === crumbs.length - 1;
                     return (
                       <Fragment key={i}>
-                        {i > 0 && <li aria-hidden className="hidden shrink-0 sm:block"><ChevronRightIcon className="size-3.5" strokeWidth={1.75} /></li>}
-                        <li className={cn('truncate', !isCurrent && 'hidden sm:block')}>
+                        <li aria-hidden className={cn('shrink-0', !isCurrent && 'hidden sm:block')}><ChevronRightIcon className="size-3.5" strokeWidth={1.75} /></li>
+                        <li className={cn('min-w-0', isCurrent ? 'truncate rounded-md bg-sidebar-accent px-2.5 py-1' : 'hidden shrink-0 px-1 sm:block')}>
                           {href ? (
                             <Link href={href} className={cn('rounded-sm transition-colors hover:text-foreground', FOCUS_RING)}>{label}</Link>
                           ) : (

@@ -36,7 +36,7 @@ token (`bg-card`, `text-muted-foreground`), nunca un hex.
 | `background` | `#F4F4F5` | Fondo general, debajo de la barra lateral y la barra superior |
 | `panel` | `#FAFAFA` | Panel principal de la página: títulos, acciones y tarjetas |
 | `card` | `#FFFFFF` | Tarjetas, tablas, inputs, diálogos |
-| `sidebar-accent` | `#E9E9EC` | Pestaña seleccionada; hover de controles de la barra lateral |
+| `sidebar-accent` | `#E9E9EC` | Pestaña seleccionada; página actual en la ruta; hover de controles de la barra lateral |
 | `foreground` | `#050505` | Texto principal y títulos |
 | `muted-foreground` | `#5E6169` | Texto secundario, etiquetas, metadatos |
 | `subtle-foreground` | `#6B6E76` | Texto de menor jerarquía: niveles anteriores de la ruta de navegación |
@@ -51,7 +51,7 @@ token (`bg-card`, `text-muted-foreground`), nunca un hex.
 1. `background`: fondo de la aplicación.
 2. `panel`: superficie de cada página.
 3. `card`: tarjetas y componentes.
-4. `sidebar-accent`: pestaña seleccionada.
+4. `sidebar-accent`: pestaña seleccionada y página actual en la ruta.
 5. `muted`: interacción y hover.
 
 No se inventan otros blancos o grises ni se agregan sombras para separar niveles.
@@ -170,9 +170,10 @@ popovers y menús. En tarjetas y contenedores se prefieren el borde y la diferen
 
 **Obligatorio:** este es el marco de todas las vistas de la clínica. Lo pone `ClinicShell`; ninguna vista define el suyo.
 
-**Encabezado:** discreto, dentro del panel, en una franja `card` con borde. Mismo ancho que el contenido. Puede llevar la sección actual, ruta de navegación, buscador global,
+**Encabezado:** discreto, dentro del panel, sin franja ni borde. Mismo ancho que el contenido. Puede llevar la sección actual, ruta de navegación, buscador global,
 notificaciones, perfil y acciones contextuales. En la ruta, los niveles anteriores van en `subtle-foreground`
-y la página actual en `text-foreground/80 font-medium`. No se muestran controles de módulos que aún no existen.
+y la página actual en `text-foreground/80 font-medium` sobre `sidebar-accent` con `rounded-md`. Empieza con el ícono de
+la sección y todo se separa con `ChevronRight`. No se muestran controles de módulos que aún no existen.
 
 **Contenido:** fondo `background`, panel `panel`, superficies `card`; padding consistente y ancho flexible.
 No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar información.
