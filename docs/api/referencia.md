@@ -523,6 +523,30 @@ Errores con `code`: 409 `APPOINTMENT_CLOSED`, `SIGNED`, `NOT_SIGNED`, `INCOMPLET
 
 `GET /specialties` devuelve el catálogo de especialidades (`id`, `name`, `confidential`).
 
+## Cobros y caja
+
+Permisos en la [matriz](../arquitectura/autenticacion-y-permisos.md#matriz-de-permisos-por-endpoint).
+Validaciones en [`billing.ts`](../../packages/@medicalos/validations/src/billing.ts). Los montos se
+devuelven en pesos, como texto (`"600.00"`).
+
+| Endpoint | Cuerpo | Auditoría |
+|---|---|---|
+| `GET /charges` | — Filtros `status=pending`, `patientId`, `appointmentId`; a lo más 200 | — |
+| `GET /charges/:id` | — Con conceptos y pagos | `charge.read` |
+| `POST /charges` | `appointmentId` o `patientId` (con `branchId` si hay varias sucursales), `items` (`serviceId` o `description` y `unitPrice`; `quantity`), `discount`, `discountReason` | `charge.create` |
+| `POST /charges/:id/payments` | `amount`, `method`, `notes` opcional | `charge.pay` |
+| `POST /charges/:id/refunds` | `paymentId`, `amount`, `method`, `reason` | `charge.refund` |
+| `PATCH /charges/:id/discount` | `discount` (total), `discountReason` | `charge.discount` |
+| `POST /charges/:id/cancellation` | `reason` | `charge.cancel` |
+| `GET /cash-sessions` | — Sucursales con su caja abierta y los últimos 30 cortes | — |
+| `GET /cash-sessions/:id` | — Con totales y movimientos | `cash.read` |
+| `POST /cash-sessions` | `branchId`, `openingAmount` | `cash.open` |
+| `POST /cash-sessions/:id/movements` | `kind` (`IN`, `OUT`), `amount`, `concept` | `cash.movement` |
+| `POST /cash-sessions/:id/closing` | `countedAmount`, `notes` opcional | `cash.close` |
+
+Errores 409 con `code`: `ALREADY_CHARGED` (con `chargeId`), `BRANCH_REQUIRED`, `SERVICE_UNAVAILABLE`,
+`DISCOUNT_TOO_HIGH`, `AMOUNT_TOO_HIGH`, `CHARGE_CANCELLED`, `HAS_PAYMENTS`, `CASH_CLOSED`, `CASH_OPEN`.
+
 ## Cuenta
 
 Endpoints del portal raíz, fuera de cualquier clínica: `@SessionOnly()` (token de Clerk del portal

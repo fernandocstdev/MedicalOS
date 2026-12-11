@@ -31,6 +31,15 @@ export const ENCOUNTER_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'] as const sati
 /** Escriben, firman y corrigen la nota de una consulta (además, deben tener perfil de médico). */
 export const ENCOUNTER_WRITE_ROLES = ['CLINIC_ADMIN', 'DOCTOR'] as const satisfies readonly UserRoleName[];
 
+/** Ven cobros y caja. */
+export const BILLING_READ_ROLES = ['CLINIC_ADMIN', 'RECEPTIONIST', 'ACCOUNTANT'] as const satisfies readonly UserRoleName[];
+
+/** Cobran y manejan la caja. */
+export const BILLING_WRITE_ROLES = ['CLINIC_ADMIN', 'RECEPTIONIST'] as const satisfies readonly UserRoleName[];
+
+/** Reembolsan, cancelan cobros y cambian el descuento de uno ya hecho. */
+export const BILLING_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
+
 /** Roles que pueden dar de baja a un paciente. */
 export const PATIENT_DELETE_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 

@@ -48,6 +48,7 @@ export interface PatientExport {
   }[];
   /** Consultas; las confidenciales, sin contenido */
   encounters: EncounterExport[];
+  charges: { folio: number; createdAt: string; concept: string; total: string; paid: string; cancelled: boolean }[];
   arcoRequests: { type: ArcoRequestTypeName; status: ArcoRequestStatusName; receivedOn: string; resolvedAt: string | null }[];
 }
 

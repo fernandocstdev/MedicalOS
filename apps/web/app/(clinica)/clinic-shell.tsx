@@ -1,7 +1,7 @@
 'use client';
 
 import { UserButton } from '@clerk/nextjs';
-import { CalendarDaysIcon, ChevronRightIcon, FileTextIcon, HouseIcon, MenuIcon, PanelLeftIcon, SettingsIcon, ShieldCheckIcon, StethoscopeIcon, UsersIcon, XIcon, type LucideIcon } from 'lucide-react';
+import { CalendarDaysIcon, ChevronRightIcon, FileTextIcon, HouseIcon, MenuIcon, PanelLeftIcon, SettingsIcon, ShieldCheckIcon, StethoscopeIcon, UsersIcon, WalletIcon, XIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -16,6 +16,7 @@ interface Props {
   roleLabel:  string;
   isAdmin:    boolean;
   showAgenda: boolean;
+  showBilling: boolean;
   /** Estado guardado de la barra lateral en escritorio (cookie `sidebar`). */
   sidebarCollapsed: boolean;
   children:   ReactNode;
@@ -34,6 +35,9 @@ const SEGMENT_LABELS: Record<string, string> = {
   citas: 'Citas',
   consultas: 'Consultas',
   documentos: 'Documentos',
+  cobros: 'Cobros',
+  caja: 'Caja',
+  recibo: 'Recibo',
   nueva: 'Nueva',
   pacientes: 'Pacientes',
   nuevo: 'Nuevo',
@@ -51,19 +55,20 @@ const SEGMENT_LABELS: Record<string, string> = {
 /** Segmentos sin página propia: se muestran pero no enlazan. */
 const UNLINKED_SEGMENTS = new Set(['citas', 'consultas', 'documentos']);
 /** Etiqueta de un id dinámico según la colección que lo contiene. */
-const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', consultas: 'Consulta', documentos: 'Documento', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario' };
+const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', consultas: 'Consulta', documentos: 'Documento', cobros: 'Cobro', caja: 'Turno', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
-  agenda: CalendarDaysIcon, consultas: StethoscopeIcon, documentos: FileTextIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon,
+  agenda: CalendarDaysIcon, consultas: StethoscopeIcon, documentos: FileTextIcon, cobros: WalletIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon,
 };
 
-function navGroups(isAdmin: boolean, showAgenda: boolean): NavGroup[] {
+function navGroups(isAdmin: boolean, showAgenda: boolean, showBilling: boolean): NavGroup[] {
   const groups: NavGroup[] = [{
     label: 'Clínica',
     items: [
       { href: '/', label: 'Inicio', icon: HouseIcon },
       ...(showAgenda ? [{ href: '/agenda', label: 'Agenda', icon: CalendarDaysIcon }] : []),
       { href: '/pacientes', label: 'Pacientes', icon: UsersIcon },
+      ...(showBilling ? [{ href: '/cobros', label: 'Cobros', icon: WalletIcon }] : []),
     ],
   }];
   // Configuración la ven todos (Apariencia es personal); lo de la clínica, solo administradores
@@ -93,7 +98,7 @@ function breadcrumbs(pathname: string) {
  * barra lateral de vidrio esmerilado sobre el fondo; encabezado y contenido en un panel.
  * Escritorio: barra lateral completa. Tablet: solo íconos. Móvil: panel desplegable.
  */
-export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgenda, sidebarCollapsed, children }: Props) {
+export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgenda, showBilling, sidebarCollapsed, children }: Props) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(sidebarCollapsed);
@@ -105,7 +110,7 @@ export function ClinicShell({ tenantName, userName, roleLabel, isAdmin, showAgen
     setCollapsed(next);
     document.cookie = `${SIDEBAR_COOKIE}=${next ? 'collapsed' : 'open'}; path=/; max-age=31536000; samesite=lax`;
   };
-  const groups = navGroups(isAdmin, showAgenda);
+  const groups = navGroups(isAdmin, showAgenda, showBilling);
 
   // Al navegar, el panel móvil se cierra
   useEffect(() => setMenuOpen(false), [pathname]);

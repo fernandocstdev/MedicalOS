@@ -10,4 +10,5 @@ export * from './signup';
 export * from './medical-history';
 export * from './encounter';
 export * from './document';
+export * from './billing';
 export { z } from 'zod';

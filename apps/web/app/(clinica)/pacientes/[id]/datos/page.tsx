@@ -14,6 +14,7 @@ import {
 } from '@/lib/medical-record';
 import { documentText, formatFolio, type DocumentBody } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, vitalRows } from '@/lib/encounters';
+import { formatPrice } from '@/lib/services';
 import { formatDate, formatPhone, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
 
 /**
@@ -148,6 +149,19 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
             </ul>
           )}
         </section>
+
+        {data.charges.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-base font-semibold">Cobros ({data.charges.length})</h2>
+            <ul className="flex flex-col gap-1 rounded-lg border p-4 tabular-nums">
+              {data.charges.map((charge) => (
+                <li key={charge.folio}>
+                  {dateTime(charge.createdAt)} · {charge.concept} · Total {formatPrice(charge.total)} · Pagado {formatPrice(charge.paid)}{charge.cancelled && ' · Cancelado'}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section>
           <h2 className="mb-2 text-base font-semibold">Citas ({data.appointments.length})</h2>

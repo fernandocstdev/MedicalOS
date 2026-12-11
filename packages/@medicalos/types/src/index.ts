@@ -22,12 +22,6 @@ export enum PaymentMethod {
   CARD     = 'CARD',
 }
 
-export enum PaymentStatus {
-  PENDING  = 'PENDING',
-  PAID     = 'PAID',
-  REFUNDED = 'REFUNDED',
-}
-
 export enum TenantStatus {
   TRIALING  = 'TRIALING',
   ACTIVE    = 'ACTIVE',
@@ -95,3 +89,4 @@ export * from './appointments';
 export * from './arco';
 export * from './specialties';
 export * from './documents';
+export * from './billing';
