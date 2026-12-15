@@ -233,6 +233,8 @@ Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pa
 
 - Título discreto, descripción breve y acciones rápidas.
 - Indicadores numéricos en `foreground`; no una tarjeta de color distinto por indicador.
+- El día va en una sola tarjeta (cifras y citas); los datos de apoyo, en una columna angosta a la derecha que
+  en móvil pasa abajo. Quien da consulta ve primero a su siguiente paciente, con la acción principal.
 - Gráficas sencillas en neutros, con `primary` solo en la serie principal. Tablas limpias.
 
 ## 10. Módulos clínicos
@@ -324,6 +326,7 @@ agrega nada solo para que una pantalla parezca más completa.
 | Estilo y textos de Clerk | [`clerk-theme.ts`](../../apps/web/lib/clerk-theme.ts) |
 | Encabezado de página | [`page-header.tsx`](../../apps/web/components/page-header.tsx) |
 | Pestañas de sección | [`section-tabs.tsx`](../../apps/web/components/section-tabs.tsx) |
+| Secciones del inicio | [`home-sections.tsx`](../../apps/web/app/(clinica)/home-sections.tsx) |
 | Estado de una cita | [`appointment-status.tsx`](../../apps/web/components/appointment-status.tsx) |
 | Error de carga | [`load-error.tsx`](../../apps/web/components/load-error.tsx) |
 | Botones, inputs, tarjetas, tablas, diálogos | [`components/ui`](../../apps/web/components/ui) |
