@@ -245,12 +245,36 @@ describe('EncountersService: nota y firma', () => {
   });
 });
 
+describe('recentPatients', () => {
+  const seen = (id: string, startedAt: string) => ({
+    startedAt: new Date(startedAt), specialtyRecord: { patient: { id, firstName: id, lastName: 'Paz' } },
+  });
+
+  it('cada paciente una vez, con su última consulta, hasta cinco y solo de quien pregunta', async () => {
+    const { db, client } = mockDb();
+    db.encounter.findMany.mockResolvedValue([
+      seen('p1', '2026-12-10T16:00:00Z'), seen('p2', '2026-12-09T16:00:00Z'), seen('p1', '2026-12-08T16:00:00Z'),
+      ...['p3', 'p4', 'p5', 'p6'].map((id) => seen(id, '2026-12-07T16:00:00Z')),
+    ]);
+    const recent = await service.recentPatients(client, DOCTOR);
+    expect(recent.map(({ id }) => id)).toEqual(['p1', 'p2', 'p3', 'p4', 'p5']);
+    expect(recent[0].lastSeenAt).toBe('2026-12-10T16:00:00.000Z');
+    expect(db.encounter.findMany.mock.calls[0][0].where).toMatchObject({ providerId: 'prov-doc', specialtyRecord: { patient: { deletedAt: null } } });
+  });
+
+  it('sin perfil de médico no hay pacientes', async () => {
+    const { db, client } = mockDb();
+    expect(await service.recentPatients(client, ADMIN)).toEqual([]);
+    expect(db.encounter.findMany).not.toHaveBeenCalled();
+  });
+});
+
 const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
 /** Debe coincidir con docs/arquitectura/autenticacion-y-permisos.md */
 const ALLOWED = {
   listByPatient: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'], open: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'], get: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'],
   addVitalSigns: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'], removeVitalSigns: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'],
-  update: ['CLINIC_ADMIN', 'DOCTOR'], sign: ['CLINIC_ADMIN', 'DOCTOR'], addAddendum: ['CLINIC_ADMIN', 'DOCTOR'],
+  recentPatients: ['CLINIC_ADMIN', 'DOCTOR'], update: ['CLINIC_ADMIN', 'DOCTOR'], sign: ['CLINIC_ADMIN', 'DOCTOR'], addAddendum: ['CLINIC_ADMIN', 'DOCTOR'],
 } satisfies Record<string, UserRoleName[]>;
 
 describe('EncountersController: permisos por rol', () => {

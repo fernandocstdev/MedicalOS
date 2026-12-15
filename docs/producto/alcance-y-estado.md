@@ -49,10 +49,14 @@ Principios de producto:
 
 ### 1. Dashboard (Inicio) — Hecho
 
-- Hecho: inicio según el rol. Quien usa la agenda ve las citas del día y sus estados (el médico, solo las
-  suyas); el médico, sus consultas por firmar; recepción, lo que falta cobrar y la caja; el contador,
-  ingresos y saldos; el administrador, todo lo de la clínica y el aviso de solicitudes ARCO.
-- Falta: comparación contra periodos anteriores y expedientes recientes del médico.
+- Hecho: inicio según el rol, con accesos rápidos.
+  - Quien usa la agenda: citas de hoy, pacientes pendientes y atendidos, canceladas y próximas citas (hoy y
+    los siguientes 7 días). El médico, solo las suyas.
+  - Médico: iniciar consulta desde la lista, consultas por firmar y expedientes recientes.
+  - Recepción: lo que falta cobrar y la caja.
+  - Contador: ingresos del día, semana y mes, su evolución y saldos.
+  - Administrador: todo lo de la clínica, pacientes nuevos, citas por profesional y aviso de solicitudes ARCO.
+- Falta: comparación contra periodos anteriores.
 
 ### 2. Gestión de pacientes — Parcial
 

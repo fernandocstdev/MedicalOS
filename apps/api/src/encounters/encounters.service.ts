@@ -27,8 +27,13 @@ type Actor = Pick<User, 'id' | 'role'>;
 
 export interface DraftEncounterDto { id: string; startedAt: string; patient: { firstName: string; lastName: string } }
 
+export interface RecentPatientDto { id: string; firstName: string; lastName: string; lastSeenAt: string }
+
 const PATIENT_LIMIT = 100;
 const DRAFTS_LIMIT  = 20;
+const RECENT_LIMIT  = 5;
+/** Consultas que se revisan para juntar los pacientes recientes: uno mismo puede tener varias. */
+const RECENT_SCAN   = 50;
 
 /** Consultas: notas de evolución, signos vitales, diagnósticos, firma y adendas (NOM-004, ADR 0007). */
 @Injectable()
@@ -55,6 +60,22 @@ export class EncountersService {
       orderBy: { startedAt: 'asc' }, take: DRAFTS_LIMIT,
     });
     return rows.map((row) => ({ id: row.id, startedAt: row.startedAt!.toISOString(), patient: row.specialtyRecord.patient }));
+  }
+
+  /** Los últimos pacientes que atendió quien pregunta, sin repetir, el más reciente primero. */
+  async recentPatients(db: PrismaClient, user: Actor): Promise<RecentPatientDto[]> {
+    const { provider } = await viewerOf(db, user);
+    if (!provider) return [];
+    const rows = await db.encounter.findMany({
+      where:   { providerId: provider.id, startedAt: { not: null }, specialtyRecord: { patient: { deletedAt: null } } },
+      select:  { startedAt: true, specialtyRecord: { select: { patient: { select: { id: true, firstName: true, lastName: true } } } } },
+      orderBy: { startedAt: 'desc' }, take: RECENT_SCAN,
+    });
+    const recent = new Map<string, RecentPatientDto>();
+    for (const { startedAt, specialtyRecord: { patient } } of rows) {
+      if (!recent.has(patient.id)) recent.set(patient.id, { ...patient, lastSeenAt: startedAt!.toISOString() });
+    }
+    return [...recent.values()].slice(0, RECENT_LIMIT);
   }
 
   async get(db: PrismaClient, user: Actor, id: string): Promise<EncounterDto> {
