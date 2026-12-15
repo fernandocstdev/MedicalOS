@@ -154,7 +154,7 @@ ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#co
 | `POST /charges/:id/refunds`, `PATCH /charges/:id/discount`, `POST /charges/:id/cancellation` | ✓ | — | — | — | — |
 | `GET /reports/income`, `GET /reports/payments` | ✓ | — | — | — | ✓ |
 | `GET /reports/activity` | ✓ | — | — | — | — |
-| `GET /encounters/drafts` | ✓ | ✓ | — | — | — |
+| `GET /encounters/drafts`, `GET /encounters/recent-patients` | ✓ | ✓ | — | — | — |
 | `GET /arco-requests`, `GET /arco-requests/:id`, `POST /arco-requests`, `PATCH /arco-requests/:id/resolution` | ✓ | — | — | — | — |
 
 "Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil

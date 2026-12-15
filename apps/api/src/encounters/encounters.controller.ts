@@ -41,6 +41,13 @@ export class EncountersController {
     return this.encounters.drafts(db, user);
   }
 
+  /** También antes de `encounters/:id`. */
+  @Get('encounters/recent-patients')
+  @Roles(...ENCOUNTER_WRITE_ROLES)
+  recentPatients(@CurrentContext() { db, user }: RequestContext) {
+    return this.encounters.recentPatients(db, user);
+  }
+
   @Get('encounters/:id')
   @Audit({ action: 'encounter.read', entityType: 'Encounter' })
   get(@CurrentContext() { db, user }: RequestContext, @Param('id', uuid) id: string) {

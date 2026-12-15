@@ -565,6 +565,7 @@ Todos piden `from` y `to` (`AAAA-MM-DD`, ambos incluidos, hasta un año), en la 
 | `GET /reports/payments` | Pagos y reembolsos uno por uno, para descargarlos. Auditado (`report.payments.export`) |
 
 `GET /encounters/drafts` devuelve las consultas propias sin firmar (hasta 20), para el inicio.
+`GET /encounters/recent-patients`, los últimos cinco pacientes que atendió quien pregunta, con `lastSeenAt`.
 
 ## Cuenta
 

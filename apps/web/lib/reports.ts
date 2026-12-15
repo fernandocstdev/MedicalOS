@@ -34,6 +34,9 @@ export interface PaymentRow {
 /** Consulta sin firmar de quien la atiende (`GET /encounters/drafts`). */
 export interface DraftEncounter { id: string; startedAt: string; patient: { firstName: string; lastName: string } }
 
+/** Paciente que atendió hace poco quien pregunta (`GET /encounters/recent-patients`). */
+export interface RecentPatient { id: string; firstName: string; lastName: string; lastSeenAt: string }
+
 export interface Period { from: string; to: string }
 
 export function presetPeriods(today: string): ({ label: string } & Period)[] {
