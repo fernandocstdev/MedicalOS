@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calendarDateSchema } from './agenda';
+import { calendarDateSchema } from './calendar-date';
 import { optionalText } from './patient';
 
 const required = (max: number, message = 'Requerido') => z.string().trim().min(1, message).max(max, `Máximo ${max} caracteres`);

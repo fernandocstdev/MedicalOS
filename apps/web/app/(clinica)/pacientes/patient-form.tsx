@@ -1,15 +1,16 @@
 'use client';
 
+import { TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useActionState, type ReactNode } from 'react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { MARITAL_STATUS_LABELS, patientFormValues, type MaritalStatus, type Patient } from '@/lib/patients';
+import { formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, patientFormValues, type MaritalStatus, type Patient } from '@/lib/patients';
 import type { PatientFormState } from './actions';
 
 interface Props {
@@ -43,7 +44,9 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
 
   return (
     // key: remonta los campos con los valores devueltos tras un error del servidor
-    <form action={formAction} key={JSON.stringify(state.values ?? {})} noValidate>
+    <form action={formAction} key={JSON.stringify([state.values, state.duplicates?.map(({ id }) => id)])} noValidate>
+      {/* Enter usa el primer botón de envío: que no sea el de registrar pese al parecido */}
+      {state.duplicates && <button type="submit" hidden tabIndex={-1} aria-hidden />}
       <Card>
         <CardContent className="flex flex-col gap-6">
           {state.formError && (
@@ -106,6 +109,8 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
             <Field orientation="horizontal" data-invalid={error('privacyConsent') ? true : undefined}>
               <Checkbox
                 id="privacyConsent" name="privacyConsent" required
+                // Si se avisó de parecidos, el consentimiento ya se había marcado
+                defaultChecked={state.duplicates !== undefined}
                 aria-invalid={error('privacyConsent') ? true : undefined}
                 aria-describedby={error('privacyConsent') ? 'privacyConsent-error' : undefined}
               />
@@ -120,6 +125,29 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
                 {error('privacyConsent') && <FieldError id="privacyConsent-error">{error('privacyConsent')}</FieldError>}
               </div>
             </Field>
+          )}
+
+          {state.duplicates && (
+            // Junto a los botones: es lo que se ve al terminar de capturar
+            <Alert>
+              <TriangleAlertIcon aria-hidden strokeWidth={1.75} className="text-warning!" />
+              <AlertTitle>{state.duplicates.length === 1 ? 'Ya hay un paciente parecido' : 'Ya hay pacientes parecidos'}</AlertTitle>
+              <AlertDescription>
+                <p>Revisa si es la misma persona antes de abrir otro expediente.</p>
+                <ul className="mb-3 flex flex-col gap-1">
+                  {state.duplicates.map((item) => (
+                    <li key={item.id} className="tabular-nums">
+                      <Link href={`/pacientes/${item.id}`} target="_blank" className="font-medium text-foreground">{item.firstName} {item.lastName}</Link>
+                      {' '}· {formatRecordNumber(item.recordNumber)} · nació el {formatDate(item.dateOfBirth)} · {formatPhone(item.phone)}
+                    </li>
+                  ))}
+                </ul>
+                <Button type="submit" variant="outline" size="sm" disabled={pending} name="ignoreDuplicates"
+                  value={[...(state.ignored ?? []), ...state.duplicates.map(({ id }) => id)].join(',')}>
+                  No es la misma persona, registrar
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
         </CardContent>
 

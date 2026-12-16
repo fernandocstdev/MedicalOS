@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPatientSchema, listPatientsQuerySchema, updatePatientSchema } from './patient';
+import { createPatientSchema, listPatientsQuerySchema, patientTagSchema, updatePatientSchema } from './patient';
 
 const valid = {
   firstName: '  Ana ', lastName: 'Pérez', dateOfBirth: '1990-05-17', sex: 'FEMALE',
@@ -47,6 +47,20 @@ describe('listPatientsQuerySchema', () => {
   it('convierte la paginación desde query strings y limita pageSize', () => {
     expect(listPatientsQuerySchema.parse({ page: '2' })).toEqual({ page: 2, pageSize: 20 });
     expect(listPatientsQuerySchema.safeParse({ pageSize: '500' }).success).toBe(false);
+  });
+
+  it('acepta un periodo de registro abierto o cerrado, pero no invertido', () => {
+    expect(listPatientsQuerySchema.parse({ registeredFrom: '2026-12-01' }).registeredFrom).toBe('2026-12-01');
+    expect(listPatientsQuerySchema.safeParse({ registeredFrom: '2026-12-01', registeredTo: '2026-12-01' }).success).toBe(true);
+    expect(listPatientsQuerySchema.safeParse({ registeredFrom: '2026-12-02', registeredTo: '2026-12-01' }).success).toBe(false);
+  });
+});
+
+describe('patientTagSchema', () => {
+  it('junta los espacios y rechaza un nombre vacío o largo', () => {
+    expect(patientTagSchema.parse({ name: '  Seguro   empresa ' })).toEqual({ name: 'Seguro empresa' });
+    expect(patientTagSchema.safeParse({ name: '   ' }).success).toBe(false);
+    expect(patientTagSchema.safeParse({ name: 'x'.repeat(41) }).success).toBe(false);
   });
 });
 

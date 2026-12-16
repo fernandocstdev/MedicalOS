@@ -1,6 +1,7 @@
 import type { EncounterExport } from './encounters';
 import type { MedicalRecord } from './medical-record';
-import type { MaritalStatus } from './patients';
+import type { HistoryVersion } from './patient-changes';
+import type { MaritalStatus, PatientTagRef } from './patients';
 import {
   ARCO_DUE_SOON_BUSINESS_DAYS,
   businessDaysBetween,
@@ -32,15 +33,18 @@ export interface PatientExport {
   generatedAt: string;
   clinic:      { name: string; legalName: string | null };
   patient: {
-    id: string; firstName: string; lastName: string; dateOfBirth: string; sex: 'MALE' | 'FEMALE' | 'OTHER';
+    id: string; recordNumber: number; firstName: string; lastName: string; dateOfBirth: string; sex: 'MALE' | 'FEMALE' | 'OTHER';
     curp: string | null; phone: string; email: string | null;
     consentGivenAt: string | null; remindersOptOutAt: string | null; createdAt: string; updatedAt: string;
     deletedAt: string | null;
     address: string | null; occupation: string | null; maritalStatus: MaritalStatus | null;
     emergencyContact: { name: string | null; relationship: string | null; phone: string | null };
+    tags: PatientTagRef[];
   };
   /** Información médica de la ficha, incluidas alergias y medicamentos quitados */
   medical: MedicalRecord;
+  /** Versiones de los antecedentes, la más reciente primero */
+  historyVersions: HistoryVersion[];
   appointments: {
     startsAt: string; endsAt: string; status: string; reason: string | null;
     cancelledAt: string | null; cancellationReason: string | null;

@@ -9,7 +9,7 @@ de la clínica. Responde a la NOM-024 (ver [normativa](../cumplimiento/normativa
 | Columna | Contenido |
 |---|---|
 | `user_id` | Usuario que hizo la acción |
-| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add`, `patient.encounters.read`, `encounter.open`, `encounter.read`, `encounter.update`, `encounter.sign`, `encounter.vitals.add`, `encounter.vitals.remove`, `encounter.addendum.add`, `patient.documents.read`, `encounter.documents.read`, `document.issue`, `document.read`, `document.cancel`, `charge.read`, `charge.create`, `charge.pay`, `charge.refund`, `charge.discount`, `charge.cancel`, `cash.read`, `cash.open`, `cash.movement`, `cash.close`, `report.payments.export` |
+| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add`, `patient.changes.read`, `patient.payments.read`, `patient-tag.create`, `patient-tag.update`, `patient-tag.delete`, `patient.encounters.read`, `encounter.open`, `encounter.read`, `encounter.update`, `encounter.sign`, `encounter.vitals.add`, `encounter.vitals.remove`, `encounter.addendum.add`, `patient.documents.read`, `encounter.documents.read`, `document.issue`, `document.read`, `document.cancel`, `charge.read`, `charge.create`, `charge.pay`, `charge.refund`, `charge.discount`, `charge.cancel`, `cash.read`, `cash.open`, `cash.movement`, `cash.close`, `report.payments.export` |
 | `entity_type` / `entity_id` | Entidad afectada (`Patient`, `Encounter`…, UUID) |
 | `changes` | `{ "fields": ["firstName", "phone"] }`: **solo los nombres** de los campos enviados |
 | `ip_address` | IP del request |
@@ -17,6 +17,11 @@ de la clínica. Responde a la NOM-024 (ver [normativa](../cumplimiento/normativa
 
 Nunca se guardan valores: la bitácora no debe convertirse en una segunda copia de datos clínicos.
 Para que `changes` sea exacto, el web envía en `PATCH` solo los campos que cambiaron.
+
+Lo que decían antes los antecedentes médicos sí se conserva, pero en el expediente, no en la bitácora: ver
+[`patient_history_versions`](modelo-de-datos.md#patient_history_versions).
+
+La ficha muestra sus cambios en "Historial de cambios" (`GET /patients/:id/changes`): salen de aquí, sin las lecturas.
 
 `GET /patients` (lista) no se audita; `GET /patients/:id` (ficha completa) sí.
 
@@ -54,5 +59,6 @@ notas, recetas, estudios, archivos.
 
 ## Pendiente
 
-- Pantalla para consultar la bitácora (por paciente y por usuario), con su propio registro de acceso.
+- Pantalla para consultar la bitácora completa (accesos incluidos, por paciente y por usuario), con su propio
+  registro de acceso. Los cambios de cada paciente ya se ven en su ficha.
 - Política de retención y respaldo de `audit_logs`.

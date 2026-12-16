@@ -1,3 +1,4 @@
+export * from './calendar-date';
 export * from './patient';
 export * from './clinic';
 export * from './agenda';

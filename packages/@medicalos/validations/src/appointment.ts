@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { calendarDateSchema, durationSchema } from './agenda';
+import { durationSchema } from './agenda';
+import { calendarDateSchema } from './calendar-date';
 
 const MAX_RANGE_DAYS = 42;
 

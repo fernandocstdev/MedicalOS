@@ -1,6 +1,6 @@
-import { ArrowLeftIcon, FileDownIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowLeftIcon, FileDownIcon, HistoryIcon, TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
-import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, ENCOUNTER_WRITE_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES } from '@medicalos/types';
+import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, ENCOUNTER_WRITE_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, TAG_ADMIN_ROLES } from '@medicalos/types';
 import { ChargeList } from '@/components/charge-list';
 import { DocumentList } from '@/components/document-list';
 import { ConfidentialChip, EncounterStatusChip } from '@/components/encounter-status';
@@ -18,13 +18,15 @@ import {
 import type { ChargeSummary } from '@/lib/billing';
 import type { DocumentSummary } from '@/lib/documents';
 import { diagnosisText, type EncounterSummary } from '@/lib/encounters';
-import { ageFrom, formatDate, formatPhone, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
+import { ageText, formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, SEX_LABELS, type PatientTag } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { OpenEncounterButton } from '../../consultas/open-button';
 import { DeletePatientButton } from './delete-button';
 import { loadPatient } from './load';
 import { AllergiesCard, MedicationsCard } from './medical-lists';
+import { PatientTags } from './patient-tags';
 
+const RECENT_CHARGES = 10;
 const OPEN_STATUSES: AppointmentStatus[] = ['PENDING', 'CONFIRMED', 'WAITING', 'IN_PROGRESS'];
 
 export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
@@ -35,7 +37,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
   const seesMedical = hasRole(me.user.role, MEDICAL_INFO_ROLES);
   const seesBilling   = hasRole(me.user.role, BILLING_READ_ROLES);
   const seesDocuments = hasRole(me.user.role, ENCOUNTER_WRITE_ROLES);
-  const [appointments, arcoRequests, medical, encounters, documents, charges] = await Promise.all([
+  const [appointments, arcoRequests, medical, encounters, documents, charges, tags] = await Promise.all([
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
@@ -46,6 +48,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
     seesMedical ? apiFetch<EncounterSummary[]>(`/patients/${encodeURIComponent(patient.id)}/encounters`) : Promise.resolve([]),
     seesDocuments ? apiFetch<DocumentSummary[]>(`/patients/${encodeURIComponent(patient.id)}/documents`) : Promise.resolve([]),
     seesBilling ? apiFetch<ChargeSummary[]>(`/charges?${new URLSearchParams({ patientId: patient.id })}`) : Promise.resolve([]),
+    apiFetch<PatientTag[]>('/patient-tags'),
   ]);
   const today = todayIn(me.tenant.timezone);
   // Instantes (aceptación, oposición, alta) → fecha en la zona de la clínica, no en UTC
@@ -80,7 +83,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
         title={`${patient.firstName} ${patient.lastName}`}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            {ageFrom(patient.dateOfBirth)} años · {SEX_LABELS[patient.sex]}
+            <span className="tabular-nums">{formatRecordNumber(patient.recordNumber)}</span> · {ageText(patient.dateOfBirth)} · {SEX_LABELS[patient.sex]}
             {patient.allergyStatus === 'HAS' && (
               <span className="inline-flex items-center gap-1 rounded-md bg-destructive-soft px-2 py-0.5 text-xs font-medium text-destructive">
                 <TriangleAlertIcon aria-hidden className="size-3.5" strokeWidth={1.75} />
@@ -101,8 +104,16 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
         }
       />
 
+      <PatientTags key={patient.tags.map(({ id: tagId }) => tagId).join()} patientId={patient.id} tags={patient.tags} catalog={tags}
+        canManage={hasRole(me.user.role, TAG_ADMIN_ROLES)} />
+
       <Card>
-        <CardHeader><CardTitle>Datos generales</CardTitle></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardTitle>Datos generales</CardTitle>
+          {seesMedical && (
+            <Button asChild variant="ghost" size="sm"><Link href={`/pacientes/${patient.id}/cambios`}><HistoryIcon /> Historial de cambios</Link></Button>
+          )}
+        </CardHeader>
         <CardContent>
           <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
             {details.map(([label, text]) => (
@@ -202,12 +213,20 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
         <Card className="mt-4">
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle>Cobros</CardTitle>
-            {hasRole(me.user.role, BILLING_WRITE_ROLES) && (
-              <Button asChild variant="outline" size="sm"><Link href={`/cobros/nuevo?paciente=${patient.id}`}>Cobrar</Link></Button>
-            )}
+            <span className="flex gap-1">
+              {charges.length > 0 && (
+                <Button asChild variant="ghost" size="sm"><Link href={`/pacientes/${patient.id}/pagos`}>Historial de pagos</Link></Button>
+              )}
+              {hasRole(me.user.role, BILLING_WRITE_ROLES) && (
+                <Button asChild variant="outline" size="sm"><Link href={`/cobros/nuevo?paciente=${patient.id}`}>Cobrar</Link></Button>
+              )}
+            </span>
           </CardHeader>
           <CardContent>
-            {charges.length === 0 ? <p className="text-sm text-muted-foreground">Sin cobros.</p> : <ChargeList charges={charges.slice(0, 10)} timeZone={me.tenant.timezone} />}
+            {charges.length === 0 ? <p className="text-sm text-muted-foreground">Sin cobros.</p> : <ChargeList charges={charges.slice(0, RECENT_CHARGES)} timeZone={me.tenant.timezone} />}
+            {charges.length > RECENT_CHARGES && (
+              <p className="mt-2 text-xs text-muted-foreground">Se muestran los {RECENT_CHARGES} más recientes; el resto está en el historial de pagos.</p>
+            )}
           </CardContent>
         </Card>
       )}

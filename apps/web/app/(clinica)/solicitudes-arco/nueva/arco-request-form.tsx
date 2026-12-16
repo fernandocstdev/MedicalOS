@@ -12,14 +12,14 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { ARCO_TYPE_GUIDES } from '@/lib/arco';
-import type { PatientSummary } from '@/lib/patients';
+import type { PatientRef } from '@/lib/patients';
 import { createArcoRequest, type ArcoFormState } from '../actions';
 
 const TYPES = Object.keys(ARCO_REQUEST_TYPE_LABELS) as ArcoRequestTypeName[];
 
 interface Props {
   today:          string;
-  initialPatient: PatientSummary | null;
+  initialPatient: PatientRef | null;
 }
 
 /** Registrar una solicitud ARCO recibida (por correo, por escrito o en recepción). */

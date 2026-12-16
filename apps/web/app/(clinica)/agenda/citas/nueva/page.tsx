@@ -64,7 +64,7 @@ export default async function NewAppointmentPage(props: PageProps<'/agenda/citas
         branches={usesPlaces(branches) ? branches : null}
         initialPatient={patient && {
           id: patient.id, firstName: patient.firstName, lastName: patient.lastName,
-          dateOfBirth: patient.dateOfBirth, sex: patient.sex, phone: patient.phone,
+          phone: patient.phone,
         }}
       />
     </div>

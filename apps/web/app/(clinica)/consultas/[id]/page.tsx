@@ -13,7 +13,7 @@ import { ApiError, apiFetch } from '@/lib/api-client';
 import type { DocumentSummary } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote } from '@/lib/encounters';
 import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
-import { ageFrom, SEX_LABELS } from '@/lib/patients';
+import { ageText, SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { AddendumForm } from './addendum-form';
 import { NoteForm } from './note-form';
@@ -54,7 +54,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
         title={`${patient.firstName} ${patient.lastName}`}
         description={
           <span className="flex flex-wrap items-center gap-2">
-            {ageFrom(patient.dateOfBirth)} años · {SEX_LABELS[patient.sex]} · {specialty.name} con {doctorName(provider)} · {formatDateTime(encounter.date, timeZone)}
+            {ageText(patient.dateOfBirth)} · {SEX_LABELS[patient.sex]} · {specialty.name} con {doctorName(provider)} · {formatDateTime(encounter.date, timeZone)}
             <EncounterStatusChip status={encounter.status} />
             {specialty.confidential && <ConfidentialChip />}
           </span>

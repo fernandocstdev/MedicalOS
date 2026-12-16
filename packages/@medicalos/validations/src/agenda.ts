@@ -1,17 +1,9 @@
 import { z } from 'zod';
+import { calendarDateSchema } from './calendar-date';
 import { optionalText } from './patient';
 
 /** Hora local de la clínica en formato 24 h `HH:mm`. */
 export const timeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora inválida (HH:mm)');
-
-/** Fecha de calendario `AAAA-MM-DD` que existe. */
-export const calendarDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato AAAA-MM-DD')
-  .refine((value) => {
-    const date = new Date(`${value}T00:00:00Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-  }, 'Fecha inválida');
 
 /** Fecha y hora local `AAAA-MM-DDTHH:mm`, como la entrega `<input type="datetime-local">`. */
 export const localDateTimeSchema = z

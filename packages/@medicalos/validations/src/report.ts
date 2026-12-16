@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calendarDateSchema } from './agenda';
+import { calendarDateSchema } from './calendar-date';
 
 const MAX_DAYS = 366;
 

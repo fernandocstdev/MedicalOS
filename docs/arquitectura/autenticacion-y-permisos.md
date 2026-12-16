@@ -120,10 +120,11 @@ la de sucursales por [`branches.controller.spec.ts`](../../apps/api/src/branches
 servicios por [`services.controller.spec.ts`](../../apps/api/src/services/services.controller.spec.ts) y la de
 usuarios por [`users.controller.spec.ts`](../../apps/api/src/users/users.controller.spec.ts) y la de
 información médica por [`medical-record.spec.ts`](../../apps/api/src/patients/medical-record.spec.ts) y la de cobros y caja por
-[`billing.spec.ts`](../../apps/api/src/billing/billing.spec.ts) y la de reportes por
+[`billing.spec.ts`](../../apps/api/src/billing/billing.spec.ts) y la de cambios, etiquetas y pagos del paciente por
+[`patient-changes.spec.ts`](../../apps/api/src/patients/patient-changes.spec.ts) y la de reportes por
 [`reports.spec.ts`](../../apps/api/src/reports/reports.spec.ts).
 Enfermería tiene los mismos permisos que Asistente en toda la tabla, salvo la información médica de la
-ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#consultas).
+ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#consultas).
 
 | Endpoint | Admin | Médico | Recepción | Asistente | Contador |
 |---|:-:|:-:|:-:|:-:|:-:|
@@ -135,6 +136,9 @@ ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#co
 | `DELETE /patients/:id` | ✓ | — | — | — | — |
 | `GET /patients/:id/export` | ✓ | — | — | — | — |
 | `GET /patients/:id/medical`, `PATCH …/medical/history`, `POST`/`DELETE …/medical/allergies`, `POST`/`DELETE …/medical/medications` | ✓ | ✓ | — | — | — |
+| `GET /patients/:id/changes` | ✓ | ✓ | — | — | — |
+| `GET /patient-tags` | ✓ | ✓ | ✓ | ✓ | — |
+| `POST /patient-tags`, `PATCH`/`DELETE /patient-tags/:id` | ✓ | — | — | — | — |
 | `GET /patients/:id/encounters`, `POST /encounters`, `GET /encounters/:id`, `POST`/`DELETE /encounters/:id/vital-signs` | Ver abajo | Ver abajo | — | — | — |
 | `PATCH /encounters/:id`, `POST /encounters/:id/signature`, `POST /encounters/:id/addenda` | Ver abajo | Ver abajo | — | — | — |
 | `GET /patients/:id/documents`, `GET`/`POST /encounters/:id/documents`, `GET /documents/:id`, `POST /documents/:id/cancellation` | Ver abajo | Ver abajo | — | — | — |
@@ -149,7 +153,7 @@ ficha (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#co
 | `GET /services` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `POST /services`, `PATCH /services/:id` | ✓ | — | — | — | — |
 | `POST /branches`, `PATCH /branches/:id`, `POST /branches/:id/rooms`, `PATCH /branches/:id/rooms/:roomId` | ✓ | — | — | — | — |
-| `GET /charges`, `GET /charges/:id`, `GET /cash-sessions`, `GET /cash-sessions/:id` | ✓ | — | ✓ | — | ✓ |
+| `GET /charges`, `GET /charges/:id`, `GET /patients/:id/payments`, `GET /cash-sessions`, `GET /cash-sessions/:id` | ✓ | — | ✓ | — | ✓ |
 | `POST /charges`, `POST /charges/:id/payments`, `POST /cash-sessions`, `POST /cash-sessions/:id/movements`, `POST /cash-sessions/:id/closing` | ✓ | — | ✓ | — | — |
 | `POST /charges/:id/refunds`, `PATCH /charges/:id/discount`, `POST /charges/:id/cancellation` | ✓ | — | — | — | — |
 | `GET /reports/income`, `GET /reports/payments` | ✓ | — | — | — | ✓ |

@@ -2,6 +2,7 @@ import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { APPOINTMENT_STATUS_LABELS, ARCO_REQUEST_STATUS_LABELS, ARCO_REQUEST_TYPE_LABELS, DOCUMENT_TYPE_LABELS, type AppointmentStatusName } from '@medicalos/types';
+import { HistoryVersionList } from '@/components/history-version-list';
 import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
 import { doctorName, formatDateTime } from '@/lib/agenda';
@@ -15,7 +16,7 @@ import {
 import { documentText, formatFolio, type DocumentBody } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, vitalRows } from '@/lib/encounters';
 import { formatPrice } from '@/lib/services';
-import { formatDate, formatPhone, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
+import { formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
 
 /**
  * Copia de los datos personales del paciente para atender el derecho de acceso.
@@ -34,6 +35,7 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
 
   const personal = [
     ['Nombre', `${patient.firstName} ${patient.lastName}`],
+    ['Número de expediente', formatRecordNumber(patient.recordNumber)],
     ['Fecha de nacimiento', formatDate(patient.dateOfBirth)],
     ['Sexo', SEX_LABELS[patient.sex]],
     ['CURP', patient.curp ?? '—'],
@@ -46,6 +48,7 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
       patient.emergencyContact.name, patient.emergencyContact.relationship,
       patient.emergencyContact.phone && formatPhone(patient.emergencyContact.phone),
     ].filter(Boolean).join(' · ') || '—'],
+    ['Etiquetas', patient.tags.map(({ name }) => name).join(', ') || '—'],
   ] as const;
   const { history, allergies, medications } = data.medical;
   const removedText = (iso: string | null | undefined) => (iso ? ` (quitado el ${dateTime(iso)})` : '');
@@ -105,6 +108,13 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
             </dl>
           </section>
         ))}
+
+        {data.historyVersions.length > 1 && (
+          <section>
+            <h2 className="mb-2 text-base font-semibold">Cambios en los antecedentes</h2>
+            <div className="rounded-lg border px-4"><HistoryVersionList versions={data.historyVersions} timeZone={timeZone} /></div>
+          </section>
+        )}
 
         <section>
           <h2 className="mb-2 text-base font-semibold">Consultas ({data.encounters.length})</h2>

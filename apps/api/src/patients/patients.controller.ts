@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { ARCO_ROLES, PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES, type PlanType } from '@medicalos/types';
+import { ARCO_ROLES, hasRole, PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES, type PlanType } from '@medicalos/types';
 import {
   createPatientSchema,
   listPatientsQuerySchema,
@@ -28,10 +28,11 @@ export class PatientsController {
 
   @Get()
   list(
-    @CurrentContext() { db }: RequestContext,
+    @CurrentContext() { db, tenant, user }: RequestContext,
     @Query(new ZodValidationPipe(listPatientsQuerySchema)) query: ListPatientsQuery,
   ) {
-    return this.patients.list(db, query);
+    // Las etiquetas no son datos mínimos: quien no abre fichas no las ve ni filtra por ellas
+    return this.patients.list(db, tenant.timezone, query, hasRole(user.role, PATIENT_RECORD_ROLES));
   }
 
   @Get(':id')
