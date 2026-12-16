@@ -38,6 +38,20 @@ describe('ReportsService.income', () => {
   });
 });
 
+it('la actividad trae las citas por día de la semana y hora en la zona de la clínica', async () => {
+  const $queryRaw = jest.fn();
+  const byHour = [{ weekday: 2, hour: 10, appointments: 12 }];
+  for (const rows of [[], [], byHour, [{ seen: 4, returning: 1 }]]) $queryRaw.mockResolvedValueOnce(rows);
+  const client = {
+    $queryRaw, appointment: { groupBy: jest.fn().mockResolvedValue([{ status: 'COMPLETED', _count: 12 }]) },
+    encounter: { count: jest.fn().mockResolvedValue(9) }, patient: { count: jest.fn().mockResolvedValue(3) },
+  } as unknown as PrismaClient;
+  const report = await new ReportsService().activity(client, MX, { from: '2026-12-01', to: '2026-12-28' });
+  expect(report).toMatchObject({ byHour, patientsSeen: 4, returning: 1, encounters: 9, newPatients: 3 });
+  expect(report.appointments.COMPLETED).toBe(12);
+  expect($queryRaw.mock.calls[2]).toContain(MX);
+});
+
 it('el periodo va en orden y dura hasta un año', () => {
   const ok = (from: string, to: string) => reportQuerySchema.safeParse({ from, to }).success;
   expect([ok('2026-12-01', '2026-12-01'), ok('2028-01-01', '2028-12-31'), ok('2026-12-02', '2026-12-01'), ok('2026-01-01', '2027-01-02')])

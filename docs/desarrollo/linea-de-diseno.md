@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 1.1** · La norma visual y de experiencia de todas las pantallas de Medical OS: minimalista,
+**Versión 1.2** · La norma visual y de experiencia de todas las pantallas de Medical OS: minimalista,
 moderna, limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -34,7 +34,7 @@ token (`bg-card`, `text-muted-foreground`), nunca un hex.
 | Token | Claro | Uso |
 | --- | --- | --- |
 | `background` | `#F4F4F5` | Fondo general, debajo de la barra lateral y la barra superior |
-| `panel` | `#FAFAFA` | Panel principal de la página: títulos, acciones y tarjetas |
+| `panel` | `#FFFFFF` | Panel principal de la página: títulos, acciones y tarjetas |
 | `card` | `#FFFFFF` | Tarjetas, tablas, inputs, diálogos |
 | `sidebar-accent` | `#E9E9EC` | Pestaña seleccionada; página actual en la ruta; hover de controles de la barra lateral |
 | `foreground` | `#050505` | Texto principal y títulos |
@@ -45,6 +45,8 @@ token (`bg-card`, `text-muted-foreground`), nunca un hex.
 | `primary` | `#0040A8` | Botón principal, enlaces, elementos activos, foco |
 | `secondary` / `accent` | `#D9E8FF` | Chips suaves, selecciones, resaltes (los dos son el mismo valor) |
 | `accent-foreground` | `#072971` | Texto e íconos sobre `secondary` o `accent` |
+| `trend` / `trend-soft` | `#45B35E` / `#EDFBDD` | Solo en el inicio: curva de tendencia y su halo |
+| `progress-from` / `progress-to` | `#FBE4E7` / `#DDF1C8` | Solo en el inicio: bloque de avance |
 
 ### 2.2 Jerarquía de superficies
 
@@ -113,9 +115,10 @@ Una sola familia, moderna y neutral: **Inter** (preferida), Geist o, como respal
 
 | Elemento | Tamaño | Peso |
 | --- | --- | --- |
-| Heading 1 | 28–32 px | 600 |
-| Heading 2 | 22–24 px | 600 |
-| Heading 3 | 18–20 px | 600 |
+| Cifra principal de una tarjeta | 36–52 px | 500 |
+| Heading 1 | 28–32 px | 500 |
+| Heading 2 | 22–24 px | 500 |
+| Heading 3 | 18–20 px | 500 |
 | Heading 4 | 16 px | 600 |
 | Body | 14–15 px | 400 |
 | Small | 12–13 px | 400 |
@@ -123,7 +126,7 @@ Una sola familia, moderna y neutral: **Inter** (preferida), Geist o, como respal
 | Label | 13 px | 500 |
 
 - Pocos tamaños; sin fuentes decorativas ni textos enormes.
-- Semibold en títulos; no todo en negrita.
+- Títulos grandes y cifras en peso medio y con espaciado cerrado (`tracking-[-0.03em]`); semibold solo en títulos de 16 px o menos.
 - Separación clara entre título y descripción.
 - La jerarquía sale de tamaño, peso y contraste, no de colores llamativos.
 - Cifras y horas con `tabular-nums`. Sin emojis en la interfaz.
@@ -149,13 +152,15 @@ Espacio generoso entre secciones, alineaciones consistentes y sin relleno excesi
 | Elemento | Radio | Clase |
 | --- | --- | --- |
 | Badges | 6 px | `rounded-md` |
-| Inputs, botones, pestañas, dropdowns | 8 px | `rounded-lg` |
-| Tarjetas | 10 px | `rounded-xl` |
-| Modales | 12 px | `rounded-2xl` |
-| Panel de contenido | 16 px | `rounded-3xl` |
+| Inputs, botones, pestañas, dropdowns | 10 px | `rounded-lg` |
+| Tarjetas | 16 px | `rounded-xl` |
+| Tarjetas del inicio | 28 px | `PANEL` |
+| Modales | 20 px | `rounded-2xl` |
+| Panel de contenido | 24 px | `rounded-3xl` |
 
 **Sombras:** muy sutiles (`0 1px 3px rgba(0, 0, 0, 0.05)`) y solo en lo que flota: modales, dropdowns,
-popovers y menús. En tarjetas y contenedores se prefieren el borde y la diferencia de superficie.
+popovers y menús. En tarjetas y contenedores se prefieren el borde y la diferencia de superficie; la excepción es la
+primera tarjeta del inicio.
 
 ## 6. Estructura de pantalla
 
@@ -165,13 +170,18 @@ popovers y menús. En tarjetas y contenedores se prefieren el borde y la diferen
   `sidebar-glow`), sin borde en escritorio. Es el único efecto de este tipo permitido.
 - Íconos minimalistas y texto en `muted-foreground`; el activo con fondo
   `card` (`sidebar-accent` en oscuro), sombra `shadow-xs` y texto `foreground`.
+- Dos grupos con título en minúsculas: **Clínica** arriba y **Ajustes** al pie, sobre el nombre y rol de quien usa el sistema.
+- Una sección con varias pantallas se despliega con su flecha y muestra sus subsecciones unidas por una línea
+  (`sidebar-branch`); la sección en la que se está ya aparece abierta. Con la barra abierta se ocultan las pestañas
+  de la página, que repiten lo mismo.
 - Se contrae a solo íconos y se expande; la elección se guarda en la cookie `sidebar`.
 - Escritorio (≥ 1024 px): completa o contraída. Tablet (768–1023 px): solo íconos. Móvil: panel desplegable.
 
 **Obligatorio:** este es el marco de todas las vistas de la clínica. Lo pone `ClinicShell`; ninguna vista define el suyo.
 
-**Encabezado:** discreto, dentro del panel, sin franja ni borde. Mismo ancho que el contenido. Puede llevar la sección actual, ruta de navegación, buscador global,
-notificaciones, perfil y acciones contextuales. En la ruta, los niveles anteriores van en `subtle-foreground`
+**Encabezado:** discreto, dentro del panel, sin franja ni borde. Mismo ancho que el contenido. Primero el buscador de pacientes, a la izquierda
+(menos en Pacientes, que tiene el suyo), y a la derecha una píldora con la agenda, el cambio entre claro y oscuro y la cuenta
+(en móvil, solo la cuenta); debajo, la ruta de navegación, que en el inicio no se muestra. En la ruta, los niveles anteriores van en `subtle-foreground`
 y la página actual en `text-foreground/80 font-medium` sobre `sidebar-accent` con `rounded-md`. Empieza con el ícono de
 la sección y todo se separa con `ChevronRight`. No se muestran controles de módulos que aún no existen.
 
@@ -189,19 +199,19 @@ No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar
 | Ghost | Transparente, sin borde, texto `muted-foreground` | Acciones discretas | `ghost` |
 | Danger | Fondo blanco o rojo muy suave, texto rojo | Acciones destructivas | `destructive` |
 
-Radio de 8 px, peso 500, 36–40 px de alto. Nunca más de un primario en la misma sección.
+Radio de 10 px, peso 500, 36–40 px de alto. Nunca más de un primario en la misma sección.
 
 > La variante `secondary` de shadcn es la azul suave. Para un botón secundario se usa `outline`.
 
 ### 7.2 Inputs y formularios
 
-- Fondo `card`, borde `border`, 38–42 px de alto, radio de 8 px, foco en `primary`.
+- Fondo `card`, borde `border`, 38–42 px de alto, radio de 10 px, foco en `primary`.
 - Label siempre visible, placeholder en tono secundario, errores discretos.
 - Campos relacionados agrupados con espacio y títulos pequeños.
 
 ### 7.3 Tarjetas
 
-- Fondo `card`, borde `border`, padding de 16–24 px, radio de 10 px, sin sombras fuertes.
+- Fondo `card`, borde `border`, padding de 16–24 px, radio de 16 px, sin sombras fuertes.
 - Agrupan información relacionada; no hay una tarjeta por dato.
 
 ### 7.4 Tablas
@@ -217,7 +227,7 @@ selección usan `secondary` con `accent-foreground`; los demás, los [colores de
 
 ### 7.6 Modales y diálogos
 
-- Fondo `card`, borde suave, sombra discreta, radio de 12 px.
+- Fondo `card`, borde suave, sombra discreta, radio de 20 px.
 - Título claro, descripción breve y acciones al final. Tamaño contenido.
 - Un formulario extenso va en página completa o panel lateral.
 
@@ -231,11 +241,23 @@ destacadas. Nada detallado, multicolor o ilustrativo.
 
 Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pagos pendientes y actividad reciente.
 
-- Título discreto, descripción breve y acciones rápidas.
-- Indicadores numéricos en `foreground`; no una tarjeta de color distinto por indicador.
-- El día va en una sola tarjeta (cifras y citas); los datos de apoyo, en una columna angosta a la derecha que
-  en móvil pasa abajo. Quien da consulta ve primero a su siguiente paciente, con la acción principal.
-- Gráficas sencillas en neutros, con `primary` solo en la serie principal. Tablas limpias.
+- **Es el día a día.** Cuatro tarjetas en dos columnas (3 a 4): cuántas citas hay y cuántas faltan, tres cifras, a quién
+  toca y una curva. Debajo, una sola fila con los pendientes y la lista de citas. El análisis completo vive en
+  Reportes. Se actualiza solo mientras está a la vista.
+- **Saludo** de 42 px, sin descripción, y un solo botón: **Nuevo**, en `foreground`, con las acciones rápidas del rol.
+  Es la única pantalla con el botón principal en negro; en las demás sigue siendo `primary`.
+- **Tarjetas** con radio de 28 px, borde apenas visible y padding de 20–32 px (`panel-styles.ts`). Solo la primera
+  lleva sombra, muy difusa y sin borde. Una sola idea por tarjeta y un solo tipo de control en la esquina: el periodo
+  (`PeriodSelect`) o botones redondos.
+- **Periodo:** se elige por tarjeta, se guarda en la URL y cambia solo esa tarjeta.
+- Cifras hermanas en recuadros `muted` de 24 px de radio (`TilesPanel`): etiqueta, cifra y contra qué se compara.
+- Quien da consulta inicia la de su siguiente paciente desde ahí; es su acción principal y va en `primary`.
+- Una cifra comparada dice siempre contra qué (`Delta`): flecha, cambio y periodo. Verde o rojo según convenga, no
+  según suba o baje. Sin datos previos, se dice.
+- **Colores propios del inicio:** `trend` y `trend-soft` para la curva y su halo; `progress-from` y `progress-to` para
+  el avance. Son decorativos: ningún texto los usa ni significan un estado. No se usan en otras pantallas.
+- En las demás gráficas, neutros con `primary` solo en la serie principal. Rojo y ámbar, solo para estados. Toda
+  gráfica tiene sus cifras en texto o en una tabla para lectores de pantalla.
 
 ## 10. Módulos clínicos
 
@@ -293,8 +315,8 @@ El minimalismo nunca compromete la legibilidad.
 
 ## 15. Qué evitar
 
-- Gradientes decorativos (salvo la luz difusa de la barra lateral), colores saturados en superficies grandes y sombras pronunciadas.
-- Bordes excesivamente redondeados y tarjetas para todo.
+- Gradientes decorativos (salvo la luz difusa de la barra lateral y el avance y la curva del inicio), colores saturados en superficies grandes y sombras pronunciadas.
+- Bordes excesivamente redondeados (salvo las tarjetas del inicio) y tarjetas para todo.
 - Muchos colores en una pantalla, colores arbitrarios por módulo u otros tonos de azul sin razón funcional.
 - Íconos multicolor, tipografías decorativas, botones grandes sin necesidad, animaciones excesivas.
 - Información duplicada, interfaces sobrecargadas y decoración sin función.
@@ -321,12 +343,18 @@ agrega nada solo para que una pantalla parezca más completa.
 | Para | Componente |
 | --- | --- |
 | Marco de la app | [`clinic-shell.tsx`](../../apps/web/app/(clinica)/clinic-shell.tsx) |
+| Barra lateral y sus subsecciones | [`sidebar.tsx`](../../apps/web/app/(clinica)/sidebar.tsx) |
 | Marca (único lugar para cambiar el logo, junto con [`icon.svg`](../../apps/web/app/icon.svg)) | [`logo.tsx`](../../apps/web/components/logo.tsx) |
 | Pantallas de acceso | [`auth-shell.tsx`](../../apps/web/components/auth-shell.tsx) |
 | Estilo y textos de Clerk | [`clerk-theme.ts`](../../apps/web/lib/clerk-theme.ts) |
 | Encabezado de página | [`page-header.tsx`](../../apps/web/components/page-header.tsx) |
 | Pestañas de sección | [`section-tabs.tsx`](../../apps/web/components/section-tabs.tsx) |
-| Secciones del inicio | [`home-sections.tsx`](../../apps/web/app/(clinica)/home-sections.tsx) |
+| Tarjetas del inicio | [`home-sections.tsx`](../../apps/web/app/(clinica)/home-sections.tsx), [`trend-panel.tsx`](../../apps/web/app/(clinica)/trend-panel.tsx) |
+| Periodo de una tarjeta, botón Nuevo | [`period-select.tsx`](../../apps/web/app/(clinica)/period-select.tsx), [`quick-menu.tsx`](../../apps/web/app/(clinica)/quick-menu.tsx) |
+| Cambio entre claro y oscuro | [`theme-toggle.tsx`](../../apps/web/components/theme-toggle.tsx) |
+| Cambio contra otro periodo | [`delta.tsx`](../../apps/web/components/delta.tsx) |
+| Gráfica de barras, curva de tendencia | [`bar-chart.tsx`](../../apps/web/components/bar-chart.tsx), [`trend-line.tsx`](../../apps/web/components/trend-line.tsx) |
+| Citas por día de la semana y hora | [`hour-heatmap.tsx`](../../apps/web/components/hour-heatmap.tsx) |
 | Estado de una cita | [`appointment-status.tsx`](../../apps/web/components/appointment-status.tsx) |
 | Error de carga | [`load-error.tsx`](../../apps/web/components/load-error.tsx) |
 | Botones, inputs, tarjetas, tablas, diálogos | [`components/ui`](../../apps/web/components/ui) |

@@ -19,6 +19,8 @@ export interface ActivityReport {
   appointments: Record<AppointmentStatusName, number>;
   byProvider:   { name: string; specialty: string; appointments: number; completed: number; cancelled: number; noShow: number }[];
   byService:    { name: string | null; appointments: number }[];
+  /** 1 = lunes … 7 = domingo, hora local; solo las horas con citas */
+  byHour:       { weekday: number; hour: number; appointments: number }[];
   encounters:   number;
   newPatients:  number;
   patientsSeen: number;

@@ -1,32 +1,121 @@
-import { ArrowRightIcon } from 'lucide-react';
+import { ArrowUpRightIcon, ClockIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AppointmentStatusChip } from '@/components/appointment-status';
-import { BarChart } from '@/components/bar-chart';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { capitalize, doctorName, formatShortDay, formatTime, localDateOf, shiftDate, type Appointment } from '@/lib/agenda';
-import { formatPeriod, type IncomeReport } from '@/lib/reports';
+import type { ChargeSummary } from '@/lib/billing';
+import { formatPhone } from '@/lib/patients';
 import { formatPrice } from '@/lib/services';
 import { cn } from '@/lib/utils';
 import { OpenEncounterButton } from './consultas/open-button';
+import { PANEL, PANEL_TITLE, ROUND } from './panel-styles';
 
 /** Secciones del inicio. Los datos y qué ve cada rol los decide `page.tsx`. */
 
 /** Más citas que estas ya no se leen de un vistazo: el resto está en la agenda. */
-const TODAY_LIMIT = 8;
+const TODAY_LIMIT = 6;
 
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 /** Renglón que lleva a otra pantalla: el fondo aparece al pasar el cursor, alineado con el título de la tarjeta. */
-const ROW = '-mx-2 rounded-lg px-2 transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const ROW = `-mx-2 rounded-lg px-2 transition-colors duration-150 hover:bg-muted ${FOCUS}`;
 
-function MoreLink({ href, children }: { href: string; children: ReactNode }) {
+interface PanelProps {
+  title:      string;
+  /** Adónde lleva la flecha de la esquina, y su nombre */
+  link?:      { href: string; label: string };
+  /** En la esquina, en lugar de la flecha: el selector de periodo */
+  aside?:     ReactNode;
+  className?: string;
+  children:   ReactNode;
+}
+
+/** Tarjeta del inicio: título, a lo más un control en la esquina, y el contenido con aire alrededor. */
+export function Panel({ title, link, aside, className, children }: PanelProps) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 rounded-sm text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      {children} <ArrowRightIcon aria-hidden className="size-3.5" strokeWidth={1.75} />
-    </Link>
+    <section className={cn(PANEL, 'gap-7', className)}>
+      <div className="flex items-start justify-between gap-4">
+        <h2 className={cn(PANEL_TITLE, 'pt-2')}>{title}</h2>
+        {aside}
+        {link && <Link href={link.href} aria-label={link.label} title={link.label} className={ROUND}><ArrowUpRightIcon aria-hidden strokeWidth={1.75} /></Link>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export interface Tile { label: string; value: string; /** Va más tenue, junto a la cifra: `%` */ unit?: string; hint: ReactNode; href?: string }
+
+/** Tres cifras hermanas sobre un gris casi blanco. Con `href`, llevan al detalle. */
+export function TilesPanel({ title, aside, tiles }: { title: string; aside?: ReactNode; tiles: Tile[] }) {
+  return (
+    <Panel title={title} aside={aside} className="gap-10">
+      <dl className="grid gap-3 sm:grid-cols-3 sm:gap-4 xl:gap-5">
+        {tiles.map(({ label, value, unit, hint, href }) => (
+          <div key={label} className={cn('relative flex min-w-0 flex-col gap-5 rounded-3xl border border-border/50 bg-muted/40 p-5 sm:gap-9 sm:px-4 xl:px-5', href && 'transition-colors duration-150 hover:bg-muted/80')}>
+            <dt className="text-muted-foreground">
+              {href ? <Link href={href} className="after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</Link> : label}
+            </dt>
+            <dd className="@container">
+              {/* La cifra se encoge con su recuadro: un monto no se parte en dos renglones */}
+              <span className="block text-[clamp(20px,24cqw,28px)] leading-[28px] font-medium tracking-[-0.03em] wrap-anywhere">{value}{unit && <span className="text-muted-foreground/60">{unit}</span>}</span>
+              <span className="mt-3 block text-[13px] text-muted-foreground">{hint}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
+}
+
+/** Líneas que caben en la barra sin encimarse. */
+const MAX_LINES = 28;
+
+interface OverviewPanelProps {
+  title:  string;
+  aside?: ReactNode;
+  value:  string;
+  label:  ReactNode;
+  /** Lo que ya pasó, a la izquierda, y lo que falta, a la derecha */
+  done:   { value: string; label: string };
+  left:   { value: string; label: string };
+  /** Cuántos van y cuántos faltan: el bloque crece y cada línea es uno que falta */
+  progress: { done: number; left: number };
+}
+
+/** La cifra principal del inicio y cuánto se lleva avanzado. */
+export function OverviewPanel({ title, aside, value, label, done, left, progress }: OverviewPanelProps) {
+  const total = progress.done + progress.left;
+  return (
+    <Panel title={title} aside={aside} className="border-transparent shadow-[0_10px_44px_rgba(0,0,0,0.06)] dark:border-border/60">
+      <div>
+        <p className="text-[52px] leading-none font-medium tracking-[-0.055em] wrap-anywhere sm:text-[64px]">{value}</p>
+        <p className="mt-3 text-lg text-muted-foreground">{label}</p>
+      </div>
+      <div className="mt-2">
+        <dl className="mb-6 flex justify-between gap-4">
+          {[done, left].map((side, index) => (
+            <div key={side.label} className={cn('flex flex-col-reverse', index === 1 && 'text-right')}>
+              <dt className="mt-2 text-muted-foreground">{side.label}</dt>
+              <dd className="text-[28px] leading-none tracking-[-0.04em] text-foreground/80">{side.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div aria-hidden className="flex h-18 gap-3">
+          {progress.done > 0 && <span className="bg-linear-to-r from-progress-from from-50% to-progress-to" style={{ width: progress.left > 0 ? `${Math.max((progress.done / total) * 100, 4)}%` : '100%' }} />}
+          {(progress.left > 0 || total === 0) && (
+            <span className="flex flex-1 justify-between">
+              {Array.from({ length: total === 0 ? MAX_LINES : Math.min(progress.left, MAX_LINES) }, (_, index) => <span key={index} className={cn(index === 0 && total > 0 ? 'w-0.5 bg-foreground' : 'w-px bg-chart-4')} />)}
+            </span>
+          )}
+        </div>
+      </div>
+    </Panel>
   );
 }
 
 const encounterLabel = ({ status }: Appointment) => (status === 'IN_PROGRESS' ? 'Continuar consulta' : 'Iniciar consulta');
+
+export const isOpen = ({ status }: Appointment) => status === 'PENDING' || status === 'CONFIRMED' || status === 'WAITING' || status === 'IN_PROGRESS';
 
 /** A quién toca atender: quien está en consulta, si no quien espera, si no la siguiente cita. */
 export function nextPatient(items: Appointment[]): Appointment | undefined {
@@ -34,110 +123,117 @@ export function nextPatient(items: Appointment[]): Appointment | undefined {
   return pending.find(({ status }) => status === 'IN_PROGRESS') ?? pending.find(({ status }) => status === 'WAITING') ?? pending[0];
 }
 
-export function NextPatient({ item, timeZone }: { item: Appointment; timeZone: string }) {
+/** La que sigue para la clínica: la próxima por llegar; si ya no falta ninguna, quien espera o está en consulta. */
+export function nextToArrive(items: Appointment[], now = Date.now()): Appointment | undefined {
+  return items.find(({ status, startsAt }) => (status === 'PENDING' || status === 'CONFIRMED') && Date.parse(startsAt) >= now)
+    ?? items.find(({ status }) => status === 'WAITING' || status === 'IN_PROGRESS') ?? items[items.length - 1];
+}
+
+const initials = ({ firstName, lastName }: Appointment['patient']) => `${[...firstName][0] ?? ''}${[...lastName][0] ?? ''}`.toUpperCase();
+const FOLLOWING = 3;
+
+interface NextPanelProps {
+  item?:        Appointment;
+  /** Las que vienen después de esa */
+  following:    Appointment[];
+  when:         (iso: string) => string;
+  showProvider: boolean;
+  /** Quien la ve es quien la atiende: puede iniciar la consulta */
+  canStart:     boolean;
+}
+
+/** A quién toca: nombre y hora; abajo, quiénes siguen. */
+export function NextPanel({ item, following, when, showProvider, canStart }: NextPanelProps) {
+  if (!item) return (
+    <Panel title="Siguiente cita" link={{ href: '/agenda', label: 'Abrir agenda' }} className="flex-1">
+      <p className="-mt-4 text-muted-foreground">No hay citas por atender en los próximos días.</p>
+    </Panel>
+  );
+  const { patient, provider, status, startsAt, reason } = item;
   return (
-    <Card>
-      <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0 flex-1 basis-64">
-          <h2 className="text-[22px] leading-tight font-semibold tracking-tight text-balance wrap-anywhere">
-            <Link href={`/pacientes/${item.patient.id}`} className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              {item.patient.firstName} {item.patient.lastName}
-            </Link>
-          </h2>
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
-            <span>{item.status === 'IN_PROGRESS' ? 'En consulta ahora' : 'Siguiente paciente'}, <span className="tabular-nums">{formatTime(item.startsAt, timeZone)}</span></span>
-            {item.status !== 'IN_PROGRESS' && <AppointmentStatusChip status={item.status} />}
+    <Panel title={`${patient.firstName} ${patient.lastName}`} className="flex-1"
+      link={canStart ? { href: `/pacientes/${patient.id}`, label: 'Abrir expediente' } : { href: `/agenda/citas/${item.id}`, label: 'Abrir cita' }}>
+      <div className="-mt-8 pr-14">
+        <p className="flex items-center gap-2.5 text-muted-foreground"><ClockIcon aria-hidden className="size-5 shrink-0 text-foreground" strokeWidth={1.75} /><span className="line-clamp-1">{when(startsAt)}{showProvider && ` · ${doctorName(provider)}`}</span></p>
+        {canStart && reason && <p className="mt-3 line-clamp-2 text-muted-foreground wrap-anywhere">{reason}</p>}
+      </div>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t-2 border-border/60 pt-6 sm:mt-auto">
+        {following.length > 0 ? (
+          <p className="flex items-center">
+            <span className="sr-only">Después: {following.slice(0, FOLLOWING).map(({ patient: { firstName, lastName } }) => `${firstName} ${lastName}`).join(', ')}{following.length > FOLLOWING && ` y ${following.length - FOLLOWING} más`}</span>
+            {following.slice(0, FOLLOWING).map(({ id, patient: person, startsAt: at }) => (
+              <span key={id} aria-hidden title={`${person.firstName} ${person.lastName}, ${when(at).toLowerCase()}`}
+                className="-mr-3 flex size-13 items-center justify-center rounded-full bg-sidebar-accent text-sm font-medium ring-2 ring-card">{initials(person)}</span>
+            ))}
+            {following.length > FOLLOWING && (
+              <span aria-hidden className="flex h-13 min-w-13 items-center justify-center rounded-full bg-muted px-2.5 text-sm text-muted-foreground ring-2 ring-card tabular-nums">{(following.length - FOLLOWING).toLocaleString('es-MX')}+</span>
+            )}
           </p>
-          {item.reason && <p className="mt-1 line-clamp-2 text-muted-foreground wrap-anywhere">Motivo: {item.reason}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:w-full">
-          <OpenEncounterButton target={{ appointmentId: item.id }} label={encounterLabel(item)} />
-        </div>
-      </CardContent>
-    </Card>
+        ) : <p className="text-muted-foreground">Es la última</p>}
+        {canStart
+          ? <div className="flex flex-wrap gap-2"><OpenEncounterButton target={{ appointmentId: item.id }} label={encounterLabel(item)} /></div>
+          : <AppointmentStatusChip status={status} className="gap-2 rounded-xl px-4 py-2.5 text-[15px] font-normal" />}
+      </div>
+    </Panel>
   );
 }
 
-interface DayCardProps {
+interface AgendaPanelProps {
   today:        string;
   timeZone:     string;
   /** Citas de hoy, en cualquier estado */
   ofToday:      Appointment[];
   /** Citas por atender de los días siguientes */
   upcoming:     Appointment[];
-  /** La que ya se muestra aparte, en `NextPatient` */
+  /** La que ya se muestra aparte, en `NextPanel` */
   featured?:    Appointment;
   showProvider: boolean;
   /** Profesional que puede iniciar sus consultas desde la lista */
   startAs:      string | null;
 }
 
-export const isOpen = ({ status }: Appointment) => status === 'PENDING' || status === 'CONFIRMED' || status === 'WAITING' || status === 'IN_PROGRESS';
-
-/** El día en una sola superficie: cuántas citas van, las que faltan y lo que sigue en la semana. */
-export function DayCard({ today, timeZone, ofToday, upcoming, featured, showProvider, startAs }: DayCardProps) {
-  const count = (...statuses: Appointment['status'][]) => ofToday.filter(({ status }) => statuses.includes(status)).length;
+export function AgendaPanel({ today, timeZone, ofToday, upcoming, featured, showProvider, startAs }: AgendaPanelProps) {
   const open     = ofToday.filter((item) => isOpen(item) && item.id !== featured?.id);
   const finished = ofToday.filter(({ status }) => status === 'COMPLETED' || status === 'NO_SHOW');
   const shown    = open.length > TODAY_LIMIT ? aroundNow(open) : open;
-  const details  = ([
-    [count('IN_PROGRESS'), 'en consulta'], [count('WAITING'), 'en espera'], [count('PENDING'), 'por confirmar'], [count('NO_SHOW'), 'no asistió'],
-  ] as const).filter(([total]) => total > 0).map(([total, text]) => `${total} ${text}`).join(' · ');
-  const figures: [string, number][] = [
-    ['Citas', ofToday.length - count('CANCELLED')], ['Pendientes', count('PENDING', 'CONFIRMED', 'WAITING')],
-    ['Atendidos', count('COMPLETED')], ['Canceladas', count('CANCELLED')],
-  ];
-  const days = [...new Set(upcoming.map((item) => localDateOf(item.startsAt, timeZone)))];
+  const days     = [...new Set(upcoming.map((item) => localDateOf(item.startsAt, timeZone)))];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle><h2>{showProvider ? 'Hoy' : 'Mi día'}</h2></CardTitle>
-        {details && <CardDescription>{details}</CardDescription>}
-        <CardAction><MoreLink href="/agenda">Agenda</MoreLink></CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <dl className="grid grid-cols-4 gap-2 border-b pb-5">
-          {figures.map(([label, value]) => (
-            <div key={label} className="flex min-w-0 flex-col-reverse justify-end">
-              <dt className="truncate text-xs text-muted-foreground sm:text-sm">{label}</dt>
-              <dd className={cn('text-2xl font-semibold tracking-tight', value === 0 && 'text-muted-foreground')}>{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="flex flex-col gap-1">
-          {shown.length > 0
-            ? <AppointmentList items={shown} timeZone={timeZone} showProvider={showProvider} startAs={startAs} />
-            : <p className="text-muted-foreground">{featured ? 'No hay más citas por atender hoy.' : ofToday.length > 0 ? 'No quedan citas para hoy.' : 'No hay citas para hoy.'}</p>}
-          {open.length > shown.length && (
-            <p className="mt-2"><MoreLink href="/agenda">Ver otras {open.length - shown.length} de hoy</MoreLink></p>
-          )}
-          {finished.length > 0 && (
-            <details className="mt-2">
-              <summary className="w-fit cursor-pointer rounded-sm py-1 text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                Terminadas hoy ({finished.length})
-              </summary>
-              <AppointmentList items={finished.slice(-TODAY_LIMIT)} timeZone={timeZone} showProvider={showProvider} />
-            </details>
-          )}
-        </div>
-
-        {days.map((day) => (
-          <section key={day}>
-            <h3 className="mb-1 text-[13px] font-medium text-muted-foreground">{day === shiftDate(today, 1) ? 'Mañana' : capitalize(formatShortDay(day))}</h3>
-            <AppointmentList items={upcoming.filter((item) => localDateOf(item.startsAt, timeZone) === day)} timeZone={timeZone} showProvider={showProvider} />
-          </section>
-        ))}
-      </CardContent>
-    </Card>
+    <Panel title="Próximas citas">
+      <section>
+        <DayHeading>Hoy</DayHeading>
+        {shown.length > 0
+          ? <AppointmentList items={shown} timeZone={timeZone} showProvider={showProvider} startAs={startAs} />
+          : <p className="py-1 text-muted-foreground">{featured ? 'No hay más citas por atender hoy.' : ofToday.length > 0 ? 'No quedan citas para hoy.' : 'No hay citas para hoy.'}</p>}
+        {open.length > shown.length && (
+          <Link href="/agenda" className={cn('mt-1 inline-block rounded-sm py-1 font-medium text-primary hover:underline', FOCUS)}>Ver {(open.length - shown.length).toLocaleString('es-MX')} más de hoy</Link>
+        )}
+        {finished.length > 0 && (
+          <details className="mt-1">
+            <summary className={cn('w-fit cursor-pointer rounded-sm py-1 text-muted-foreground transition-colors duration-150 hover:text-foreground', FOCUS)}>Terminadas hoy ({finished.length})</summary>
+            <AppointmentList items={finished.slice(-TODAY_LIMIT)} timeZone={timeZone} showProvider={showProvider} />
+          </details>
+        )}
+      </section>
+      {days.map((day) => (
+        <section key={day}>
+          <DayHeading>{day === shiftDate(today, 1) ? 'Mañana' : capitalize(formatShortDay(day))}</DayHeading>
+          <AppointmentList items={upcoming.filter((item) => localDateOf(item.startsAt, timeZone) === day)} timeZone={timeZone} showProvider={showProvider} />
+        </section>
+      ))}
+    </Panel>
   );
 }
 
-/** Cuando no caben todas: deja fuera las que ya pasaron de hora sin que llegara el paciente. */
+const DayHeading = ({ children }: { children: ReactNode }) => <h3 className="mb-1 text-[13px] text-muted-foreground">{children}</h3>;
+
+/** Cuando no caben todas: primero las que siguen o ya llegaron; si sobra lugar, las últimas que pasaron de hora sin llegar. */
 function aroundNow(open: Appointment[], now = Date.now()): Appointment[] {
-  const current = open.filter(({ status, endsAt }) => status === 'WAITING' || status === 'IN_PROGRESS' || Date.parse(endsAt) >= now);
-  return (current.length > 0 ? current : open).slice(0, TODAY_LIMIT);
+  const isCurrent = ({ status, endsAt }: Appointment) => status === 'WAITING' || status === 'IN_PROGRESS' || Date.parse(endsAt) >= now;
+  const current = open.filter(isCurrent).slice(0, TODAY_LIMIT);
+  const room    = TODAY_LIMIT - current.length;
+  const late    = room > 0 ? open.filter((item) => !isCurrent(item)).slice(-room) : [];
+  return open.filter((item) => current.includes(item) || late.includes(item));
 }
 
 function AppointmentList({ items, timeZone, showProvider, startAs = null }: { items: Appointment[]; timeZone: string; showProvider: boolean; startAs?: string | null }) {
@@ -164,65 +260,66 @@ function AppointmentList({ items, timeZone, showProvider, startAs = null }: { it
   );
 }
 
-/** Ingresos: el mes manda; hoy y la semana lo acompañan. `series` trae los últimos días, uno por uno. */
-export function IncomeCard({ series, today, week, month }: { series: IncomeReport['series']; today: string; week: string; month: string }) {
-  const since = (from: string) => series.reduce((sum, { period, amount }) => (period >= from ? sum + Number(amount) : sum), 0);
+/** Citas sin confirmar, con el teléfono a la mano para llamar. */
+export function ToConfirmPanel({ items, when }: { items: Appointment[]; when: (iso: string) => string }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle><h2>Ingresos</h2></CardTitle>
-        <CardAction><MoreLink href="/reportes">Reporte</MoreLink></CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <dl className="flex flex-col gap-1">
-          <div className="mb-2 flex flex-col-reverse">
-            <dt className="text-muted-foreground">Este mes</dt>
-            <dd className="text-2xl font-semibold tracking-tight wrap-anywhere">{formatPrice(since(month))}</dd>
-          </div>
-          <Figure label="Esta semana" value={formatPrice(since(week))} />
-          <Figure label="Hoy" value={formatPrice(since(today))} />
-        </dl>
-        {series.some(({ amount }) => Number(amount) !== 0) ? (
-          <div>
-            <h3 className="mb-2 text-[13px] font-medium text-muted-foreground">Últimos {series.length} días</h3>
-            <BarChart compact label={`Ingresos de los últimos ${series.length} días`} format={formatPrice}
-              bars={series.map(({ period, amount }) => ({ label: formatPeriod(period), value: Number(amount) }))} />
-          </div>
-        ) : <p className="text-muted-foreground">Sin ingresos en los últimos {series.length} días.</p>}
-      </CardContent>
-    </Card>
-  );
-}
-
-function Figure({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 py-1">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
-export interface RailItem { id: string; href: string; label: ReactNode; value: ReactNode }
-
-/** Lista corta de enlaces con un dato a la derecha: pendientes, expedientes o saldos. */
-export function LinkListCard({ title, items }: { title: string; items: RailItem[] }) {
-  if (items.length === 0) return null;
-  return (
-    <Card>
-      <CardHeader><CardTitle><h2>{title}</h2></CardTitle></CardHeader>
-      <CardContent>
-        <ul className="-my-2 flex flex-col">
-          {items.map(({ id, href, label, value }) => (
+    <Panel title="Por confirmar">
+      {items.length === 0 ? <p className="text-muted-foreground">Todas las citas de los próximos días están confirmadas.</p> : (
+        <ul className="-mt-1 flex flex-col">
+          {items.map(({ id, startsAt, patient }) => (
             <li key={id}>
-              <Link href={href} className={cn(ROW, 'flex min-h-11 items-center justify-between gap-4 py-2')}>
-                <span className="min-w-0 wrap-anywhere">{label}</span>
-                <span className="shrink-0 text-right text-muted-foreground tabular-nums">{value}</span>
+              <Link href={`/agenda/citas/${id}`} className={cn(ROW, 'flex min-h-11 items-center justify-between gap-4 py-2')}>
+                <span className="min-w-0 wrap-anywhere"><span className="font-medium">{patient.firstName} {patient.lastName}</span><span className="block text-[13px] text-muted-foreground tabular-nums">{formatPhone(patient.phone)}</span></span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">{when(startsAt)}</span>
               </Link>
             </li>
           ))}
         </ul>
-      </CardContent>
-    </Card>
+      )}
+    </Panel>
+  );
+}
+
+/** Lo que se debe a la clínica y las cuentas más antiguas. */
+export function ReceivablePanel({ total, partial, charges }: { total: number; /** Se debe más de lo que suma `total` */ partial: boolean; charges: ChargeSummary[] }) {
+  return (
+    <Panel title="Por cobrar" link={{ href: '/cobros', label: 'Abrir cobros' }}>
+      <div>
+        {partial && <p className="mb-1 text-muted-foreground">Más de</p>}
+        <p className="text-[40px] leading-none font-medium tracking-[-0.045em] wrap-anywhere">{formatPrice(total)}</p>
+      </div>
+      {charges.length > 0 ? (
+        <ul className="flex flex-col">
+          {charges.map(({ id, patient, concept, balance }) => (
+            <li key={id}>
+              <Link href={`/cobros/${id}`} className={cn(ROW, 'flex min-h-11 items-center justify-between gap-4 py-2')}>
+                <span className="min-w-0 wrap-anywhere"><span className="font-medium">{patient.firstName} {patient.lastName}</span><span className="line-clamp-1 text-[13px] text-muted-foreground">{concept}</span></span>
+                <span className="shrink-0 tabular-nums">{formatPrice(balance)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-muted-foreground">No hay cuentas pendientes de pago.</p>}
+    </Panel>
+  );
+}
+
+export interface LinkItem { id: string; href: string; label: ReactNode; value: ReactNode }
+
+/** Lista corta de enlaces con un dato a la derecha: consultas por firmar, expedientes recientes. */
+export function LinkListPanel({ title, items }: { title: string; items: LinkItem[] }) {
+  return (
+    <Panel title={title}>
+      <ul className="-mt-1 flex flex-col">
+        {items.map(({ id, href, label, value }) => (
+          <li key={id}>
+            <Link href={href} className={cn(ROW, 'flex min-h-11 items-center justify-between gap-4 py-2')}>
+              <span className="min-w-0 wrap-anywhere">{label}</span>
+              <span className="shrink-0 text-right text-muted-foreground tabular-nums">{value}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
