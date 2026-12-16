@@ -24,6 +24,7 @@ accede o modifica la información.
 |---|---|---|
 | Conservar el expediente al menos 5 años desde el último acto médico | Parcial | Baja lógica de pacientes (`deleted_at`); no hay purga. Ver [retención](#retención-de-5-años-pendiente) |
 | Contenido mínimo del expediente (historia clínica, notas de evolución, etc.) | Parcial | Antecedentes en la ficha y nota de evolución por consulta; falta consentimiento informado |
+| Documentos del expediente (estudios, consentimientos firmados) | Hecho | [Archivos adjuntos](../arquitectura/archivos.md) en la ficha; quitarlos no los borra |
 | Identificación del médico con cédula profesional | Hecho | Cédula del médico en la consulta firmada |
 | Notas no modificables una vez firmadas | Hecho | Triggers en `encounters`; correcciones en `encounter_addenda` |
 
@@ -53,7 +54,7 @@ aviso se publica con la razón social y el domicilio de cada clínica.
 | Validación legal del texto del aviso | Pendiente | La plantilla base debe revisarla un abogado |
 | Derechos ARCO (acceso, rectificación, cancelación, oposición) | Hecho | Registro de solicitudes con plazo de 20 días hábiles (`/solicitudes-arco`). Ver [abajo](#derechos-arco) |
 | Oposición a recordatorios y avisos | Hecho | Casilla en la ficha; se guarda `reminders_opt_out_at`. Notificaciones debe respetarla |
-| Minimizar exposición de datos | Parcial | Listas sin CURP ni correo; bitácora sin valores |
+| Minimizar exposición de datos | Parcial | Listas sin CURP, correo ni fotografía; bitácora sin valores; la fotografía se borra al cambiarla o quitarla |
 | Aislamiento entre clínicas | Hecho | Schema por clínica + verificación de organización |
 
 ### Derechos ARCO
@@ -66,7 +67,7 @@ vencida o le quedan 5 días hábiles o menos, y guarda la respuesta, quién la d
 
 | Derecho | Cómo se atiende en MedicalOS |
 |---|---|
-| Acceso | "Datos del paciente": copia imprimible (o PDF) de sus datos, citas y solicitudes. Auditado (`patient.export`) |
+| Acceso | "Datos del paciente": copia imprimible (o PDF) de sus datos, citas y solicitudes, con sus archivos para abrirlos y entregarlos aparte. Auditado (`patient.export`) |
 | Rectificación | Editar la ficha; la bitácora registra qué campos cambiaron |
 | Cancelación / revocación del consentimiento | Baja del paciente: los datos quedan bloqueados y solo se conservan por la retención de la NOM-004 |
 | Oposición | Casilla "No desea recibir recordatorios ni avisos" en la ficha. Las citas se siguen agendando |
@@ -86,7 +87,7 @@ romper la bitácora append-only ni las relaciones). No habrá purga automática.
 | Medida | Estado |
 |---|---|
 | Cifrado en tránsito (TLS) | Depende del despliegue; pendiente de definir |
-| Cifrado en reposo | Depende del proveedor de Postgres; pendiente de definir |
+| Cifrado en reposo | Depende de los proveedores de Postgres y del almacenamiento de archivos; pendiente de definir |
 | Respaldos y prueba de restauración | Pendiente |
 | Datos fuera de logs | Los logs de la API no imprimen datos de pacientes; mantenerlo así |
 | Secretos fuera del repo | `.env` ignorado; `.env.example` solo con valores locales |

@@ -17,10 +17,11 @@ import { MeModule } from './me/me.module';
 import { PatientsModule } from './patients/patients.module';
 import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { ReportsModule } from './reports/reports.module';
+import { StorageModule } from './storage/storage.module';
 import { TenancyModule } from './tenancy/tenancy.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
-  imports: [ConfigModule, ClerkModule, RateLimitModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, BranchesModule, ServicesModule, AgendaModule, AppointmentsModule, EncountersModule, BillingModule, ReportsModule, ArcoModule, UsersModule, AccountModule],
+  imports: [ConfigModule, ClerkModule, RateLimitModule, StorageModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, BranchesModule, ServicesModule, AgendaModule, AppointmentsModule, EncountersModule, BillingModule, ReportsModule, ArcoModule, UsersModule, AccountModule],
 })
 export class AppModule {}

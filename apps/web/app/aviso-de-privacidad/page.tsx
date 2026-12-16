@@ -69,7 +69,7 @@ export default async function PrivacyNoticePage() {
       <Section title="Datos que recabamos">
         <p>Para atenderte recabamos:</p>
         <ul className="list-disc pl-6">
-          <li>Datos de identificación y contacto: nombre, fecha de nacimiento, sexo, CURP, teléfono y correo electrónico.</li>
+          <li>Datos de identificación y contacto: nombre, fecha de nacimiento, sexo, CURP, teléfono, correo electrónico, domicilio, ocupación, estado civil, contacto de emergencia, fotografía y, en su caso, copia de tu identificación o póliza de seguro.</li>
           <li>
             <strong>Datos personales sensibles</strong> sobre tu estado de salud: antecedentes, padecimientos,
             diagnósticos, tratamientos, recetas, resultados de estudios e imágenes clínicas.

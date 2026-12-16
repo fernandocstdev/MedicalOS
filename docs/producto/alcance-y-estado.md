@@ -72,6 +72,9 @@ Principios de producto:
   - Búsqueda por nombre, teléfono, CURP o número de expediente; filtros por etiqueta, sexo y fecha de registro.
   - Etiquetas personalizadas por clínica.
   - Alta, edición y baja lógica.
+  - Fotografía del paciente.
+  - Archivos adjuntos en PDF o imagen (estudios, consentimientos firmados, identificaciones…), con los clínicos
+    visibles solo para el personal médico ([detalle](../arquitectura/archivos.md)).
   - Historial de citas, consultas, documentos emitidos, cobros y pagos en la ficha.
   - Varios expedientes por especialidad para un mismo paciente, sin duplicar sus datos personales.
   - Consentimiento del aviso de privacidad, oposición a recordatorios y copia de sus datos
@@ -79,7 +82,6 @@ Principios de producto:
   - Historial de cambios visible: quién cambió qué, y versiones anteriores de los antecedentes. Además, bitácora de
     quién vio o cambió la ficha (sin guardar los valores).
 - Falta:
-  - Fotografía del paciente y documentos adjuntos (dependen de definir el almacenamiento de archivos).
   - Reactivar a un paciente dado de baja.
 
 ### 3. Expediente clínico electrónico — Parcial
@@ -113,7 +115,7 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 - Hecho: consulta desde la cita o sin cita, signos vitales (también Enfermería), nota de evolución,
   diagnósticos, firma y adendas; historial en la ficha del paciente.
 - Falta: plantillas, diagnósticos frecuentes, reutilizar datos de consultas anteriores, fotos y
-  documentos, y programar la siguiente cita al terminar.
+  documentos dentro de la consulta, y programar la siguiente cita al terminar.
 
 ### 5. Agenda y gestión de citas — Parcial
 
@@ -139,7 +141,7 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 
 - Hecho: recetas, órdenes de estudios, indicaciones, certificados y constancias de reposo y de asistencia,
   emitidos desde la consulta, con folio, cancelación e historial. El PDF se guarda desde la impresión.
-- Falta: plantillas propias, logotipo, planes alimenticios, rutinas, resúmenes y archivos adjuntos.
+- Falta: plantillas propias, logotipo, planes alimenticios, rutinas y resúmenes.
 - Alcance completo: recetas, órdenes de laboratorio y estudios, certificados médicos, incapacidades,
   constancias de asistencia, planes alimenticios, rutinas de ejercicios, indicaciones
   postoperatorias y resúmenes de consulta.
@@ -229,6 +231,7 @@ Detalle por norma en [normativa](../cumplimiento/normativa.md).
 | Solicitudes de derechos ARCO | Hecho |
 | Consentimientos informados clínicos | Pendiente |
 | Adendas en notas finalizadas | Hecho |
+| Archivos con acceso controlado y enlaces temporales | Hecho ([detalle](../arquitectura/archivos.md)) |
 | Cifrado en tránsito y en reposo, cifrado de archivos | Depende del despliegue; pendiente |
 | Copias de seguridad y recuperación ante desastres | Pendiente |
 | Conservación de 5 años (NOM-004) | Baja lógica hecha; supresión pendiente ([política](../cumplimiento/normativa.md#retención-de-5-años-pendiente)) |
@@ -277,7 +280,7 @@ SaaS
   cambiar un formulario no altere expedientes anteriores.
 - Componentes propios donde un formulario no alcanza (odontograma).
 - Fotografías, radiografías y documentos en almacenamiento de objetos con acceso controlado
-  (Cloudflare R2 reservado).
+  ([ADR 0008](../adr/0008-almacenamiento-de-archivos.md)).
 - Autorización en la API en cada operación, no solo en la interfaz.
 
 Detalle y alternativas en el [ADR 0007](../adr/0007-formularios-por-especialidad.md).
@@ -327,12 +330,11 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 6. ~~**ADR de formularios por especialidad**~~: hecho
    ([ADR 0007](../adr/0007-formularios-por-especialidad.md)).
 7. ~~**Ficha ampliada**~~: hecho. Datos personales, contacto de emergencia, antecedentes, alergias y
-   medicamentos actuales. La fotografía queda para cuando exista el almacenamiento de archivos.
+   medicamentos actuales, fotografía y archivos adjuntos.
 8. ~~**Consultas y expediente general**~~: hecho. Notas, signos vitales, diagnósticos, firma y adendas,
    con lectura reservada en psicología. Quedan para después los formularios por especialidad, el
    odontograma y el catálogo CIE-10.
-9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas, el logotipo y los archivos
-   adjuntos, que necesitan almacenamiento de archivos.
+9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas y el logotipo.
 10. ~~**Cobros y caja**~~: hecho. Quedan para después el CFDI, los paquetes, las promociones y las tarifas
     por profesional.
 11. ~~**Inicio por rol y reportes básicos**~~: hecho.

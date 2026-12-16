@@ -60,3 +60,20 @@ describe('loadApiConfig: límites de uso', () => {
     expect(() => loadApiConfig({ ...BASE_ENV, RATE_LIMIT_WRITE_PER_MINUTE: '0' })).toThrow(/RATE_LIMIT_WRITE_PER_MINUTE/);
   });
 });
+
+describe('loadApiConfig: almacenamiento', () => {
+  const S3 = { S3_ENDPOINT: 'http://localhost:7070', S3_BUCKET: 'b', S3_ACCESS_KEY: 'a', S3_SECRET_KEY: 's' };
+
+  it('sin variables queda desactivado', () => {
+    expect(loadApiConfig({ ...BASE_ENV, S3_ENDPOINT: '' }).storage).toBeUndefined();
+  });
+
+  it('lee las variables; la región es opcional', () => {
+    expect(loadApiConfig({ ...BASE_ENV, ...S3 }).storage)
+      .toEqual({ endpoint: 'http://localhost:7070', bucket: 'b', accessKey: 'a', secretKey: 's', region: 'auto' });
+  });
+
+  it('falla al arrancar si está a medias', () => {
+    expect(() => loadApiConfig({ ...BASE_ENV, ...S3, S3_SECRET_KEY: '' })).toThrow(/S3_SECRET_KEY/);
+  });
+});

@@ -5,6 +5,8 @@ import type { CreatePatientInput, ListPatientsQuery, UpdatePatientInput } from '
 import { exportEncounters, type EncounterExportDto } from '../encounters/encounter-export';
 import { exportCharges, type ChargeExportDto } from '../billing/charge-export';
 import { nextDate, zonedToUtc } from '../agenda/zoned-time';
+import { StorageService } from '../storage/storage.service';
+import { exportFiles, type FileExportDto } from './patient-files';
 import { readMedicalRecord, type MedicalRecordDto } from './medical-record';
 import { readHistoryVersions, type HistoryVersionDto } from './patient-changes';
 
@@ -34,9 +36,13 @@ export interface PatientDto {
    */
   allergyStatus:  AllergyStatus;
   tags:           PatientTagRef[];
+  hasPhoto:       boolean;
   createdAt:      string;
   updatedAt:      string;
 }
+
+/** La ficha, con un enlace temporal a la fotografía (`null` si no tiene o el almacenamiento no está configurado). */
+export type PatientDetailDto = PatientDto & { photoUrl: string | null };
 
 export type AllergyStatus = 'HAS' | 'NONE' | 'UNKNOWN';
 
@@ -47,7 +53,7 @@ export type AllergyStatus = 'HAS' | 'NONE' | 'UNKNOWN';
 export interface PatientExportDto {
   generatedAt: string;
   clinic:      { name: string; legalName: string | null };
-  patient:     PatientDto & { deletedAt: string | null };
+  patient:     PatientDetailDto & { deletedAt: string | null };
   appointments: {
     startsAt:           string;
     endsAt:             string;
@@ -65,6 +71,8 @@ export interface PatientExportDto {
   medical:      MedicalRecordDto;
   /** Versiones de los antecedentes, la más reciente primero */
   historyVersions: HistoryVersionDto[];
+  /** Archivos adjuntos, también los quitados; se abren con `/patient-files/:id/link` */
+  files:        FileExportDto[];
 }
 
 /** Resumen para listas y búsquedas: sin CURP ni correo. */
@@ -109,6 +117,8 @@ const DETAIL = {
 
 @Injectable()
 export class PatientsService {
+  constructor(private readonly storage: StorageService) {}
+
   /** `withTags` es `false` para quien solo ve datos mínimos (contador): sin etiquetas ni su filtro. */
   async list(db: PrismaClient, timeZone: string, query: ListPatientsQuery, withTags = true): Promise<PatientPage> {
     const { registeredFrom, registeredTo } = query;
@@ -140,10 +150,19 @@ export class PatientsService {
     };
   }
 
-  async get(db: PrismaClient, id: string): Promise<PatientDto> {
+  async get(db: PrismaClient, id: string): Promise<PatientDetailDto> {
+    const patient = await this.find(db, id);
+    return { ...toDto(patient), photoUrl: await this.photoUrl(patient.photoKey) };
+  }
+
+  private async find(db: PrismaClient, id: string): Promise<PatientWithDetail> {
     const patient = await db.patient.findFirst({ where: { id, ...ACTIVE }, include: DETAIL });
     if (!patient) throw new NotFoundException('Patient not found');
-    return toDto(patient);
+    return patient;
+  }
+
+  private async photoUrl(key: string | null): Promise<string | null> {
+    return key && this.storage.enabled ? this.storage.downloadUrl(key) : null;
   }
 
   async create(db: PrismaClient, plan: PlanType, input: CreatePatientInput): Promise<PatientDto> {
@@ -191,7 +210,7 @@ export class PatientsService {
   }
 
   async update(db: PrismaClient, id: string, input: UpdatePatientInput): Promise<PatientDto> {
-    const current = await this.get(db, id);
+    const current = await this.find(db, id);
     const { dateOfBirth, remindersOptOut, tagIds, ...fields } = input;
     const tags = tagIds && [...new Set(tagIds)];
     if (tags?.length && (await db.patientTag.count({ where: { id: { in: tags } } })) !== tags.length) {
@@ -206,7 +225,7 @@ export class PatientsService {
         ...(tags ? { tags: { set: tags.map((tagId) => ({ id: tagId })) } } : {}),
         // Conserva la fecha original si ya se oponía
         ...(remindersOptOut === undefined ? {} : {
-          remindersOptOutAt: remindersOptOut ? (current.remindersOptOutAt ? new Date(current.remindersOptOutAt) : new Date()) : null,
+          remindersOptOutAt: remindersOptOut ? (current.remindersOptOutAt ?? new Date()) : null,
         }),
         ...(nameChanged
           ? { searchName: searchNameOf(fields.firstName ?? current.firstName, fields.lastName ?? current.lastName) }
@@ -235,7 +254,7 @@ export class PatientsService {
     return {
       generatedAt: now.toISOString(),
       clinic:      { name: tenant.name, legalName: tenant.legalName },
-      patient:     { ...toDto(patient), deletedAt: patient.deletedAt?.toISOString() ?? null },
+      patient:     { ...toDto(patient), photoUrl: await this.photoUrl(patient.photoKey), deletedAt: patient.deletedAt?.toISOString() ?? null },
       appointments: patient.appointments.map((appointment) => ({
         startsAt:           appointment.startsAt.toISOString(),
         endsAt:             appointment.endsAt.toISOString(),
@@ -257,6 +276,7 @@ export class PatientsService {
       })),
       medical:    await readMedicalRecord(db, id, { includeRemoved: true }),
       historyVersions: await readHistoryVersions(db, id),
+      files:      await exportFiles(db, id),
       encounters: await exportEncounters(db, id, viewer),
       charges:    await exportCharges(db, id),
     };
@@ -264,7 +284,7 @@ export class PatientsService {
 
   /** Borrado lógico: el expediente se conserva por retención (NOM-004). */
   async remove(db: PrismaClient, id: string): Promise<{ id: string }> {
-    await this.get(db, id);
+    await this.find(db, id);
     await db.patient.update({ where: { id }, data: { deletedAt: new Date() } });
     return { id };
   }
@@ -351,6 +371,7 @@ function toDto(patient: PatientWithDetail): PatientDto {
     },
     allergyStatus:  allergyStatusOf(patient._count.allergies, patient.medicalHistory?.noKnownAllergies ?? false),
     tags:           patient.tags,
+    hasPhoto:       patient.photoKey !== null,
     createdAt:      patient.createdAt.toISOString(),
     updatedAt:      patient.updatedAt.toISOString(),
   };

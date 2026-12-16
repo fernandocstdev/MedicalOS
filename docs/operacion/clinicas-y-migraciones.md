@@ -88,7 +88,8 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `RATE_LIMIT_READ_PER_MINUTE` | api | Consultas por usuario por minuto. Default 600 |
 | `RATE_LIMIT_WRITE_PER_MINUTE` | api | Cambios por usuario por minuto. Default 60 |
 | `RATE_LIMIT_PUBLIC_PER_MINUTE` | api | Peticiones sin sesión por clínica por minuto. Default 120 |
-| `STRIPE_*`, `RESEND_API_KEY`, `TWILIO_*`, `R2_*` | — | Reservadas para cobro, correo, SMS y archivos |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | api | Almacenamiento de [archivos](../arquitectura/archivos.md). El navegador usa `S3_ENDPOINT` directo: debe ser público. Van todas o ninguna; sin ellas la API arranca con los archivos desactivados (avisa en el log). `S3_REGION` es opcional, default `auto` |
+| `STRIPE_*`, `RESEND_API_KEY`, `TWILIO_*` | — | Reservadas para cobro, correo y SMS |
 
 Las variables que afectan el build están en `globalEnv` de [`turbo.json`](../../turbo.json); si
 agregas una que cambie la salida del build, agrégala ahí para que la caché de Turbo la considere.

@@ -1,4 +1,5 @@
 import type { EncounterExport } from './encounters';
+import type { FileExport } from './files';
 import type { MedicalRecord } from './medical-record';
 import type { HistoryVersion } from './patient-changes';
 import type { MaritalStatus, PatientTagRef } from './patients';
@@ -40,11 +41,15 @@ export interface PatientExport {
     address: string | null; occupation: string | null; maritalStatus: MaritalStatus | null;
     emergencyContact: { name: string | null; relationship: string | null; phone: string | null };
     tags: PatientTagRef[];
+    /** Enlace temporal a la fotografía */
+    photoUrl: string | null;
   };
   /** Información médica de la ficha, incluidas alergias y medicamentos quitados */
   medical: MedicalRecord;
   /** Versiones de los antecedentes, la más reciente primero */
   historyVersions: HistoryVersion[];
+  /** Archivos adjuntos, también los quitados */
+  files: FileExport[];
   appointments: {
     startsAt: string; endsAt: string; status: string; reason: string | null;
     cancelledAt: string | null; cancellationReason: string | null;

@@ -161,6 +161,8 @@ model User {
   encountersSigned        Encounter[]
   vitalSignsRecorded      VitalSigns[]
   addendaWritten          EncounterAddendum[]
+  filesUploaded           PatientFile[]           @relation("FileUploadedBy")
+  filesRemoved            PatientFile[]           @relation("FileRemovedBy")
   documentsIssued         ClinicalDocument[]      @relation("DocumentIssuedBy")
   documentsCancelled      ClinicalDocument[]      @relation("DocumentCancelledBy")
 
@@ -355,6 +357,8 @@ model Patient {
   remindersOptOutAt            DateTime?      @map("reminders_opt_out_at") @db.Timestamptz(3)
   /// Borrado lógico (cancelación ARCO / retención NOM-004)
   deletedAt                    DateTime?      @map("deleted_at") @db.Timestamptz(3)
+  /// Ubicación de la fotografía en el almacenamiento de archivos
+  photoKey                     String?        @map("photo_key") @db.VarChar(200)
   createdAt                    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt                    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -367,6 +371,7 @@ model Patient {
   historyVersions  PatientHistoryVersion[]
   specialtyRecords PatientSpecialtyRecord[]
   tags             PatientTag[]
+  files            PatientFile[]
 
   @@index([lastName, firstName])
   @@index([phone])
@@ -436,6 +441,40 @@ model PatientTag {
   patients Patient[]
 
   @@map("patient_tags")
+}
+
+/// Clínicos (STUDY, CLINICAL, CONSENT): solo `MEDICAL_INFO_ROLES`. El resto, quien abre fichas.
+enum PatientFileCategory {
+  STUDY
+  CLINICAL
+  CONSENT
+  IDENTIFICATION
+  INSURANCE
+  OTHER
+}
+
+/// Archivos adjuntos a la ficha. El contenido está en el almacenamiento de archivos (S3); aquí, sus datos.
+/// Forman parte del expediente: quitarlos solo llena `removedAt` y el archivo se conserva.
+model PatientFile {
+  id           String              @id @default(uuid()) @db.Uuid
+  patientId    String              @map("patient_id") @db.Uuid
+  category     PatientFileCategory
+  name         String              @db.VarChar(150)
+  /// Detectado por la API a partir del contenido, no el que declaró el navegador
+  contentType  String              @map("content_type") @db.VarChar(50)
+  sizeBytes    Int                 @map("size_bytes")
+  storageKey   String              @unique @map("storage_key") @db.VarChar(200)
+  uploadedById String              @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  removedAt    DateTime?           @map("removed_at") @db.Timestamptz(3)
+  removedById  String?             @map("removed_by_id") @db.Uuid
+
+  patient    Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  uploadedBy User    @relation("FileUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  removedBy  User?   @relation("FileRemovedBy", fields: [removedById], references: [id], onDelete: Restrict)
+
+  @@index([patientId, createdAt])
+  @@map("patient_files")
 }
 
 /// Alergia registrada. No se borra: al quitarla queda `removed_at` (historial del expediente).

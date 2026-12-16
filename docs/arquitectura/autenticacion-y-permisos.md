@@ -121,7 +121,8 @@ servicios por [`services.controller.spec.ts`](../../apps/api/src/services/servic
 usuarios por [`users.controller.spec.ts`](../../apps/api/src/users/users.controller.spec.ts) y la de
 información médica por [`medical-record.spec.ts`](../../apps/api/src/patients/medical-record.spec.ts) y la de cobros y caja por
 [`billing.spec.ts`](../../apps/api/src/billing/billing.spec.ts) y la de cambios, etiquetas y pagos del paciente por
-[`patient-changes.spec.ts`](../../apps/api/src/patients/patient-changes.spec.ts) y la de reportes por
+[`patient-changes.spec.ts`](../../apps/api/src/patients/patient-changes.spec.ts) y la de archivos por
+[`patient-files.spec.ts`](../../apps/api/src/patients/patient-files.spec.ts) y la de reportes por
 [`reports.spec.ts`](../../apps/api/src/reports/reports.spec.ts).
 Enfermería tiene los mismos permisos que Asistente en toda la tabla, salvo la información médica de la
 ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#consultas).
@@ -133,6 +134,9 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `GET /patients/:id` | ✓ | ✓ | ✓ | ✓ | — |
 | `POST /patients` | ✓ | ✓ | ✓ | ✓ | — |
 | `PATCH /patients/:id` | ✓ | ✓ | ✓ | ✓ | — |
+| `POST /patients/:id/uploads`, `/files`; `PUT`, `DELETE /patients/:id/photo` | ✓ | ✓ | ✓ | ✓ | — |
+| `GET /patients/:id/files`, `GET /patient-files/:id/link` | ✓ | ✓ | administrativos | administrativos | — |
+| `DELETE /patients/:id/files/:fileId` | ✓ | los que subió | los administrativos que subió | los administrativos que subió | — |
 | `DELETE /patients/:id` | ✓ | — | — | — | — |
 | `GET /patients/:id/export` | ✓ | — | — | — | — |
 | `GET /patients/:id/medical`, `PATCH …/medical/history`, `POST`/`DELETE …/medical/allergies`, `POST`/`DELETE …/medical/medications` | ✓ | ✓ | — | — | — |

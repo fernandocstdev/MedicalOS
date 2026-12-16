@@ -19,6 +19,18 @@ export interface ApiConfig {
   /** Redis para los límites de uso. Sin él, la API arranca sin límites (con un aviso en el log). */
   redisUrl?:          string;
   rateLimit:          RateLimitConfig;
+  /** Almacenamiento de archivos. Sin él, la API arranca con los archivos desactivados (con un aviso en el log). */
+  storage?:           StorageConfig;
+}
+
+/** Cualquier servicio compatible con S3 (R2, S3 o el contenedor local). Ver docs/arquitectura/archivos.md */
+export interface StorageConfig {
+  /** Dirección que también debe alcanzar el navegador: con ella se firman los enlaces */
+  endpoint:  string;
+  region:    string;
+  bucket:    string;
+  accessKey: string;
+  secretKey: string;
 }
 
 /** Peticiones permitidas por minuto. Ver docs/arquitectura/limites-de-uso.md */
@@ -58,6 +70,14 @@ function optionalPositiveInt(env: NodeJS.ProcessEnv, key: string): number | unde
   return value;
 }
 
+/** Todo o nada: configurarlo a medias falla al arrancar. `S3_REGION` es opcional (R2 usa `auto`). */
+function loadStorageConfig(env: NodeJS.ProcessEnv): StorageConfig | undefined {
+  const keys = ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY'];
+  if (keys.every((key) => !env[key]?.trim())) return undefined;
+  const [endpoint, bucket, accessKey, secretKey] = keys.map((key) => requireEnv(env, key));
+  return { endpoint, bucket, accessKey, secretKey, region: env.S3_REGION?.trim() || 'auto' };
+}
+
 /** Falla al arrancar si falta configuración crítica, en vez de fallar en el primer request. */
 export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const appUrl = env.APP_URL?.trim() || 'http://localhost:3000';
@@ -74,6 +94,7 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     tenantDbMaxClients:      optionalPositiveInt(env, 'TENANT_DB_MAX_CLIENTS'),
     tenantDbConnectionLimit: optionalPositiveInt(env, 'TENANT_DB_CONNECTION_LIMIT'),
     redisUrl:                env.REDIS_URL?.trim() || undefined,
+    storage:                 loadStorageConfig(env),
     rateLimit: {
       readPerMinute:   optionalPositiveInt(env, 'RATE_LIMIT_READ_PER_MINUTE')   ?? RATE_LIMIT_DEFAULTS.readPerMinute,
       writePerMinute:  optionalPositiveInt(env, 'RATE_LIMIT_WRITE_PER_MINUTE')  ?? RATE_LIMIT_DEFAULTS.writePerMinute,

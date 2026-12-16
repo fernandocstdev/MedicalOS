@@ -1,0 +1,88 @@
+# Archivos de pacientes
+
+Fotografía y documentos adjuntos de la ficha. El contenido vive en un almacenamiento de objetos **privado**,
+compatible con S3; Postgres guarda los datos del archivo y quién lo subió. La decisión está en el
+[ADR 0008](../adr/0008-almacenamiento-de-archivos.md).
+
+## Subir
+
+El navegador sube directo al almacenamiento: por la API y por el web no pasa el contenido.
+
+```mermaid
+sequenceDiagram
+  participant N as Navegador
+  participant A as API
+  participant S as Almacenamiento
+  N->>A: POST /patients/:id/uploads (tipo y tamaño)
+  A-->>N: uploadId + enlace firmado (15 min)
+  N->>S: PUT del archivo a uploads/…
+  N->>A: POST /patients/:id/files (uploadId, tipo, nombre)
+  A->>S: tamaño y primeros bytes
+  A->>S: copia a patients/… y borra el temporal
+  A-->>N: registrado
+```
+
+- El enlace solo sirve para ese archivo: el tipo y el tamaño exactos van firmados.
+- Al registrar, la API reconoce el formato **por el contenido** (PDF, JPG, PNG o WebP); no confía en la extensión ni
+  en el tipo declarado. Máximo 20 MB; 2 MB la fotografía.
+- La copia exige que el contenido sea el mismo que se revisó, y el enlace de subida nunca apunta a la ubicación
+  definitiva: no se puede cambiar un archivo después de registrado.
+- Lo que se sube y no se registra queda en `uploads/` sin que nadie pueda abrirlo. Lo borra una
+  [regla de ciclo de vida](../operacion/deploy.md#almacenamiento-de-archivos).
+
+| Clave | Contenido |
+|---|---|
+| `uploads/<tenantId>/<patientId>/<uploadId>` | Temporal |
+| `patients/<tenantId>/<patientId>/files/<fileId>` | Adjuntos |
+| `patients/<tenantId>/<patientId>/photo/<uuid>` | Fotografía |
+
+Las claves no llevan nombres ni datos personales, y la API nunca las devuelve como dato.
+
+## Ver
+
+`GET /patient-files/:id/link` revisa el permiso, lo registra en la bitácora y da un enlace firmado que dura 5 minutos.
+En el web se abre por `/pacientes/:id/archivos/:fileId`, que redirige a ese enlace. Se usa `<a>` y no `Link` porque la
+precarga de Next quedaría en la bitácora como si alguien lo hubiera abierto.
+
+Mientras dura, quien tenga el enlace puede abrir el archivo sin sesión: por eso es corto y no se guarda en caché.
+
+## Quién ve qué
+
+| Tipo | Quién lo ve |
+|---|---|
+| Estudio o resultado, otro documento clínico, consentimiento firmado | Administrador, Médico y Enfermería (`MEDICAL_INFO_ROLES`) |
+| Identificación, seguro o póliza, otro documento administrativo | Todos los que abren fichas (`PATIENT_RECORD_ROLES`) |
+
+- Puede **subir** cualquier tipo quien abre fichas: Recepción escanea lo que trae el paciente, aunque después no vea
+  los clínicos.
+- **Quita** un archivo quien lo subió o el administrador.
+- Los archivos son de la ficha, no de una consulta: **no** heredan la lectura reservada de
+  [psicología](autenticacion-y-permisos.md#consultas). No deben subirse aquí notas confidenciales.
+
+## Quitar
+
+- **Adjuntos:** se marca `removed_at` y el archivo se conserva, porque es parte del expediente (NOM-004). Solo el
+  administrador puede abrirlo, desde "Datos del paciente".
+- **Fotografía:** identifica, no es parte del expediente; al cambiarla o quitarla se borra.
+- Al dar de baja a un paciente sus archivos quedan bloqueados como el resto de la ficha.
+
+El portal recorta la fotografía a 512 × 512 px y la convierte a JPG antes de subirla, lo que también elimina los datos
+ocultos de la imagen, como la ubicación.
+
+## Código
+
+| Pieza | Dónde |
+|---|---|
+| Enlaces, copia y borrado | [`storage.service.ts`](../../apps/api/src/storage/storage.service.ts) |
+| Formatos | [`file-type.ts`](../../apps/api/src/storage/file-type.ts) |
+| Reglas de adjuntos y fotografía | [`patient-files.ts`](../../apps/api/src/patients/patient-files.ts) |
+| Tipos, límites y permisos por categoría | [`files.ts`](../../packages/@medicalos/types/src/files.ts) |
+| Pantallas | [`files-card.tsx`](<../../apps/web/app/(clinica)/pacientes/[id]/files-card.tsx>), [`patient-photo.tsx`](<../../apps/web/app/(clinica)/pacientes/[id]/patient-photo.tsx>) |
+
+Sin las variables `S3_*` la API arranca y avisa en el log; subir o abrir archivos responde 503 `STORAGE_DISABLED`.
+
+## Lo que no hace
+
+- No analiza virus. Solo se aceptan PDF e imágenes, y se sirven desde otro dominio que el del portal.
+- No acepta Word, Excel ni HEIC (fotos de iPhone sin convertir).
+- No adjunta archivos a una consulta ni muestra radiografías DICOM.

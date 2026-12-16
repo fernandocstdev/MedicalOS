@@ -9,7 +9,7 @@ de la clínica. Responde a la NOM-024 (ver [normativa](../cumplimiento/normativa
 | Columna | Contenido |
 |---|---|
 | `user_id` | Usuario que hizo la acción |
-| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add`, `patient.changes.read`, `patient.payments.read`, `patient-tag.create`, `patient-tag.update`, `patient-tag.delete`, `patient.encounters.read`, `encounter.open`, `encounter.read`, `encounter.update`, `encounter.sign`, `encounter.vitals.add`, `encounter.vitals.remove`, `encounter.addendum.add`, `patient.documents.read`, `encounter.documents.read`, `document.issue`, `document.read`, `document.cancel`, `charge.read`, `charge.create`, `charge.pay`, `charge.refund`, `charge.discount`, `charge.cancel`, `cash.read`, `cash.open`, `cash.movement`, `cash.close`, `report.payments.export` |
+| `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add`, `patient.changes.read`, `patient.payments.read`, `patient.files.read`, `patient.file.add`, `patient.file.remove`, `patient-file.read`, `patient.photo.set`, `patient.photo.remove`, `patient-tag.create`, `patient-tag.update`, `patient-tag.delete`, `patient.encounters.read`, `encounter.open`, `encounter.read`, `encounter.update`, `encounter.sign`, `encounter.vitals.add`, `encounter.vitals.remove`, `encounter.addendum.add`, `patient.documents.read`, `encounter.documents.read`, `document.issue`, `document.read`, `document.cancel`, `charge.read`, `charge.create`, `charge.pay`, `charge.refund`, `charge.discount`, `charge.cancel`, `cash.read`, `cash.open`, `cash.movement`, `cash.close`, `report.payments.export` |
 | `entity_type` / `entity_id` | Entidad afectada (`Patient`, `Encounter`…, UUID) |
 | `changes` | `{ "fields": ["firstName", "phone"] }`: **solo los nombres** de los campos enviados |
 | `ip_address` | IP del request |
@@ -24,6 +24,9 @@ Lo que decían antes los antecedentes médicos sí se conserva, pero en el exped
 La ficha muestra sus cambios en "Historial de cambios" (`GET /patients/:id/changes`): salen de aquí, sin las lecturas.
 
 `GET /patients` (lista) no se audita; `GET /patients/:id` (ficha completa) sí.
+
+Abrir un adjunto se registra al pedir su enlace (`patient-file.read`, con el id del archivo), no cada vez que se usa ese
+enlace mientras dura.
 
 ## Garantías
 

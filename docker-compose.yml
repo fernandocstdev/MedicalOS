@@ -32,6 +32,24 @@ services:
       timeout: 3s
       retries: 10
 
+  # Almacenamiento compatible con S3: cada carpeta de /data es un bucket. En producción, R2 o S3.
+  storage:
+    image: versity/versitygw:v1.12.0
+    container_name: medicalos-storage
+    restart: unless-stopped
+    entrypoint: ["sh", "-c", "mkdir -p /data/${S3_BUCKET:-medicalos} && exec versitygw posix /data"]
+    environment:
+      ROOT_ACCESS_KEY: ${S3_ACCESS_KEY:-medicalos}
+      ROOT_SECRET_KEY: ${S3_SECRET_KEY:-medicalos-local}
+      VGW_REGION: ${S3_REGION:-us-east-1}
+      # El navegador sube los archivos directo, desde http://<clínica>.localhost:3000
+      VGW_CORS_ALLOW_ORIGIN: "*"
+    ports:
+      - "127.0.0.1:7070:7070"
+    volumes:
+      - storage-data:/data
+
 volumes:
   postgres-data:
   redis-data:
+  storage-data:
