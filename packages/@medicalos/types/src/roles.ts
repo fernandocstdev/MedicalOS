@@ -49,6 +49,9 @@ export const ACTIVITY_REPORT_ROLES = ['CLINIC_ADMIN'] as const satisfies readonl
 /** Roles que pueden dar de baja a un paciente. */
 export const PATIENT_DELETE_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 
+/** Roles que crean, renombran y eliminan las etiquetas de pacientes. Ponerlas a un paciente: `PATIENT_RECORD_ROLES`. */
+export const TAG_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
+
 /** Roles que pueden invitar personal, cambiar su rol y desactivarlo. */
 export const USER_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 

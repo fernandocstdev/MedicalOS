@@ -3,6 +3,10 @@ import { CashController } from './cash.controller';
 import { CashService } from './cash.service';
 import { ChargesController } from './charges.controller';
 import { ChargesService } from './charges.service';
+import { PatientPaymentsController, PatientPaymentsService } from './patient-payments';
 
-@Module({ controllers: [ChargesController, CashController], providers: [ChargesService, CashService] })
+@Module({
+  controllers: [ChargesController, CashController, PatientPaymentsController],
+  providers:   [ChargesService, CashService, PatientPaymentsService],
+})
 export class BillingModule {}

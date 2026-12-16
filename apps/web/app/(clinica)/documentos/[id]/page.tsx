@@ -83,7 +83,7 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
 
         <p>
           <span className="text-muted-foreground">Paciente: </span>
-          <strong>{patient.firstName} {patient.lastName}</strong> · {ageAt(patient.dateOfBirth, document.issuedAt)} años · {SEX_LABELS[patient.sex]}
+          <strong>{patient.firstName} {patient.lastName}</strong> · {ageAt(patient.dateOfBirth, document.issuedAt)} · {SEX_LABELS[patient.sex]}
         </p>
 
         <Content {...document} />

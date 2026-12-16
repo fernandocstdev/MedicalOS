@@ -50,6 +50,9 @@ const SEGMENT_LABELS: Record<string, string> = {
   'solicitudes-arco': 'Solicitudes ARCO',
   datos: 'Datos del paciente',
   antecedentes: 'Antecedentes',
+  cambios: 'Historial de cambios',
+  pagos: 'Historial de pagos',
+  etiquetas: 'Etiquetas',
 };
 /** Segmentos sin página propia: se muestran pero no enlazan. */
 const UNLINKED_SEGMENTS = new Set(['citas', 'consultas', 'documentos']);

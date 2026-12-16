@@ -42,6 +42,12 @@ export interface Charge extends ChargeSummary {
   cancelReason:   string | null;
 }
 
+/** `GET /patients/:id/payments` */
+export interface PatientPayments {
+  totals:   { billed: string; paid: string; balance: string };
+  payments: (Omit<Payment, 'refundable'> & { charge: { id: string; folio: number; concept: string } })[];
+}
+
 export interface CashSession {
   id:             string;
   branch:         { id: string; name: string };

@@ -9,7 +9,7 @@ import type { Appointment } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import type { ChargeSummary } from '@/lib/billing';
 import { activeBranches, type Branch } from '@/lib/branches';
-import type { PatientSummary } from '@/lib/patients';
+import type { PatientRef } from '@/lib/patients';
 import type { Service } from '@/lib/services';
 import { getMe } from '@/lib/session';
 import { ChargeForm } from './charge-form';
@@ -34,7 +34,7 @@ export default async function NewChargePage(props: PageProps<'/cobros/nuevo'>) {
     apiFetch<Branch[]>('/branches').then(activeBranches),
     appointmentId ? load<Appointment>(`/appointments/${encodeURIComponent(appointmentId)}`) : null,
     appointmentId ? load<ChargeSummary[]>(`/charges?${new URLSearchParams({ appointmentId })}`) : [],
-    typeof paciente === 'string' ? load<PatientSummary>(`/patients/${encodeURIComponent(paciente)}`) : null,
+    typeof paciente === 'string' ? load<PatientRef>(`/patients/${encodeURIComponent(paciente)}`) : null,
   ]);
   const existing = charges.find((charge) => charge.status !== 'CANCELLED');
   if (existing) redirect(`/cobros/${existing.id}`);
@@ -52,7 +52,7 @@ export default async function NewChargePage(props: PageProps<'/cobros/nuevo'>) {
         <CardContent>
           <ChargeForm
             appointmentId={appointment?.id ?? null}
-            patient={patient && { id: patient.id, firstName: patient.firstName, lastName: patient.lastName, dateOfBirth: patient.dateOfBirth, sex: patient.sex, phone: patient.phone }}
+            patient={patient && { id: patient.id, firstName: patient.firstName, lastName: patient.lastName, phone: patient.phone }}
             initialServiceId={active.find((service) => service.id === appointment?.service?.id)?.id ?? null}
             services={active.map(({ id, name, price }) => ({ id, name, price }))}
             branches={appointment ? [] : branches.map(({ id, name }) => ({ id, name }))}

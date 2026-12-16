@@ -5,13 +5,14 @@ import { PatientsService } from './patients.service';
 
 const ID = '7d1f0c0e-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const row = {
-  id: ID, firstName: 'Ana', lastName: 'Pérez', dateOfBirth: new Date('1990-05-17T00:00:00Z'), sex: 'FEMALE',
+  id: ID, recordNumber: 12, tags: [], firstName: 'Ana', lastName: 'Pérez', dateOfBirth: new Date('1990-05-17T00:00:00Z'), sex: 'FEMALE',
   curp: null, phone: '5512345678', email: null, consentGivenAt: new Date('2026-01-01T00:00:00Z'),
   remindersOptOutAt: null, deletedAt: null, createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'),
   address: null, occupation: null, maritalStatus: null,
   emergencyContactName: 'Luis Pérez', emergencyContactRelationship: 'Esposo', emergencyContactPhone: '5598765432',
   medicalHistory: null, _count: { allergies: 0 },
 };
+const TZ = 'America/Mexico_City';
 const input = {
   firstName: 'Ana', lastName: 'Pérez', dateOfBirth: '1990-05-17', sex: 'FEMALE' as const,
   curp: null, phone: '5512345678', email: null, privacyConsent: true as const,
@@ -19,17 +20,19 @@ const input = {
 
 function mockDb() {
   const patient = {
-    findMany:  jest.fn().mockResolvedValue([row]),
+    // Sin parecidos al registrar; la lista lo sobrescribe
+    findMany:  jest.fn().mockResolvedValue([]),
     findFirst: jest.fn().mockResolvedValue(row),
     count:     jest.fn().mockResolvedValue(1),
     create:    jest.fn().mockResolvedValue(row),
     update:    jest.fn().mockResolvedValue(row),
     findUnique: jest.fn(),
   };
+  const patientTag = { count: jest.fn().mockResolvedValue(0) };
   const empty = { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) };
   return {
-    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, encounter: empty, clinicalDocument: empty, charge: empty, provider: empty } as unknown as PrismaClient,
-    patient,
+    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, patientHistoryVersion: empty, patientTag, encounter: empty, clinicalDocument: empty, charge: empty, provider: empty } as unknown as PrismaClient,
+    patient, patientTag,
   };
 }
 
@@ -39,7 +42,8 @@ const service = new PatientsService();
 describe('PatientsService', () => {
   it('lista solo activos, pagina y busca palabras sin acentos', async () => {
     const { db, patient } = mockDb();
-    const page = await service.list(db, { q: 'Gómez  ANA', page: 2, pageSize: 10 });
+    patient.findMany.mockResolvedValue([row]);
+    const page = await service.list(db, TZ, { q: 'Gómez  ANA', page: 2, pageSize: 10 });
 
     const args = patient.findMany.mock.calls[0][0];
     expect(args.skip).toBe(10);
@@ -52,13 +56,76 @@ describe('PatientsService', () => {
     expect(page.items[0].dateOfBirth).toBe('1990-05-17');
   });
 
-  it.each([['55 1234', '551234'], ['+52 55-1234-5678', '5512345678'], ['5678', '5678']])(
-    'busca "%s" como teléfono', async (q, digits) => {
+  it.each([
+    ['55 1234',          [{ phone: { contains: '551234' } }]],
+    ['+52 55-1234-5678', [{ phone: { contains: '5512345678' } }]],
+    ['5512345678',       [{ phone: { contains: '5512345678' } }]],
+    ['5678',             [{ recordNumber: 5678 }, { phone: { contains: '5678' } }]],
+    ['00012',            [{ recordNumber: 12 }, { phone: { contains: '00012' } }]],
+    ['12',               [{ recordNumber: 12 }]],
+  ])(
+    'busca "%s" por teléfono o número de expediente', async (q, or) => {
       const { db, patient } = mockDb();
-      await service.list(db, { q, page: 1, pageSize: 20 });
-      expect(patient.findMany.mock.calls[0][0].where.AND).toEqual([{ phone: { contains: digits } }]);
+      await service.list(db, TZ, { q, page: 1, pageSize: 20 });
+      expect(patient.findMany.mock.calls[0][0].where.AND).toEqual([{ OR: or }]);
     },
   );
+
+  it('con "#" busca solo el número de expediente', async () => {
+    const { db, patient } = mockDb();
+    await service.list(db, TZ, { q: '#5678', page: 1, pageSize: 20 });
+    expect(patient.findMany.mock.calls[0][0].where.AND).toEqual([{ recordNumber: 5678 }]);
+  });
+
+  it('filtra por etiqueta, sexo y fecha de registro en la zona de la clínica', async () => {
+    const { db, patient } = mockDb();
+    await service.list(db, TZ, { page: 1, pageSize: 20, sex: 'FEMALE', tagId: 't1', registeredFrom: '2026-12-01', registeredTo: '2026-12-15' });
+    expect(patient.findMany.mock.calls[0][0].where).toMatchObject({
+      sex: 'FEMALE', tags: { some: { id: 't1' } },
+      createdAt: { gte: new Date('2026-12-01T06:00:00Z'), lt: new Date('2026-12-16T06:00:00Z') },
+    });
+  });
+
+  it('a quien no abre fichas no le da etiquetas ni deja filtrar por ellas', async () => {
+    const { db, patient } = mockDb();
+    patient.findMany.mockResolvedValue([{ ...row, tags: [{ id: 't1', name: 'VIP' }] }]);
+    const page = await service.list(db, TZ, { page: 1, pageSize: 20, tagId: 't1' }, false);
+    expect(page.items[0].tags).toEqual([]);
+    expect(patient.findMany.mock.calls[0][0].where).not.toHaveProperty('tags');
+  });
+
+  it('avisa si hay pacientes parecidos, y registra si ya se revisaron', async () => {
+    const { db, patient } = mockDb();
+    patient.findMany.mockResolvedValueOnce([row]);
+    const error = await service.create(db, PlanType.PRO, input).catch((e: unknown) => e);
+    expect((error as ConflictException).getResponse()).toMatchObject({
+      code: 'POSSIBLE_DUPLICATE', patients: [{ id: ID, recordNumber: 12, dateOfBirth: '1990-05-17' }],
+    });
+    expect(patient.create).not.toHaveBeenCalled();
+
+    const dateOfBirth = new Date('1990-05-17T00:00:00Z');
+    await service.create(db, PlanType.PRO, { ...input, ignoreDuplicates: [ID] });
+    expect(patient.findMany.mock.calls[1][0].where).toEqual({
+      deletedAt: null, id: { notIn: [ID] },
+      OR: [
+        { searchName: 'ana perez', dateOfBirth }, { searchName: 'ana perez', phone: '5512345678' }, { dateOfBirth, phone: '5512345678' },
+      ],
+    });
+    expect(patient.create.mock.calls[0][0].data).not.toHaveProperty('ignoreDuplicates');
+  });
+
+  it('reemplaza las etiquetas, y rechaza una que ya no existe', async () => {
+    const { db, patient, patientTag } = mockDb();
+    patientTag.count.mockResolvedValueOnce(1);
+    await service.update(db, ID, { tagIds: ['t1', 't1'] });
+    expect(patient.update.mock.calls[0][0].data).toEqual({ tags: { set: [{ id: 't1' }] } });
+
+    await service.update(db, ID, { tagIds: [] });
+    expect(patient.update.mock.calls[1][0].data).toEqual({ tags: { set: [] } });
+
+    const error = await service.update(db, ID, { tagIds: ['t9'] }).catch((e: unknown) => e);
+    expect((error as ConflictException).getResponse()).toMatchObject({ code: 'TAG_NOT_FOUND' });
+  });
 
   it('guarda y actualiza el nombre de búsqueda normalizado', async () => {
     const { db, patient } = mockDb();

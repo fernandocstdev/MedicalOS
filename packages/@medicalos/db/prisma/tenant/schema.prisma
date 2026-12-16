@@ -153,6 +153,7 @@ model User {
   arcoRequestsResolved ArcoRequest[] @relation("ArcoRequestResolvedBy")
 
   medicalHistoriesUpdated PatientMedicalHistory[] @relation("MedicalHistoryUpdatedBy")
+  historyVersionsCreated  PatientHistoryVersion[] @relation("HistoryVersionCreatedBy")
   allergiesCreated        PatientAllergy[]        @relation("AllergyCreatedBy")
   allergiesRemoved        PatientAllergy[]        @relation("AllergyRemovedBy")
   medicationsCreated      PatientMedication[]     @relation("MedicationCreatedBy")
@@ -331,6 +332,8 @@ model ScheduleBlock {
 
 model Patient {
   id                           String         @id @default(uuid()) @db.Uuid
+  /// Número de expediente: consecutivo de la clínica; puede tener saltos
+  recordNumber                 Int            @unique @default(autoincrement()) @map("record_number")
   firstName                    String         @map("first_name") @db.VarChar(100)
   lastName                     String         @map("last_name") @db.VarChar(100)
   dateOfBirth                  DateTime       @map("date_of_birth") @db.Date
@@ -361,11 +364,14 @@ model Patient {
   medicalHistory   PatientMedicalHistory?
   allergies        PatientAllergy[]
   medications      PatientMedication[]
+  historyVersions  PatientHistoryVersion[]
   specialtyRecords PatientSpecialtyRecord[]
+  tags             PatientTag[]
 
   @@index([lastName, firstName])
   @@index([phone])
   @@index([searchName])
+  @@index([createdAt])
   @@map("patients")
 }
 
@@ -402,6 +408,34 @@ model PatientMedicalHistory {
   updatedBy User?   @relation("MedicalHistoryUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("patient_medical_history")
+}
+
+/// Copia completa de los antecedentes cada vez que cambian. La escribe un trigger y no se modifica.
+model PatientHistoryVersion {
+  id          String   @id @default(uuid()) @db.Uuid
+  patientId   String   @map("patient_id") @db.Uuid
+  /// Columnas de `patient_medical_history` (en snake_case), sin paciente, autor ni fecha
+  data        Json
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  createdBy User?   @relation("HistoryVersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([patientId, createdAt])
+  @@map("patient_history_versions")
+}
+
+/// Etiqueta de la clínica para organizar pacientes. La ve todo el personal que abre fichas: no es
+/// para diagnósticos. Nombre único sin distinguir mayúsculas (índice sobre `lower(name)`).
+model PatientTag {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(40)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  patients Patient[]
+
+  @@map("patient_tags")
 }
 
 /// Alergia registrada. No se borra: al quitarla queda `removed_at` (historial del expediente).

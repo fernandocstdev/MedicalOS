@@ -53,6 +53,8 @@ erDiagram
   patients ||--o{ arco_requests : "solicita"
   users ||--o{ arco_requests : "registra y resuelve"
   patients ||--o| patient_medical_history : "antecedentes"
+  patients ||--o{ patient_history_versions : "versiones de antecedentes"
+  patients }o--o{ patient_tags : "etiquetas"
   patients ||--o{ patient_allergies : "alergias"
   patients ||--o{ patient_medications : "medicamentos"
   specialties ||--o{ providers : "ejerce"
@@ -74,7 +76,7 @@ erDiagram
   provider_services { uuid provider_id uuid service_id }
   schedules { uuid id uuid provider_id uuid branch_id uuid room_id smallint day_of_week char start_time char end_time }
   schedule_blocks { uuid id uuid provider_id timestamptz starts_at timestamptz ends_at }
-  patients { uuid id string first_name string last_name date date_of_birth enum sex char curp string phone timestamptz deleted_at }
+  patients { uuid id int record_number string first_name string last_name date date_of_birth enum sex char curp string phone timestamptz deleted_at }
   appointments { uuid id uuid provider_id uuid patient_id uuid branch_id uuid room_id uuid service_id timestamptz starts_at timestamptz ends_at enum status }
   charges { uuid id int folio uuid patient_id uuid appointment_id uuid branch_id decimal total decimal paid timestamptz cancelled_at }
   charge_items { uuid id uuid charge_id uuid service_id string description int quantity decimal unit_price }
@@ -84,6 +86,8 @@ erDiagram
   audit_logs { uuid id uuid user_id string action string entity_type uuid entity_id json changes }
   arco_requests { uuid id uuid patient_id enum type enum status date received_on date due_on }
   patient_medical_history { uuid patient_id enum blood_type bool no_known_allergies bool no_current_medications text family_history }
+  patient_history_versions { uuid id uuid patient_id json data uuid created_by_id timestamptz created_at }
+  patient_tags { uuid id string name }
   patient_allergies { uuid id uuid patient_id string substance enum category enum severity timestamptz removed_at }
   patient_medications { uuid id uuid patient_id string name string dosage timestamptz removed_at }
   specialties { uuid id string name string search_name bool confidential }
@@ -151,6 +155,8 @@ descuenta las citas de otros médicos en el consultorio del turno.
 ### `patients`
 Datos de identificación. Notas:
 
+- `record_number`: número de expediente, consecutivo por clínica y único. Lo asigna una secuencia, así que puede
+  haber huecos; a los pacientes que ya existían se les numeró por antigüedad.
 - `curp` opcional y única por clínica.
 - `phone` siempre como 10 dígitos (lo normaliza la validación).
 - `search_name`: nombre y apellidos en minúsculas y sin acentos, para buscar "gomez" → "Gómez".
@@ -177,6 +183,16 @@ la leen Médico, Enfermería y Administrador. Es del paciente, no de una consult
 - `patient_allergies` (sustancia, tipo, reacción, gravedad) y `patient_medications` (nombre, dosis):
   no se borran. Quitar un registro llena `removed_at` y `removed_by_id`, para conservar el historial
   del expediente; la exportación ARCO los incluye con su fecha.
+
+### `patient_history_versions`
+Copia completa de los antecedentes cada vez que cambian (`data`, JSON con las columnas de
+`patient_medical_history`), con quién y cuándo. La escribe un trigger, para que ningún camino se la salte, y solo si
+algo cambió. Append-only: otro trigger rechaza `UPDATE` y `DELETE`. La API compara cada versión con la anterior.
+
+### `patient_tags`
+Etiquetas de la clínica (nombre único sin distinguir mayúsculas) y su relación con los pacientes
+(`_PatientToPatientTag`). Son administrativas: no deben usarse para diagnósticos, porque las ve todo el personal que
+abre fichas. Eliminar una etiqueta la quita de los pacientes.
 
 ### `appointments`
 Cita entre un médico y un paciente. Estados (`AppointmentStatus`):

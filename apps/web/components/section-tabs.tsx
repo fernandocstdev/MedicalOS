@@ -19,14 +19,14 @@ export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[]
   const pathname = usePathname();
   const isActive = ({ href, exact }: SectionTab) => (exact ? pathname === href : pathname.startsWith(href));
   return (
-    <nav aria-label={label} className="mb-6 inline-flex gap-1 text-sm lg:group-data-[sidebar=open]/shell:hidden">
+    <nav aria-label={label} className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto text-sm lg:group-data-[sidebar=open]/shell:hidden">
       {tabs.map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}
           aria-current={isActive(tab) ? 'page' : undefined}
           className={cn(
-            'rounded-lg px-4 py-1.5 text-muted-foreground transition-colors hover:text-foreground',
+            'shrink-0 whitespace-nowrap rounded-lg px-4 py-1.5 text-muted-foreground transition-colors hover:text-foreground',
             isActive(tab) && 'bg-sidebar-accent font-medium text-foreground',
           )}
         >

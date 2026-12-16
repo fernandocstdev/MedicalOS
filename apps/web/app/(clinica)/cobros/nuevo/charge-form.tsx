@@ -10,14 +10,14 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { parseMoney } from '@/lib/billing';
-import type { PatientSummary } from '@/lib/patients';
+import type { PatientRef } from '@/lib/patients';
 import { formatPrice } from '@/lib/services';
 import { createCharge } from '../actions';
 
 interface Row { serviceId: string; description: string; unitPrice: string; quantity: string }
 interface Props {
   appointmentId:    string | null;
-  patient:          PatientSummary | null;
+  patient:          PatientRef | null;
   initialServiceId: string | null;
   services:         { id: string; name: string; price: string }[];
   branches:         { id: string; name: string }[];

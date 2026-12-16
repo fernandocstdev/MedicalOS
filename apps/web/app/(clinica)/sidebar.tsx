@@ -37,7 +37,8 @@ function navItems({ isAdmin, showAgenda, showBilling, showReports }: NavAccess):
       ...(isAdmin ? [{ href: '/solicitudes-arco', label: 'Solicitudes ARCO', icon: ShieldCheckIcon }] : []),
       { href: '/configuracion', label: 'Configuración', icon: SettingsIcon, children: isAdmin ? [
         { href: '/configuracion/sucursales', label: 'Sucursales' }, { href: '/configuracion/servicios', label: 'Servicios' },
-        { href: '/configuracion/usuarios', label: 'Usuarios' }, { href: '/configuracion/aviso-de-privacidad', label: 'Aviso de privacidad' },
+        { href: '/configuracion/usuarios', label: 'Usuarios' }, { href: '/configuracion/etiquetas', label: 'Etiquetas' },
+        { href: '/configuracion/aviso-de-privacidad', label: 'Aviso de privacidad' },
         { href: '/configuracion/apariencia', label: 'Apariencia' },
       ] : undefined },
     ],

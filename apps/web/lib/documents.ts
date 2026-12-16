@@ -1,5 +1,5 @@
 import type { DocumentTypeName } from '@medicalos/types';
-import { ageFrom, type Sex } from './patients';
+import { ageText, type Sex } from './patients';
 
 type PersonName = { firstName: string; lastName: string };
 
@@ -40,7 +40,7 @@ export type ClinicalDocument = Omit<DocumentSummary, 'type'> & DocumentBody & {
 export const formatFolio = (folio: number) => String(folio).padStart(5, '0');
 
 /** Edad al emitir el documento, no la de hoy. */
-export const ageAt = (dateOfBirth: string, iso: string) => ageFrom(dateOfBirth, new Date(iso));
+export const ageAt = (dateOfBirth: string, iso: string) => ageText(dateOfBirth, new Date(iso));
 
 /** `500 mg · Oral · Cada 8 h · 3 días` */
 export const doseText = ({ dose, route, frequency, duration }: PrescriptionItem) => [dose, route, frequency, duration].join(' · ');

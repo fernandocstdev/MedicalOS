@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { calendarDateSchema } from './calendar-date';
 
 /** CURP: 4 letras, fecha AAMMDD, sexo H/M/X, entidad (2), 3 consonantes, homoclave y dígito. */
 export const CURP_PATTERN = /^[A-Z]{4}\d{6}[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z\d]\d$/;
@@ -62,23 +63,44 @@ const patientFields = {
   emergencyContactPhone:        optionalEmpty(phoneSchema),
 };
 
+const MAX_TAGS = 20;
+
 export const createPatientSchema = z.object({
   ...patientFields,
   /** Aviso de privacidad (LFPDPPP): sin consentimiento no se registra al paciente. */
   privacyConsent: z.literal(true, {
     errorMap: () => ({ message: 'Se requiere el consentimiento del aviso de privacidad' }),
   }),
+  /** Pacientes parecidos que ya se revisaron y no son la misma persona (ver `POSSIBLE_DUPLICATE`) */
+  ignoreDuplicates: z.array(z.string().uuid()).max(50).optional(),
 }).strict();
 
-export const updatePatientSchema = z.object(patientFields).partial().strict()
+export const updatePatientSchema = z.object({
+  ...patientFields,
+  /** Reemplaza las etiquetas del paciente */
+  tagIds: z.array(z.string().uuid()).max(MAX_TAGS, `Máximo ${MAX_TAGS} etiquetas`),
+}).partial().strict()
   .refine((value) => Object.keys(value).length > 0, 'Sin cambios');
 
 export const listPatientsQuerySchema = z.object({
   q:        z.string().trim().max(100).optional(),
   page:     z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  sex:      sexSchema.optional(),
+  tagId:    z.string().uuid().optional(),
+  /** Fecha de registro, en la zona de la clínica; ambos días incluidos */
+  registeredFrom: calendarDateSchema.optional(),
+  registeredTo:   calendarDateSchema.optional(),
+}).refine(({ registeredFrom, registeredTo }) => !registeredFrom || !registeredTo || registeredFrom <= registeredTo, {
+  message: 'El fin no puede ser anterior al inicio', path: ['registeredTo'],
 });
+
+/** Etiqueta de la clínica (catálogo). */
+export const patientTagSchema = z.object({
+  name: z.string().trim().min(1, 'Escribe el nombre').max(40, 'Máximo 40 caracteres').transform((value) => value.replace(/\s+/g, ' ')),
+}).strict();
 
 export type CreatePatientInput = z.infer<typeof createPatientSchema>;
 export type UpdatePatientInput = z.infer<typeof updatePatientSchema>;
+export type PatientTagInput    = z.infer<typeof patientTagSchema>;
 export type ListPatientsQuery  = z.infer<typeof listPatientsQuerySchema>;

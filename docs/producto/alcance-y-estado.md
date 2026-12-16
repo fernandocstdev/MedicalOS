@@ -64,20 +64,23 @@ Principios de producto:
 ### 2. Gestión de pacientes — Parcial
 
 - Hecho:
-  - Ficha única por clínica con id propio: nombre, fecha de nacimiento (edad calculada), sexo, CURP,
-    teléfono y correo.
-  - Búsqueda por nombre, teléfono o CURP; alta, edición y baja lógica.
-  - Historial de citas en la ficha.
+  - Ficha única por clínica con número de expediente: nombre, fecha de nacimiento (edad calculada, en meses para los
+    más pequeños), sexo, CURP, teléfono, correo, domicilio, ocupación, estado civil y contacto de emergencia.
+  - Aviso al registrar si ya hay un paciente parecido (nombre, fecha de nacimiento o teléfono).
+  - Información médica general: tipo de sangre, alergias, medicamentos actuales, antecedentes familiares y
+    personales, cirugías, hábitos, gineco-obstétricos y observaciones.
+  - Búsqueda por nombre, teléfono, CURP o número de expediente; filtros por etiqueta, sexo y fecha de registro.
+  - Etiquetas personalizadas por clínica.
+  - Alta, edición y baja lógica.
+  - Historial de citas, consultas, documentos emitidos, cobros y pagos en la ficha.
+  - Varios expedientes por especialidad para un mismo paciente, sin duplicar sus datos personales.
   - Consentimiento del aviso de privacidad, oposición a recordatorios y copia de sus datos
     (derecho de acceso).
-  - Bitácora de quién vio o cambió la ficha (sin guardar los valores).
+  - Historial de cambios visible: quién cambió qué, y versiones anteriores de los antecedentes. Además, bitácora de
+    quién vio o cambió la ficha (sin guardar los valores).
 - Falta:
-  - Datos personales: dirección, ocupación, contacto de emergencia y fotografía.
-  - Información médica general: tipo de sangre, alergias, enfermedades preexistentes, medicamentos
-    actuales, antecedentes familiares y personales, cirugías y observaciones.
-  - Filtros (fecha de registro, etiquetas), etiquetas personalizadas, documentos adjuntos e historial
-    de pagos.
-  - Varios expedientes por especialidad para un mismo paciente, sin duplicar sus datos personales.
+  - Fotografía del paciente y documentos adjuntos (dependen de definir el almacenamiento de archivos).
+  - Reactivar a un paciente dado de baja.
 
 ### 3. Expediente clínico electrónico — Parcial
 

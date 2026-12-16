@@ -12,7 +12,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { formatTime, type Availability } from '@/lib/agenda';
 import { placeKey, placeLabel, type Branch } from '@/lib/branches';
 import { formatDuration, formatPrice, servicesOf, type Service } from '@/lib/services';
-import type { PatientSummary } from '@/lib/patients';
+import type { PatientRef } from '@/lib/patients';
 import { createAppointment, loadSlots, type AppointmentFormState } from '../actions';
 
 interface Props {
@@ -23,7 +23,7 @@ interface Props {
   today:          string;
   initial:        { providerId: string; date: string; startsAt: string };
   initialSlots:   Availability['slots'];
-  initialPatient: PatientSummary | null;
+  initialPatient: PatientRef | null;
   /** Sucursales, si la clínica usa varias o tiene consultorios: los horarios se agrupan por lugar */
   branches:       Branch[] | null;
 }

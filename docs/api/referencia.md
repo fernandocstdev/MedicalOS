@@ -74,6 +74,7 @@ Validaciones en [`patient.ts`](../../packages/@medicalos/validations/src/patient
 | Campo | Tipo | Notas |
 |---|---|---|
 | `id` | uuid | |
+| `recordNumber` | int | Número de expediente, consecutivo por clínica. Lo asigna la base y no cambia |
 | `firstName`, `lastName` | string | 1–100 caracteres, sin espacios a los lados |
 | `dateOfBirth` | `AAAA-MM-DD` | Fecha real, desde 1900, no futura |
 | `sex` | `MALE` \| `FEMALE` \| `OTHER` | |
@@ -87,6 +88,7 @@ Validaciones en [`patient.ts`](../../packages/@medicalos/validations/src/patient
 | `maritalStatus` | enum \| null | `SINGLE`, `MARRIED`, `COHABITING`, `DIVORCED`, `WIDOWED` |
 | `emergencyContact` | objeto | `{ name, relationship, phone }`, cada uno string \| null. Para escribir se envían `emergencyContactName` (200), `emergencyContactRelationship` (50) y `emergencyContactPhone` (10 dígitos) |
 | `allergyStatus` | `HAS` \| `NONE` \| `UNKNOWN` | Alerta para todo el personal: tiene alergias, las niega o no se ha preguntado. El detalle está en `/medical` |
+| `tags` | `{ id, name }[]` | Etiquetas. Para escribir se envía `tagIds` (`PATCH`) |
 | `createdAt`, `updatedAt` | ISO 8601 | |
 
 En campos opcionales, `""` equivale a `null`.
@@ -98,14 +100,19 @@ Lista paginada de pacientes activos, ordenada por apellido y nombre. Sin auditor
 | Query | Default | Notas |
 |---|---|---|
 | `q` | — | Hasta 100 caracteres. Ver búsqueda abajo |
+| `sex` | — | `MALE`, `FEMALE` u `OTHER` |
+| `tagId` | — | Pacientes con esa etiqueta |
+| `registeredFrom`, `registeredTo` | — | `AAAA-MM-DD`, ambos días incluidos, en la zona horaria de la clínica |
 | `page` | 1 | |
 | `pageSize` | 20 | Máximo 100 |
 
 Respuesta: `{ items, total, page, pageSize }`. Cada item es un **resumen sin CURP ni correo**:
-`id`, `firstName`, `lastName`, `dateOfBirth`, `sex`, `phone`.
+`id`, `recordNumber`, `firstName`, `lastName`, `dateOfBirth`, `sex`, `phone`, `tags`, `createdAt`.
+Al Contador, que no abre fichas, `tags` le llega vacío.
 
 Búsqueda:
 
+- Si `q` son cifras, también busca ese número de expediente; `#12` busca solo el expediente 12.
 - Si `q` tiene forma de teléfono (`55 1234`, `+52 55-1234-5678`), busca esos dígitos dentro del
   teléfono (mínimo 3 dígitos; quita el `52` inicial si quedan 10).
 - Si no, cada palabra (hasta 5) debe aparecer en el nombre completo sin acentos ni mayúsculas.
@@ -124,13 +131,20 @@ salvo Contador.
 
 Acepta `remindersOptOut` (boolean, opcional): `true` guarda la oposición con la fecha actual.
 
-Errores propios: 403 si se alcanzó `maxPatients` del plan; 409 si la CURP ya existe.
+Errores propios: 403 si se alcanzó `maxPatients` del plan; 409 con `code`:
+
+- `CURP_TAKEN`: la CURP ya existe.
+- `POSSIBLE_DUPLICATE`: hay pacientes activos que coinciden en al menos dos de nombre completo, fecha de
+  nacimiento y teléfono. `patients` trae hasta 5 resúmenes. Si no son la misma persona, se repite la petición
+  con sus ids en `ignoreDuplicates` (hasta 50).
 
 ### `PATCH /patients/:id`
 
 Cuerpo: uno o más campos editables (sin `privacyConsent`). Responde el `Patient` actualizado.
 Auditado (`patient.update`, con los nombres de los campos enviados). Todos los roles salvo Contador.
 `remindersOptOut: true` conserva la fecha original si ya se había opuesto; `false` la borra.
+`tagIds` (hasta 20) reemplaza las etiquetas del paciente; 409 `TAG_NOT_FOUND` si alguna ya no existe.
+409 `CURP_TAKEN` si la CURP es de otro paciente.
 
 ### `DELETE /patients/:id`
 
@@ -162,11 +176,52 @@ responden el `MedicalRecord` completo y 404 si el paciente no existe o está dad
 | `POST /patients/:id/medical/medications` | `name` (200), `dosage` (200, opcional). Apaga `noCurrentMedications` | `patient.medication.add` |
 | `DELETE /patients/:id/medical/medications/:medicationId` | — Marca `removed_at`; 404 si ya se quitó | `patient.medication.remove` |
 
+### `GET /patients/:id/changes`
+
+Historial de cambios de la ficha. Mismos roles que la información médica. Auditado
+(`patient.changes.read`). Los 100 más recientes de cada lista:
+
+```jsonc
+{
+  // De la bitácora: quién, cuándo y qué campos (sin valores). No incluye lecturas
+  "changes": [{ "id": "…", "at": "…", "by": { "firstName": "…", "lastName": "…" } | null, "action": "patient.update", "fields": ["phone"] }],
+  // Versiones de los antecedentes, con lo que decían
+  "historyVersions": [{ "id": "…", "at": "…", "by": { … } | null, "initial": false,
+    "changes": [{ "field": "chronicConditions", "before": "Asma", "after": "Asma leve" }] }]
+}
+```
+
+### `GET /patients/:id/payments`
+
+Todos los pagos y reembolsos del paciente, del más reciente al más antiguo, y sus totales. Admin, Recepción y
+Contador (`BILLING_READ_ROLES`). Auditado (`patient.payments.read`).
+
+```json
+{
+  "totals": { "billed": "800.00", "paid": "400.00", "balance": "400.00" },
+  "payments": [{ "id": "…", "folio": 2, "refundOfId": "…", "amount": "100.00", "method": "CASH", "notes": "…",
+    "createdAt": "…", "createdBy": { "firstName": "…", "lastName": "…" }, "charge": { "id": "…", "folio": 1, "concept": "Consulta" } }]
+}
+```
+
+### Etiquetas: `/patient-tags`
+
+Catálogo de la clínica para organizar pacientes. No son información médica: las ve todo el que abre fichas.
+
+| Ruta | Cuerpo | Roles | Auditoría |
+|---|---|---|---|
+| `GET /patient-tags` | — `{ id, name, patients }[]`, con los pacientes activos que la tienen | Todos salvo Contador | — |
+| `POST /patient-tags` | `name` (40) | Admin | `patient-tag.create` |
+| `PATCH /patient-tags/:id` | `name` (40) | Admin | `patient-tag.update` |
+| `DELETE /patient-tags/:id` | — La quita de todos los pacientes | Admin | `patient-tag.delete` |
+
+409 `NAME_TAKEN` si el nombre ya existe (sin distinguir mayúsculas); 404 si la etiqueta ya no existe.
+
 ### `GET /patients/:id/export`
 
 Solo `CLINIC_ADMIN`. Copia de los datos personales para atender el derecho de acceso; incluye
 pacientes dados de baja (`deletedAt`). Incluye `medical` (el `MedicalRecord`, con las alergias y
-medicamentos quitados y su `removedAt`) y `encounters` (las confidenciales que el administrador no puede
+medicamentos quitados y su `removedAt`), `historyVersions` (como en `/changes`, sin límite) y `encounters` (las confidenciales que el administrador no puede
 leer van con `detail: null`). Auditado (`patient.export`). 404 si no existe.
 
 ```json

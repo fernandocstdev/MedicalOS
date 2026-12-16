@@ -11,7 +11,7 @@ import { ApiError, apiFetch } from '@/lib/api-client';
 import { activeBranches, type Branch } from '@/lib/branches';
 import { diagnosisText, type Encounter } from '@/lib/encounters';
 import type { MedicalRecord } from '@/lib/medical-record';
-import { ageFrom } from '@/lib/patients';
+import { ageText } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { DocumentForm } from './document-form';
 
@@ -39,7 +39,7 @@ export default async function NewDocumentPage(props: PageProps<'/consultas/[id]/
       <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
         <Link href={`/consultas/${id}`}><ArrowLeftIcon /> Consulta</Link>
       </Button>
-      <PageHeader title={DOCUMENT_TYPE_LABELS[type]} description={`${patient.firstName} ${patient.lastName} · ${ageFrom(patient.dateOfBirth)} años`} />
+      <PageHeader title={DOCUMENT_TYPE_LABELS[type]} description={`${patient.firstName} ${patient.lastName} · ${ageText(patient.dateOfBirth)}`} />
       <div className="flex flex-col gap-4">
         {type === 'PRESCRIPTION' && medical.allergies.length > 0 && (
           <Alert variant="destructive">
@@ -75,7 +75,7 @@ function initialText(type: DocumentTypeName, { patient, note, date, specialty }:
     case 'INSTRUCTIONS': return note?.plan ?? '';
     case 'STUDY_ORDER':  return note?.diagnoses.length ? `Diagnóstico: ${note.diagnoses.map(diagnosisText).join(', ')}` : '';
     case 'CERTIFICATE':
-      return `A quien corresponda:\n\nCertifico que examiné a ${name}, de ${ageFrom(patient.dateOfBirth)} años de edad, y que al momento de la exploración ____________________.\n\nSe extiende a petición del interesado, para los fines que convengan.`;
+      return `A quien corresponda:\n\nCertifico que examiné a ${name}, de ${ageText(patient.dateOfBirth)} de edad, y que al momento de la exploración ____________________.\n\nSe extiende a petición del interesado, para los fines que convengan.`;
     case 'REST_NOTE':
       return `A quien corresponda:\n\nHago constar que ${name} fue atendido(a) en consulta y que, por su estado de salud, se le indica reposo durante el periodo señalado.`;
     case 'ATTENDANCE':

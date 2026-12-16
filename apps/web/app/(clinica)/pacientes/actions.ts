@@ -4,13 +4,17 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createPatientSchema, updatePatientSchema } from '@medicalos/validations';
 import { ApiError, apiFetch, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
-import type { Patient, PatientPage, PatientSummary } from '@/lib/patients';
+import { canSearchPatients, type Patient, type PatientPage, type PatientSummary } from '@/lib/patients';
 
 export interface PatientFormState {
   /** Valores enviados, para no perder lo capturado si hay errores */
   values?:      Record<string, string>;
   fieldErrors?: Record<string, string>;
   formError?:   string;
+  /** Pacientes parecidos al que se quiere registrar, para revisarlos antes */
+  duplicates?:  PatientSummary[];
+  /** Los que ya se revisaron en este registro y no son la misma persona */
+  ignored?:     string[];
 }
 
 const FIELDS = [
@@ -44,7 +48,11 @@ function firstErrorPerField(issues: { path: (string | number)[]; message: string
 function apiErrorState(error: unknown, values: Record<string, string>): PatientFormState {
   if (error instanceof ApiError) {
     if (error.status === 429) return { values, formError: RATE_LIMITED_MESSAGE };
-    if (error.status === 409) return { values, fieldErrors: { curp: 'Ya existe un paciente con esta CURP' } };
+    if (error.status === 409) {
+      const { code, patients } = (error.body ?? {}) as { code?: string; patients?: PatientSummary[] };
+      if (code === 'POSSIBLE_DUPLICATE' && patients) return { values, duplicates: patients };
+      if (code === 'CURP_TAKEN') return { values, fieldErrors: { curp: 'Ya existe un paciente con esta CURP' } };
+    }
     if (error.status === 403) return { values, formError: 'No tienes permiso o se alcanzó el límite de pacientes de tu plan.' };
     if (error.status === 400) {
       const errors = (error.body as { errors?: { path: string; message: string }[] } | undefined)?.errors ?? [];
@@ -56,14 +64,16 @@ function apiErrorState(error: unknown, values: Record<string, string>): PatientF
 
 export async function createPatient(_prev: PatientFormState, formData: FormData): Promise<PatientFormState> {
   const { values, consent } = readForm(formData);
-  const parsed = createPatientSchema.safeParse({ ...withOptOut(values), privacyConsent: consent });
+  // Lo manda el botón "Registrar de todos modos"
+  const ignored = String(formData.get('ignoreDuplicates') ?? '').split(',').filter(Boolean);
+  const parsed = createPatientSchema.safeParse({ ...withOptOut(values), privacyConsent: consent, ...(ignored.length > 0 ? { ignoreDuplicates: ignored } : {}) });
   if (!parsed.success) return { values, fieldErrors: firstErrorPerField(parsed.error.issues) };
 
   let patient: Patient;
   try {
     patient = await apiSend<Patient>('POST', '/patients', parsed.data);
   } catch (error) {
-    return apiErrorState(error, values);
+    return { ...apiErrorState(error, values), ignored };
   }
   revalidatePath('/pacientes');
   redirect(`/pacientes/${patient.id}`);
@@ -97,6 +107,23 @@ export async function updatePatient(
   redirect(`/pacientes/${id}`);
 }
 
+/** Reemplaza las etiquetas del paciente; devuelve el motivo si no se pudo. */
+export async function setPatientTags(id: string, tagIds: string[]): Promise<{ error?: string }> {
+  const parsed = updatePatientSchema.safeParse({ tagIds });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Revisa las etiquetas' };
+  try {
+    await apiSend('PATCH', `/patients/${encodeURIComponent(id)}`, parsed.data);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 429) return { error: RATE_LIMITED_MESSAGE };
+    if (error.status === 409) return { error: 'Alguna etiqueta ya no existe. Recarga la página.' };
+    if (error.status === 404) return { error: 'Este paciente ya no está disponible.' };
+    throw error;
+  }
+  revalidatePath('/pacientes', 'layout');
+  return {};
+}
+
 export async function deletePatient(id: string): Promise<void> {
   await apiSend('DELETE', `/patients/${id}`);
   revalidatePath('/pacientes');
@@ -106,7 +133,7 @@ export async function deletePatient(id: string): Promise<void> {
 /** Búsqueda de pacientes activos para los selectores (mismos criterios que la lista). */
 export async function searchPatients(q: string): Promise<PatientSummary[]> {
   const query = q.trim();
-  if (query.length < 2) return [];
+  if (!canSearchPatients(query)) return [];
   const page = await apiFetch<PatientPage>(`/patients?${new URLSearchParams({ q: query.slice(0, 100), pageSize: '8' })}`);
   return page.items;
 }
