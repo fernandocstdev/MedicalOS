@@ -25,6 +25,8 @@ export interface ActivityReportDto {
   byProvider:   { name: string; specialty: string; appointments: number; completed: number; cancelled: number; noShow: number }[];
   /** Citas no canceladas por servicio; `null`: sin servicio elegido */
   byService:    { name: string | null; appointments: number }[];
+  /** Citas no canceladas por día de la semana (1 = lunes … 7 = domingo) y hora local de inicio; solo las horas con citas */
+  byHour:       { weekday: number; hour: number; appointments: number }[];
   /** Consultas iniciadas por un profesional, con o sin cita */
   encounters:   number;
   newPatients:  number;
@@ -89,7 +91,7 @@ export class ReportsService {
   async activity(db: PrismaClient, timeZone: string, query: ReportQuery): Promise<ActivityReportDto> {
     const { start, end } = rangeOf(query, timeZone);
     const during = { gte: start, lt: end };
-    const [statuses, providers, services, encounters, newPatients, [seen]] = await Promise.all([
+    const [statuses, providers, services, hours, encounters, newPatients, [seen]] = await Promise.all([
       db.appointment.groupBy({ by: ['status'], where: { startsAt: during }, _count: true }),
       db.$queryRaw<ActivityReportDto['byProvider']>`
         SELECT u.first_name || ' ' || u.last_name AS name, pr.specialty, count(*)::int AS appointments,
@@ -100,6 +102,10 @@ export class ReportsService {
       db.$queryRaw<ActivityReportDto['byService']>`
         SELECT s.name, count(*)::int AS appointments FROM appointments a LEFT JOIN services s ON s.id = a.service_id
         WHERE a.status <> 'CANCELLED' AND a.starts_at >= ${start} AND a.starts_at < ${end} GROUP BY s.id ORDER BY 2 DESC`,
+      db.$queryRaw<ActivityReportDto['byHour']>`
+        SELECT extract(isodow FROM starts_at AT TIME ZONE ${timeZone})::int AS weekday, extract(hour FROM starts_at AT TIME ZONE ${timeZone})::int AS hour,
+               count(*)::int AS appointments
+        FROM appointments WHERE status <> 'CANCELLED' AND starts_at >= ${start} AND starts_at < ${end} GROUP BY 1, 2 ORDER BY 1, 2`,
       db.encounter.count({ where: { startedAt: during } }),
       db.patient.count({ where: { createdAt: during, deletedAt: null } }),
       db.$queryRaw<{ seen: number; returning: number }[]>`
@@ -110,7 +116,7 @@ export class ReportsService {
     const appointments: ActivityReportDto['appointments'] = { PENDING: 0, CONFIRMED: 0, WAITING: 0, IN_PROGRESS: 0, COMPLETED: 0, CANCELLED: 0, NO_SHOW: 0 };
     for (const row of statuses) appointments[row.status] = row._count;
     return {
-      appointments, byProvider: providers, byService: services, encounters, newPatients,
+      appointments, byProvider: providers, byService: services, byHour: hours, encounters, newPatients,
       patientsSeen: seen?.seen ?? 0, returning: seen?.returning ?? 0,
     };
   }

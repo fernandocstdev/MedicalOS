@@ -2,8 +2,9 @@
 
 import { MonitorIcon, MoonIcon, SunIcon, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
+import { applyTheme } from '@/components/theme-toggle';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { THEME_COOKIE, themeClass, THEMES, type Theme } from '@/lib/theme';
+import { THEMES, type Theme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const OPTIONS: Record<Theme, { label: string; hint: string; icon: LucideIcon }> = {
@@ -12,19 +13,12 @@ const OPTIONS: Record<Theme, { label: string; hint: string; icon: LucideIcon }> 
   dark:   { label: 'Oscuro',  hint: 'Fondo oscuro siempre',                icon: MoonIcon },
 };
 
-/** Cambia el tema al momento (clase de <html>) y lo guarda en la cookie para las siguientes cargas. */
 export function ThemePicker({ initial }: { initial: Theme }) {
   const [theme, setTheme] = useState(initial);
 
   const choose = (next: Theme) => {
     setTheme(next);
-    const root = document.documentElement;
-    root.classList.remove('light', 'dark');
-    const forced = themeClass(next);
-    if (forced) root.classList.add(forced);
-    document.cookie = forced
-      ? `${THEME_COOKIE}=${forced}; path=/; max-age=31536000; samesite=lax`
-      : `${THEME_COOKIE}=; path=/; max-age=0; samesite=lax`;
+    applyTheme(next);
   };
 
   return (

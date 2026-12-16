@@ -3,23 +3,21 @@ interface Props {
   label:  string;
   bars:   { label: string; value: number }[];
   format: (value: number) => string;
-  /** Más baja, para una tarjeta angosta */
-  compact?: boolean;
 }
 
 /** Barras de una sola serie. Al pasar el cursor o enfocar una, muestra su valor; un valor negativo baja de la línea base. */
-export function BarChart({ label, bars, format, compact = false }: Props) {
+export function BarChart({ label, bars, format }: Props) {
   const max = Math.max(...bars.map((bar) => bar.value), 0);
   const min = Math.min(...bars.map((bar) => bar.value), 0);
   const span = max - min || 1;
   const base = (-min / span) * 100;
   // Pocas etiquetas en el eje para que no se encimen
-  const every = Math.ceil(bars.length / (compact ? 3 : 6));
+  const every = Math.ceil(bars.length / 6);
 
   return (
     <figure role="group" aria-label={label}>
       <p aria-hidden className="mb-1 text-xs text-muted-foreground tabular-nums">{format(max)}</p>
-      <div className={`relative flex border-t ${compact ? 'h-28' : 'h-44'}`}>
+      <div className="relative flex h-44 border-t">
         <div aria-hidden className="absolute inset-x-0 h-px bg-border" style={{ bottom: `${base}%` }} />
         {bars.map((bar, index) => {
           const height = (Math.abs(bar.value) / span) * 100;

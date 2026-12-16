@@ -1,9 +1,10 @@
 import { ACTIVITY_REPORT_ROLES, APPOINTMENT_STATUS_LABELS, hasRole, type AppointmentStatusName } from '@medicalos/types';
+import { HourHeatmap } from '@/components/hour-heatmap';
 import { PrintButton } from '@/components/print-button';
 import { Stat, StatGrid } from '@/components/stat';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { todayIn } from '@/lib/agenda';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { todayIn, WEEK_DAYS } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
 import { periodOf, type ActivityReport } from '@/lib/reports';
 import { getMe } from '@/lib/session';
@@ -18,6 +19,7 @@ export default async function ActivityReportPage(props: PageProps<'/reportes/act
   const report = await apiFetch<ActivityReport>(`/reports/activity?${new URLSearchParams({ ...period })}`);
   const statuses = (Object.entries(report.appointments) as [AppointmentStatusName, number][]).filter(([, count]) => count > 0);
   const total = statuses.reduce((sum, [, count]) => sum + count, 0);
+  const busiest = report.byHour.reduce<ActivityReport['byHour'][number] | null>((top, cell) => (top && top.appointments >= cell.appointments ? top : cell), null);
   const percent = (count: number) => `${Math.round((count / total) * 100)} %`;
 
   return (
@@ -37,6 +39,13 @@ export default async function ActivityReportPage(props: PageProps<'/reportes/act
         <Card>
           <CardHeader><CardTitle>Citas por servicio</CardTitle></CardHeader>
           <CardContent><ReportTable head={['Servicio', 'Citas']} rows={report.byService.map(({ name, appointments }) => [name ?? 'Sin servicio', appointments])} /></CardContent>
+        </Card>
+        <Card className="overflow-visible lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Horas con más citas</CardTitle>
+            {busiest && <CardDescription>Lo más ocupado: {WEEK_DAYS[busiest.weekday - 1].label.toLowerCase()} a las {busiest.hour}:00, con {busiest.appointments} {busiest.appointments === 1 ? 'cita' : 'citas'}.</CardDescription>}
+          </CardHeader>
+          <CardContent>{busiest ? <HourHeatmap cells={report.byHour} /> : <p className="text-muted-foreground">Sin datos en el periodo.</p>}</CardContent>
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader><CardTitle>Citas por profesional</CardTitle></CardHeader>

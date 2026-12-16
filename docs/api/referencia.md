@@ -561,7 +561,7 @@ Todos piden `from` y `to` (`AAAA-MM-DD`, ambos incluidos, hasta un año), en la 
 | Endpoint | Respuesta |
 |---|---|
 | `GET /reports/income` | Pagos menos reembolsos: total, serie por día (por mes si pasa de 31 días), por forma de pago, por profesional de la cita y por concepto cobrado; y lo que se debe hoy |
-| `GET /reports/activity` | Citas por estado, profesional y servicio; consultas iniciadas; pacientes nuevos, atendidos y recurrentes |
+| `GET /reports/activity` | Citas por estado, profesional, servicio y hora (`byHour`: día de la semana, 1 = lunes, y hora local); consultas iniciadas; pacientes nuevos, atendidos y recurrentes |
 | `GET /reports/payments` | Pagos y reembolsos uno por uno, para descargarlos. Auditado (`report.payments.export`) |
 
 `GET /encounters/drafts` devuelve las consultas propias sin firmar (hasta 20), para el inicio.

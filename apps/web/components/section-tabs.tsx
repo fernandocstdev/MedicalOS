@@ -11,12 +11,15 @@ export interface SectionTab {
   exact?: boolean;
 }
 
-/** Pestañas de una sección (Agenda, Configuración) que siguen la ruta actual. */
+/**
+ * Pestañas de una sección (Agenda, Configuración) que siguen la ruta actual. En escritorio, con la barra lateral
+ * abierta, las subsecciones ya están ahí: las pestañas solo salen cuando la barra va con íconos y en móvil.
+ */
 export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[] }) {
   const pathname = usePathname();
   const isActive = ({ href, exact }: SectionTab) => (exact ? pathname === href : pathname.startsWith(href));
   return (
-    <nav aria-label={label} className="mb-6 inline-flex gap-1 text-sm">
+    <nav aria-label={label} className="mb-6 inline-flex gap-1 text-sm lg:group-data-[sidebar=open]/shell:hidden">
       {tabs.map((tab) => (
         <Link
           key={tab.href}
