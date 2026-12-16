@@ -20,7 +20,7 @@ interface Props extends NavAccess {
   children:   ReactNode;
 }
 
-const PILL_BUTTON = `flex size-11 items-center justify-center rounded-full transition-colors duration-150 hover:bg-muted ${FOCUS_RING}`;
+const PILL_BUTTON = `flex size-8 pointer-coarse:size-11 items-center justify-center rounded-full transition-colors duration-150 hover:bg-muted ${FOCUS_RING}`;
 
 /** Cookie que recuerda si la barra lateral está cerrada; la lee el layout para no parpadear al cargar. */
 const SIDEBAR_COOKIE = 'sidebar';
@@ -152,23 +152,23 @@ export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed,
       <div inert={menuOpen} className="flex min-h-svh min-w-0 flex-1 flex-col p-2 sm:p-3 md:pl-0 print:p-0">
         <div className="flex-1 rounded-3xl border bg-panel p-3 sm:p-6 print:border-0 print:bg-transparent print:p-0">
           <div className="mx-auto w-full max-w-6xl">
-            <header className={cn('mb-8 flex items-center gap-2 print:hidden', ownSearch && 'mb-4')}>
+            <header className={cn('mb-6 flex items-center gap-2 print:hidden', ownSearch && 'mb-4')}>
               <button ref={menuButton} type="button" aria-label="Abrir menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}
                 className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-sidebar-accent md:hidden', FOCUS_RING)}>
                 <MenuIcon className="size-4" strokeWidth={1.75} />
               </button>
               {!ownSearch && (
-                <Form action="/pacientes" role="search" className="relative w-full max-w-lg">
-                  <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
-                  <Input type="search" name="q" required placeholder="Buscar paciente" aria-label="Buscar paciente" className="h-12 rounded-xl border-transparent bg-muted/60 pl-11 text-[15px] dark:bg-muted" />
+                <Form action="/pacientes" role="search" className="relative w-full max-w-md">
+                  <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
+                  <Input type="search" name="q" required placeholder="Buscar paciente" aria-label="Buscar paciente" className="h-10 border-transparent bg-muted/60 pl-9 dark:bg-muted" />
                 </Form>
               )}
-              <div className="ml-auto flex shrink-0 items-center gap-1 rounded-full border border-border/60 p-1 sm:pl-2">
+              <div className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full border border-border/60 p-1">
                 {access.showAgenda && (
-                  <Link href="/agenda" aria-label="Abrir agenda" title="Abrir agenda" className={cn(PILL_BUTTON, 'max-sm:hidden')}><CalendarDaysIcon aria-hidden className="size-5" strokeWidth={1.75} /></Link>
+                  <Link href="/agenda" aria-label="Abrir agenda" title="Abrir agenda" className={cn(PILL_BUTTON, 'max-sm:hidden')}><CalendarDaysIcon aria-hidden className="size-4" strokeWidth={1.75} /></Link>
                 )}
                 <ThemeToggle className={cn(PILL_BUTTON, 'max-sm:hidden')} />
-                <span className="flex size-11 items-center justify-center"><UserButton appearance={{ elements: { avatarBox: 'size-11!' } }} /></span>
+                <span className="flex size-8 items-center justify-center"><UserButton /></span>
               </div>
             </header>
             {/* En el inicio la ruta solo repetiría el título */}

@@ -32,9 +32,9 @@ interface PanelProps {
 /** Tarjeta del inicio: título, a lo más un control en la esquina, y el contenido con aire alrededor. */
 export function Panel({ title, link, aside, className, children }: PanelProps) {
   return (
-    <section className={cn(PANEL, 'gap-7', className)}>
+    <section className={cn(PANEL, 'gap-5', className)}>
       <div className="flex items-start justify-between gap-4">
-        <h2 className={cn(PANEL_TITLE, 'pt-2')}>{title}</h2>
+        <h2 className={cn(PANEL_TITLE, 'pt-2 pointer-coarse:pt-3')}>{title}</h2>
         {aside}
         {link && <Link href={link.href} aria-label={link.label} title={link.label} className={ROUND}><ArrowUpRightIcon aria-hidden strokeWidth={1.75} /></Link>}
       </div>
@@ -48,17 +48,17 @@ export interface Tile { label: string; value: string; /** Va más tenue, junto a
 /** Tres cifras hermanas sobre un gris casi blanco. Con `href`, llevan al detalle. */
 export function TilesPanel({ title, aside, tiles }: { title: string; aside?: ReactNode; tiles: Tile[] }) {
   return (
-    <Panel title={title} aside={aside} className="gap-10">
-      <dl className="grid gap-3 sm:grid-cols-3 sm:gap-4 xl:gap-5">
+    <Panel title={title} aside={aside} className="gap-6">
+      <dl className="grid gap-3 sm:grid-cols-3">
         {tiles.map(({ label, value, unit, hint, href }) => (
-          <div key={label} className={cn('relative flex min-w-0 flex-col gap-5 rounded-3xl border border-border/50 bg-muted/40 p-5 sm:gap-9 sm:px-4 xl:px-5', href && 'transition-colors duration-150 hover:bg-muted/80')}>
+          <div key={label} className={cn('relative flex min-w-0 flex-col gap-4 rounded-2xl border border-border/50 bg-muted/40 p-4 sm:gap-6', href && 'transition-colors duration-150 hover:bg-muted/80')}>
             <dt className="text-muted-foreground">
-              {href ? <Link href={href} className="after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</Link> : label}
+              {href ? <Link href={href} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</Link> : label}
             </dt>
             <dd className="@container">
               {/* La cifra se encoge con su recuadro: un monto no se parte en dos renglones */}
-              <span className="block text-[clamp(20px,24cqw,28px)] leading-[28px] font-medium tracking-[-0.03em] wrap-anywhere">{value}{unit && <span className="text-muted-foreground/60">{unit}</span>}</span>
-              <span className="mt-3 block text-[13px] text-muted-foreground">{hint}</span>
+              <span className="block text-[clamp(17px,20cqw,22px)] leading-6 font-medium tracking-[-0.02em] wrap-anywhere">{value}{unit && <span className="text-muted-foreground/60">{unit}</span>}</span>
+              <span className="mt-1.5 block text-xs text-muted-foreground">{hint}</span>
             </dd>
           </div>
         ))}
@@ -88,19 +88,19 @@ export function OverviewPanel({ title, aside, value, label, done, left, progress
   return (
     <Panel title={title} aside={aside} className="border-transparent shadow-[0_10px_44px_rgba(0,0,0,0.06)] dark:border-border/60">
       <div>
-        <p className="text-[52px] leading-none font-medium tracking-[-0.055em] wrap-anywhere sm:text-[64px]">{value}</p>
-        <p className="mt-3 text-lg text-muted-foreground">{label}</p>
+        <p className="text-4xl leading-none font-medium tracking-[-0.04em] wrap-anywhere">{value}</p>
+        <p className="mt-2 text-muted-foreground">{label}</p>
       </div>
-      <div className="mt-2">
-        <dl className="mb-6 flex justify-between gap-4">
+      <div>
+        <dl className="mb-4 flex justify-between gap-4">
           {[done, left].map((side, index) => (
             <div key={side.label} className={cn('flex flex-col-reverse', index === 1 && 'text-right')}>
-              <dt className="mt-2 text-muted-foreground">{side.label}</dt>
-              <dd className="text-[28px] leading-none tracking-[-0.04em] text-foreground/80">{side.value}</dd>
+              <dt className="mt-1.5 text-[13px] text-muted-foreground">{side.label}</dt>
+              <dd className="text-xl leading-none tracking-[-0.02em] text-foreground/80">{side.value}</dd>
             </div>
           ))}
         </dl>
-        <div aria-hidden className="flex h-18 gap-3">
+        <div aria-hidden className="flex h-12 gap-2.5">
           {progress.done > 0 && <span className="bg-linear-to-r from-progress-from from-50% to-progress-to" style={{ width: progress.left > 0 ? `${Math.max((progress.done / total) * 100, 4)}%` : '100%' }} />}
           {(progress.left > 0 || total === 0) && (
             <span className="flex flex-1 justify-between">
@@ -146,33 +146,33 @@ interface NextPanelProps {
 export function NextPanel({ item, following, when, showProvider, canStart }: NextPanelProps) {
   if (!item) return (
     <Panel title="Siguiente cita" link={{ href: '/agenda', label: 'Abrir agenda' }} className="flex-1">
-      <p className="-mt-4 text-muted-foreground">No hay citas por atender en los próximos días.</p>
+      <p className="-mt-2 text-muted-foreground">No hay citas por atender en los próximos días.</p>
     </Panel>
   );
   const { patient, provider, status, startsAt, reason } = item;
   return (
     <Panel title={`${patient.firstName} ${patient.lastName}`} className="flex-1"
       link={canStart ? { href: `/pacientes/${patient.id}`, label: 'Abrir expediente' } : { href: `/agenda/citas/${item.id}`, label: 'Abrir cita' }}>
-      <div className="-mt-8 pr-14">
-        <p className="flex items-center gap-2.5 text-muted-foreground"><ClockIcon aria-hidden className="size-5 shrink-0 text-foreground" strokeWidth={1.75} /><span className="line-clamp-1">{when(startsAt)}{showProvider && ` · ${doctorName(provider)}`}</span></p>
-        {canStart && reason && <p className="mt-3 line-clamp-2 text-muted-foreground wrap-anywhere">{reason}</p>}
+      <div className="-mt-5 pr-11">
+        <p className="flex items-center gap-2 text-muted-foreground"><ClockIcon aria-hidden className="size-4 shrink-0 text-foreground" strokeWidth={1.75} /><span className="line-clamp-1">{when(startsAt)}{showProvider && ` · ${doctorName(provider)}`}</span></p>
+        {canStart && reason && <p className="mt-2 line-clamp-2 text-muted-foreground wrap-anywhere">{reason}</p>}
       </div>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t-2 border-border/60 pt-6 sm:mt-auto">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
         {following.length > 0 ? (
           <p className="flex items-center">
             <span className="sr-only">Después: {following.slice(0, FOLLOWING).map(({ patient: { firstName, lastName } }) => `${firstName} ${lastName}`).join(', ')}{following.length > FOLLOWING && ` y ${following.length - FOLLOWING} más`}</span>
             {following.slice(0, FOLLOWING).map(({ id, patient: person, startsAt: at }) => (
               <span key={id} aria-hidden title={`${person.firstName} ${person.lastName}, ${when(at).toLowerCase()}`}
-                className="-mr-3 flex size-13 items-center justify-center rounded-full bg-sidebar-accent text-sm font-medium ring-2 ring-card">{initials(person)}</span>
+                className="-mr-2 flex size-9 items-center justify-center rounded-full bg-sidebar-accent text-xs font-medium ring-2 ring-card">{initials(person)}</span>
             ))}
             {following.length > FOLLOWING && (
-              <span aria-hidden className="flex h-13 min-w-13 items-center justify-center rounded-full bg-muted px-2.5 text-sm text-muted-foreground ring-2 ring-card tabular-nums">{(following.length - FOLLOWING).toLocaleString('es-MX')}+</span>
+              <span aria-hidden className="flex h-9 min-w-9 items-center justify-center rounded-full bg-muted px-2 text-xs text-muted-foreground ring-2 ring-card tabular-nums">{(following.length - FOLLOWING).toLocaleString('es-MX')}+</span>
             )}
           </p>
         ) : <p className="text-muted-foreground">Es la última</p>}
         {canStart
           ? <div className="flex flex-wrap gap-2"><OpenEncounterButton target={{ appointmentId: item.id }} label={encounterLabel(item)} /></div>
-          : <AppointmentStatusChip status={status} className="gap-2 rounded-xl px-4 py-2.5 text-[15px] font-normal" />}
+          : <AppointmentStatusChip status={status} className="rounded-lg px-3 py-1.5 text-[13px] font-normal" />}
       </div>
     </Panel>
   );
@@ -225,7 +225,7 @@ export function AgendaPanel({ today, timeZone, ofToday, upcoming, featured, show
   );
 }
 
-const DayHeading = ({ children }: { children: ReactNode }) => <h3 className="mb-1 text-[13px] text-muted-foreground">{children}</h3>;
+const DayHeading = ({ children }: { children: ReactNode }) => <h3 className="mb-1 text-xs text-muted-foreground">{children}</h3>;
 
 /** Cuando no caben todas: primero las que siguen o ya llegaron; si sobra lugar, las últimas que pasaron de hora sin llegar. */
 function aroundNow(open: Appointment[], now = Date.now()): Appointment[] {
@@ -241,11 +241,11 @@ function AppointmentList({ items, timeZone, showProvider, startAs = null }: { it
     <ul className="flex flex-col">
       {items.map((item) => (
         <li key={item.id} className="flex flex-wrap items-center gap-x-4">
-          <Link href={`/agenda/citas/${item.id}`} className={cn(ROW, 'flex min-h-11 min-w-56 flex-1 items-center gap-4 py-2')}>
+          <Link href={`/agenda/citas/${item.id}`} className={cn(ROW, 'flex min-h-10 pointer-coarse:min-h-11 min-w-56 flex-1 items-center gap-4 py-1.5')}>
             <span className="w-10 shrink-0 text-muted-foreground tabular-nums">{formatTime(item.startsAt, timeZone)}</span>
             <span className="min-w-0 flex-1 wrap-anywhere">
               <span className="font-medium">{item.patient.firstName} {item.patient.lastName}</span>
-              {showProvider && <span className="line-clamp-1 text-[13px] text-muted-foreground">{doctorName(item.provider)}</span>}
+              {showProvider && <span className="line-clamp-1 text-xs text-muted-foreground">{doctorName(item.provider)}</span>}
             </span>
             <AppointmentStatusChip status={item.status} />
           </Link>
@@ -268,8 +268,8 @@ export function ToConfirmPanel({ items, when }: { items: Appointment[]; when: (i
         <ul className="-mt-1 flex flex-col">
           {items.map(({ id, startsAt, patient }) => (
             <li key={id}>
-              <Link href={`/agenda/citas/${id}`} className={cn(ROW, 'flex min-h-11 items-center justify-between gap-4 py-2')}>
-                <span className="min-w-0 wrap-anywhere"><span className="font-medium">{patient.firstName} {patient.lastName}</span><span className="block text-[13px] text-muted-foreground tabular-nums">{formatPhone(patient.phone)}</span></span>
+              <Link href={`/agenda/citas/${id}`} className={cn(ROW, 'flex min-h-10 pointer-coarse:min-h-11 items-center justify-between gap-4 py-1.5')}>
+                <span className="min-w-0 wrap-anywhere"><span className="font-medium">{patient.firstName} {patient.lastName}</span><span className="block text-xs text-muted-foreground tabular-nums">{formatPhone(patient.phone)}</span></span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">{when(startsAt)}</span>
               </Link>
             </li>
@@ -286,14 +286,14 @@ export function ReceivablePanel({ total, partial, charges }: { total: number; /*
     <Panel title="Por cobrar" link={{ href: '/cobros', label: 'Abrir cobros' }}>
       <div>
         {partial && <p className="mb-1 text-muted-foreground">Más de</p>}
-        <p className="text-[40px] leading-none font-medium tracking-[-0.045em] wrap-anywhere">{formatPrice(total)}</p>
+        <p className="text-[28px] leading-none font-medium tracking-[-0.03em] wrap-anywhere">{formatPrice(total)}</p>
       </div>
       {charges.length > 0 ? (
         <ul className="flex flex-col">
           {charges.map(({ id, patient, concept, balance }) => (
             <li key={id}>
-              <Link href={`/cobros/${id}`} className={cn(ROW, 'flex min-h-11 items-center justify-between gap-4 py-2')}>
-                <span className="min-w-0 wrap-anywhere"><span className="font-medium">{patient.firstName} {patient.lastName}</span><span className="line-clamp-1 text-[13px] text-muted-foreground">{concept}</span></span>
+              <Link href={`/cobros/${id}`} className={cn(ROW, 'flex min-h-10 pointer-coarse:min-h-11 items-center justify-between gap-4 py-1.5')}>
+                <span className="min-w-0 wrap-anywhere"><span className="font-medium">{patient.firstName} {patient.lastName}</span><span className="line-clamp-1 text-xs text-muted-foreground">{concept}</span></span>
                 <span className="shrink-0 tabular-nums">{formatPrice(balance)}</span>
               </Link>
             </li>
@@ -313,7 +313,7 @@ export function LinkListPanel({ title, items }: { title: string; items: LinkItem
       <ul className="-mt-1 flex flex-col">
         {items.map(({ id, href, label, value }) => (
           <li key={id}>
-            <Link href={href} className={cn(ROW, 'flex min-h-11 items-center justify-between gap-4 py-2')}>
+            <Link href={href} className={cn(ROW, 'flex min-h-10 pointer-coarse:min-h-11 items-center justify-between gap-4 py-1.5')}>
               <span className="min-w-0 wrap-anywhere">{label}</span>
               <span className="shrink-0 text-right text-muted-foreground tabular-nums">{value}</span>
             </Link>

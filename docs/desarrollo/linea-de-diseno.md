@@ -116,7 +116,7 @@ Una sola familia, moderna y neutral: **Inter** (preferida), Geist o, como respal
 | Elemento | Tamaño | Peso |
 | --- | --- | --- |
 | Cifra principal de una tarjeta | 36–52 px | 500 |
-| Heading 1 | 28–32 px | 500 |
+| Heading 1 | 28 px (24 px en móvil) | 500 |
 | Heading 2 | 22–24 px | 500 |
 | Heading 3 | 18–20 px | 500 |
 | Heading 4 | 16 px | 600 |
@@ -154,7 +154,7 @@ Espacio generoso entre secciones, alineaciones consistentes y sin relleno excesi
 | Badges | 6 px | `rounded-md` |
 | Inputs, botones, pestañas, dropdowns | 10 px | `rounded-lg` |
 | Tarjetas | 16 px | `rounded-xl` |
-| Tarjetas del inicio | 28 px | `PANEL` |
+| Tarjetas del inicio | 24 px | `PANEL` |
 | Modales | 20 px | `rounded-2xl` |
 | Panel de contenido | 24 px | `rounded-3xl` |
 
@@ -244,13 +244,15 @@ Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pa
 - **Es el día a día.** Cuatro tarjetas en dos columnas (3 a 4): cuántas citas hay y cuántas faltan, tres cifras, a quién
   toca y una curva. Debajo, una sola fila con los pendientes y la lista de citas. El análisis completo vive en
   Reportes. Se actualiza solo mientras está a la vista.
-- **Saludo** de 42 px, sin descripción, y un solo botón: **Nuevo**, en `foreground`, con las acciones rápidas del rol.
+- **Saludo** de 28 px, sin descripción, y un solo botón: **Nuevo**, en `foreground`, con las acciones rápidas del rol.
   Es la única pantalla con el botón principal en negro; en las demás sigue siendo `primary`.
-- **Tarjetas** con radio de 28 px, borde apenas visible y padding de 20–32 px (`panel-styles.ts`). Solo la primera
+- **Escala compacta:** texto de 14 px, títulos de tarjeta de 16 px, cifra principal de 36 px y las demás de 20–28 px;
+  íconos de 16 px y controles de 36 px. En pantallas táctiles los controles crecen a 44 px (`pointer-coarse`).
+- **Tarjetas** con radio de 24 px, borde apenas visible y padding de 20–24 px (`panel-styles.ts`). Solo la primera
   lleva sombra, muy difusa y sin borde. Una sola idea por tarjeta y un solo tipo de control en la esquina: el periodo
   (`PeriodSelect`) o botones redondos.
 - **Periodo:** se elige por tarjeta, se guarda en la URL y cambia solo esa tarjeta.
-- Cifras hermanas en recuadros `muted` de 24 px de radio (`TilesPanel`): etiqueta, cifra y contra qué se compara.
+- Cifras hermanas en recuadros `muted` de 20 px de radio (`TilesPanel`): etiqueta, cifra y contra qué se compara.
 - Quien da consulta inicia la de su siguiente paciente desde ahí; es su acción principal y va en `primary`.
 - Una cifra comparada dice siempre contra qué (`Delta`): flecha, cambio y periodo. Verde o rojo según convenga, no
   según suba o baje. Sin datos previos, se dice.

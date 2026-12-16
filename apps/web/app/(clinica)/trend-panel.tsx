@@ -21,10 +21,10 @@ export function TrendPanel({ views, className }: { views: TrendView[]; className
   const [shown, setShown] = useState(0);
   const view = views[shown];
   return (
-    <section className={cn(PANEL, 'gap-8', className)}>
+    <section className={cn(PANEL, 'gap-6', className)}>
       <div className="flex items-center justify-between gap-4">
         <h2 className={PANEL_TITLE}>{view.title}</h2>
-        <div className="flex gap-2">
+        <div className="flex gap-1.5">
           {views.length > 1 && views.map(({ label, icon }, index) => (
             <button key={label} type="button" aria-label={label} title={label} aria-pressed={index === shown} onClick={() => setShown(index)}
               className={cn(ROUND, index === shown ? 'text-foreground' : 'text-muted-foreground/70 hover:text-foreground')}>{icon}</button>
