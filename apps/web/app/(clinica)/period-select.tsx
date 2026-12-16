@@ -20,7 +20,7 @@ export function PeriodSelect({ param, label, options, value }: Props) {
   const [pending, startTransition] = useTransition();
   return (
     <NativeSelect aria-label={label} value={value}
-      className={cn('shrink-0 [&_select]:h-11 [&_select]:rounded-xl [&_select]:border-border/60 [&_select]:bg-muted/50 [&_select]:pr-10 [&_select]:pl-4 [&_select]:text-[15px] [&_select]:text-foreground/80 [&>svg]:text-foreground/80', pending && 'opacity-60')}
+      className={cn('shrink-0 [&_select]:h-9 pointer-coarse:[&_select]:h-11 [&_select]:rounded-lg [&_select]:border-border/60 [&_select]:bg-muted/50 [&_select]:pr-8 [&_select]:pl-3 [&_select]:text-[13px] [&_select]:text-foreground/80 [&>svg]:text-foreground/80', pending && 'opacity-60')}
       onChange={({ target }) => {
         const next = new URLSearchParams(params);
         if (target.value === options[0].value) next.delete(param); else next.set(param, target.value);

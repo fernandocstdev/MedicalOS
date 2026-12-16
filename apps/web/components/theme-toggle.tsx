@@ -23,8 +23,8 @@ export function ThemeToggle({ className }: { className?: string }) {
   };
   return (
     <button type="button" onClick={toggle} aria-label="Cambiar entre claro y oscuro" title="Cambiar entre claro y oscuro" className={className}>
-      <MoonIcon aria-hidden className="size-5 dark:hidden" strokeWidth={1.75} />
-      <SunIcon aria-hidden className="hidden size-5 dark:block" strokeWidth={1.75} />
+      <MoonIcon aria-hidden className="size-4 dark:hidden" strokeWidth={1.75} />
+      <SunIcon aria-hidden className="hidden size-4 dark:block" strokeWidth={1.75} />
     </button>
   );
 }

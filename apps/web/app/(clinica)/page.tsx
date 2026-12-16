@@ -68,8 +68,8 @@ const TREND_PERIODS = [{ value: 'hoy', label: 'Hoy' }, { value: 'semana', label:
 const chosen = <T extends string>(options: readonly { value: T }[], value: unknown): T => options.find((option) => option.value === value)?.value ?? options[0].value;
 
 /** Las dos columnas del inicio, en la proporción de la línea de diseño. */
-const COLUMNS = 'grid grid-cols-1 gap-5 lg:grid-cols-[3fr_4fr] lg:gap-7';
-const COLUMN  = 'flex min-w-0 flex-col gap-5 lg:gap-7';
+const COLUMNS = 'grid grid-cols-1 gap-4 lg:grid-cols-[3fr_4fr] lg:gap-5';
+const COLUMN  = 'flex min-w-0 flex-col gap-4 lg:gap-5';
 
 const incomeBetween   = (from: string, to: string) => apiFetch<IncomeReport>(`/reports/income?${new URLSearchParams({ from, to })}`);
 const activityBetween = (from: string, to: string) => apiFetch<ActivityReport>(`/reports/activity?${new URLSearchParams({ from, to })}`);
@@ -250,8 +250,8 @@ export default async function HomePage(props: PageProps<'/'>) {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[34px] leading-tight font-medium tracking-[-0.055em] text-balance wrap-anywhere sm:text-[42px]">¡Hola de nuevo, {user.firstName}!</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl leading-tight font-medium tracking-[-0.035em] text-balance wrap-anywhere sm:text-[28px]">¡Hola de nuevo, {user.firstName}!</h1>
         <QuickMenu actions={ACTIONS[role].map(({ href, label, icon: Icon }) => ({ href, label, icon: <Icon aria-hidden strokeWidth={1.75} /> }))} />
       </div>
       {arco && (arco.overdue > 0 || arco.soon > 0) && (
@@ -275,7 +275,7 @@ export default async function HomePage(props: PageProps<'/'>) {
         <div className={COLUMN}>
           {usesAgenda ? (
             <OverviewPanel title={ownProvider ? 'Mis citas' : 'Resumen'} aside={<PeriodSelect param="citas" label="Periodo de las citas" options={DAY_PERIODS} value={dayPeriod} />}
-              value={(ofPeriod.length - cancelled).toLocaleString('es-MX')} label={<>{ofPeriod.length - cancelled === 1 ? 'Cita' : 'Citas'}{notes && <span className="text-[13px]"> · {notes}</span>}</>}
+              value={(ofPeriod.length - cancelled).toLocaleString('es-MX')} label={<>{ofPeriod.length - cancelled === 1 ? 'Cita' : 'Citas'}{notes && <span className="text-xs"> · {notes}</span>}</>}
               done={{ value: attended.toLocaleString('es-MX'), label: 'Atendidas' }} left={{ value: open.toLocaleString('es-MX'), label: 'Pendientes' }} progress={{ done: attended, left: open }} />
           ) : (
             <OverviewPanel title="Ingresos del mes" value={formatShortPrice(collected(monthStart, today))} label={`Día ${elapsed} de ${daysInMonth}`}
@@ -293,7 +293,7 @@ export default async function HomePage(props: PageProps<'/'>) {
       </div>
 
       {usesAgenda && (
-        <div className={`mt-5 lg:mt-7 ${side.length > 0 ? `${COLUMNS} items-start` : ''}`}>
+        <div className={`mt-4 lg:mt-5 ${side.length > 0 ? `${COLUMNS} items-start` : ''}`}>
           <AgendaPanel today={today} timeZone={timeZone} ofToday={ofToday} upcoming={upcoming} featured={featured}
             showProvider={!ownProvider} startAs={treats ? user.providerId : null} />
           {/* En móvil va después de las citas; en escritorio, en la columna angosta de la izquierda */}
