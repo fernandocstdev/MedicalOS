@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { APPOINTMENT_STATUS_LABELS, ARCO_REQUEST_STATUS_LABELS, ARCO_REQUEST_TYPE_LABELS, DOCUMENT_TYPE_LABELS, type AppointmentStatusName } from '@medicalos/types';
+import { APPOINTMENT_STATUS_LABELS, ARCO_REQUEST_STATUS_LABELS, ARCO_REQUEST_TYPE_LABELS, DOCUMENT_TYPE_LABELS, PATIENT_FILE_CATEGORY_LABELS, type AppointmentStatusName } from '@medicalos/types';
 import { HistoryVersionList } from '@/components/history-version-list';
 import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/medical-record';
 import { documentText, formatFolio, type DocumentBody } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, vitalRows } from '@/lib/encounters';
+import { fileHref, formatBytes } from '@/lib/files';
 import { formatPrice } from '@/lib/services';
 import { formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
 
@@ -93,6 +94,8 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
           <p className="text-muted-foreground">
             Copia generada el {dateTime(data.generatedAt)} para atender el derecho de acceso (LFPDPPP).
           </p>
+          {/* eslint-disable-next-line @next/next/no-img-element -- enlace temporal de otro origen */}
+          {patient.photoUrl && <img src={patient.photoUrl} alt="Fotografía del paciente" width={96} height={96} className="mt-3 size-24 rounded-lg border object-cover" />}
         </header>
 
         {[['Datos de identificación y contacto', personal], ['Información médica general', medicalRows], ['Privacidad y registro', privacy]].map(([title, rows]) => (
@@ -159,6 +162,22 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
             </ul>
           )}
         </section>
+
+        {data.files.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-base font-semibold">Archivos adjuntos ({data.files.length})</h2>
+            <p className="mb-2 text-muted-foreground print:hidden">No salen en la impresión: ábrelos para entregar una copia de cada uno.</p>
+            <ul className="flex flex-col gap-1 rounded-lg border p-4 tabular-nums">
+              {data.files.map((file) => (
+                <li key={file.id}>
+                  <a href={fileHref(patient.id, file.id)} target="_blank" rel="noreferrer" className="font-medium underline-offset-3 hover:underline">{file.name}</a>
+                  {' '}· {PATIENT_FILE_CATEGORY_LABELS[file.category]} · {dateTime(file.createdAt)} · {formatBytes(file.sizeBytes)}
+                  {file.removedAt && ` · quitado el ${dateTime(file.removedAt)}`}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {data.charges.length > 0 && (
           <section>

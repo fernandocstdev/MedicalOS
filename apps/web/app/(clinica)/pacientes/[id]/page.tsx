@@ -17,13 +17,16 @@ import {
 } from '@/lib/medical-record';
 import type { ChargeSummary } from '@/lib/billing';
 import type { DocumentSummary } from '@/lib/documents';
+import type { PatientFile } from '@/lib/files';
 import { diagnosisText, type EncounterSummary } from '@/lib/encounters';
 import { ageText, formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, SEX_LABELS, type PatientTag } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { OpenEncounterButton } from '../../consultas/open-button';
 import { DeletePatientButton } from './delete-button';
+import { FilesCard } from './files-card';
 import { loadPatient } from './load';
 import { AllergiesCard, MedicationsCard } from './medical-lists';
+import { PatientPhoto } from './patient-photo';
 import { PatientTags } from './patient-tags';
 
 const RECENT_CHARGES = 10;
@@ -37,7 +40,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
   const seesMedical = hasRole(me.user.role, MEDICAL_INFO_ROLES);
   const seesBilling   = hasRole(me.user.role, BILLING_READ_ROLES);
   const seesDocuments = hasRole(me.user.role, ENCOUNTER_WRITE_ROLES);
-  const [appointments, arcoRequests, medical, encounters, documents, charges, tags] = await Promise.all([
+  const [appointments, arcoRequests, medical, encounters, documents, charges, tags, files] = await Promise.all([
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
@@ -49,6 +52,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
     seesDocuments ? apiFetch<DocumentSummary[]>(`/patients/${encodeURIComponent(patient.id)}/documents`) : Promise.resolve([]),
     seesBilling ? apiFetch<ChargeSummary[]>(`/charges?${new URLSearchParams({ patientId: patient.id })}`) : Promise.resolve([]),
     apiFetch<PatientTag[]>('/patient-tags'),
+    apiFetch<PatientFile[]>(`/patients/${encodeURIComponent(patient.id)}/files`),
   ]);
   const today = todayIn(me.tenant.timezone);
   // Instantes (aceptación, oposición, alta) → fecha en la zona de la clínica, no en UTC
@@ -80,6 +84,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
         <Link href="/pacientes"><ArrowLeftIcon /> Pacientes</Link>
       </Button>
       <PageHeader
+        media={<PatientPhoto patientId={patient.id} firstName={patient.firstName} lastName={patient.lastName} hasPhoto={patient.hasPhoto} photoUrl={patient.photoUrl ?? null} />}
         title={`${patient.firstName} ${patient.lastName}`}
         description={
           <span className="flex flex-wrap items-center gap-2">
@@ -204,10 +209,12 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
 
       {seesDocuments && documents.length > 0 && (
         <Card className="mt-4">
-          <CardHeader><CardTitle>Documentos</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Documentos emitidos</CardTitle></CardHeader>
           <CardContent><DocumentList documents={documents} timeZone={me.tenant.timezone} /></CardContent>
         </Card>
       )}
+
+      <FilesCard patientId={patient.id} files={files} timeZone={me.tenant.timezone} seesClinical={seesMedical} />
 
       {seesBilling && (
         <Card className="mt-4">

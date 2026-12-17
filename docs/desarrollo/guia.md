@@ -7,7 +7,7 @@ Requisitos: Node 22, pnpm 10, Docker Desktop y una cuenta de Clerk (modo desarro
 ```sh
 cp .env.example .env          # completa CLERK_SECRET_KEY y NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 pnpm install                  # también genera los clientes de Prisma
-pnpm db:up                    # Postgres 16 + Redis 7
+pnpm db:up                    # Postgres 16 + Redis 7 + archivos (S3)
 pnpm db:migrate               # migra public y tenant_template
 pnpm db:tenant:provision …    # da de alta tu clínica de prueba (ver operación)
 pnpm dev                      # web en :3000, api en :3001
@@ -26,7 +26,7 @@ Las apps leen el `.env` de la raíz vía `dotenv-cli`. No pongas `NODE_ENV` ahí
 | `pnpm build` | Build de todo |
 | `pnpm typecheck` | `tsc` en todos los paquetes (el web corre antes `next typegen`) |
 | `pnpm test` | Jest en la API, Vitest en `validations` |
-| `pnpm db:up` / `db:down` | Levanta o baja Postgres y Redis |
+| `pnpm db:up` / `db:down` | Levanta o baja Postgres, Redis y el almacenamiento de archivos |
 | `pnpm db:migrate` | `prisma migrate dev` sobre `public` y `tenant_template` |
 | `pnpm db:migrate:tenants` | Aplica migraciones pendientes a cada clínica |
 | `pnpm db:studio` | Prisma Studio sobre el schema de tenant |

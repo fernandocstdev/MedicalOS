@@ -55,6 +55,7 @@ erDiagram
   patients ||--o| patient_medical_history : "antecedentes"
   patients ||--o{ patient_history_versions : "versiones de antecedentes"
   patients }o--o{ patient_tags : "etiquetas"
+  patients ||--o{ patient_files : "archivos"
   patients ||--o{ patient_allergies : "alergias"
   patients ||--o{ patient_medications : "medicamentos"
   specialties ||--o{ providers : "ejerce"
@@ -194,6 +195,11 @@ Etiquetas de la clínica (nombre único sin distinguir mayúsculas) y su relaci�
 (`_PatientToPatientTag`). Son administrativas: no deben usarse para diagnósticos, porque las ve todo el personal que
 abre fichas. Eliminar una etiqueta la quita de los pacientes.
 
+### `patient_files`
+Datos de los [archivos adjuntos](archivos.md): categoría, nombre, formato, tamaño, quién lo subió y la clave con la que
+está en el almacenamiento (`storage_key`). El contenido no está en Postgres. Quitar marca `removed_at` y conserva el
+archivo. La fotografía no es un adjunto: su clave está en `patients.photo_key`.
+
 ### `appointments`
 Cita entre un médico y un paciente. Estados (`AppointmentStatus`):
 
@@ -301,7 +307,7 @@ Bitácora append-only. Ver [auditoría](auditoria.md).
 
 ## Fuera del modelo por ahora
 
-Formularios por especialidad, odontograma, adjuntos y facturas.
+Formularios por especialidad, odontograma, archivos por consulta y facturas.
 
 ## Tipos duplicados
 

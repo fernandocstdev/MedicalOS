@@ -24,7 +24,7 @@ Requisitos: Node 22, pnpm 10, Docker Desktop.
 ```sh
 cp .env.example .env          # valores por defecto apuntan a docker-compose
 pnpm install                  # también genera los clientes de Prisma
-pnpm db:up                    # Postgres 16 + Redis 7
+pnpm db:up                    # Postgres 16 + Redis 7 + archivos (S3)
 pnpm db:migrate               # aplica migraciones de public y tenant_template
 pnpm dev                      # web en :3000, api en :3001 (GET /health)
 ```

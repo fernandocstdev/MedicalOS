@@ -90,3 +90,4 @@ export * from './arco';
 export * from './specialties';
 export * from './documents';
 export * from './billing';
+export * from './files';

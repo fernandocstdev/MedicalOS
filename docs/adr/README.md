@@ -15,6 +15,7 @@ mensajes de commit. Si alguno no refleja el razonamiento original, corrígelo.
 | [0005](0005-infraestructura-de-despliegue.md) | Infraestructura de despliegue | Propuesta |
 | [0006](0006-api-rest.md) | API REST con NestJS; sin tRPC | Aceptada |
 | [0007](0007-formularios-por-especialidad.md) | Expediente con campos comunes y formularios versionados por especialidad | Aceptada |
+| [0008](0008-almacenamiento-de-archivos.md) | Archivos en almacenamiento compatible con S3, con subida directa | Aceptada |
 
 ## Cómo escribir uno nuevo
 

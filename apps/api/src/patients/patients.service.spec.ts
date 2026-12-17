@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@medicalos/db';
 import { PlanType } from '@medicalos/types';
+import type { StorageService } from '../storage/storage.service';
 import { PatientsService } from './patients.service';
 
 const ID = '7d1f0c0e-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
@@ -8,7 +9,7 @@ const row = {
   id: ID, recordNumber: 12, tags: [], firstName: 'Ana', lastName: 'Pérez', dateOfBirth: new Date('1990-05-17T00:00:00Z'), sex: 'FEMALE',
   curp: null, phone: '5512345678', email: null, consentGivenAt: new Date('2026-01-01T00:00:00Z'),
   remindersOptOutAt: null, deletedAt: null, createdAt: new Date('2026-01-01T00:00:00Z'), updatedAt: new Date('2026-01-01T00:00:00Z'),
-  address: null, occupation: null, maritalStatus: null,
+  address: null, occupation: null, maritalStatus: null, photoKey: null,
   emergencyContactName: 'Luis Pérez', emergencyContactRelationship: 'Esposo', emergencyContactPhone: '5598765432',
   medicalHistory: null, _count: { allergies: 0 },
 };
@@ -31,13 +32,14 @@ function mockDb() {
   const patientTag = { count: jest.fn().mockResolvedValue(0) };
   const empty = { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) };
   return {
-    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, patientHistoryVersion: empty, patientTag, encounter: empty, clinicalDocument: empty, charge: empty, provider: empty } as unknown as PrismaClient,
+    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, patientHistoryVersion: empty, patientTag, encounter: empty, clinicalDocument: empty, charge: empty, provider: empty, patientFile: empty } as unknown as PrismaClient,
     patient, patientTag,
   };
 }
 
 const viewer = { id: 'u-admin', role: 'CLINIC_ADMIN' as const };
-const service = new PatientsService();
+const storage = { enabled: true, downloadUrl: jest.fn().mockResolvedValue('https://archivos/foto') };
+const service = new PatientsService(storage as unknown as StorageService);
 
 describe('PatientsService', () => {
   it('lista solo activos, pagina y busca palabras sin acentos', async () => {
@@ -200,6 +202,23 @@ describe('PatientsService: oposición a recordatorios', () => {
     expect(patient.update.mock.calls[0][0].data.remindersOptOutAt).toEqual(since);
     expect(patient.update.mock.calls[1][0].data.remindersOptOutAt).toBeNull();
     expect(patient.update.mock.calls[2][0].data).not.toHaveProperty('remindersOptOutAt');
+  });
+});
+
+describe('PatientsService: fotografía', () => {
+  it('da un enlace temporal solo si tiene fotografía y hay almacenamiento', async () => {
+    const { db, patient } = mockDb();
+    await expect(service.get(db, ID)).resolves.toMatchObject({ hasPhoto: false, photoUrl: null });
+    patient.findFirst.mockResolvedValue({ ...row, photoKey: 'patients/t/p/photo/1' });
+    await expect(service.get(db, ID)).resolves.toMatchObject({ hasPhoto: true, photoUrl: 'https://archivos/foto' });
+    const disabled = new PatientsService({ ...storage, enabled: false } as unknown as StorageService);
+    await expect(disabled.get(db, ID)).resolves.toMatchObject({ hasPhoto: true, photoUrl: null });
+  });
+
+  it('nunca expone la ubicación del archivo', async () => {
+    const { db, patient } = mockDb();
+    patient.findFirst.mockResolvedValue({ ...row, photoKey: 'patients/t/p/photo/1' });
+    expect(JSON.stringify(await service.get(db, ID))).not.toContain('patients/t');
   });
 });
 

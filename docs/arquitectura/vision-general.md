@@ -10,11 +10,12 @@
 | Validación | Zod, en un paquete compartido por web y API |
 | Base de datos | PostgreSQL 16 con Prisma 5, un schema por clínica |
 | Caché / colas | Redis 7: contadores de los [límites de uso](limites-de-uso.md) |
+| Archivos | Almacenamiento privado compatible con S3 ([archivos](archivos.md)) |
 | Monorepo | Turborepo + pnpm 10, Node 22 |
 | CI | GitHub Actions |
 
 Servicios reservados en `.env.example` pero sin código todavía: Stripe (cobro de suscripción),
-Resend (correo), Twilio (SMS/WhatsApp) y Cloudflare R2 (archivos).
+Resend (correo) y Twilio (SMS/WhatsApp).
 
 ## Monorepo
 

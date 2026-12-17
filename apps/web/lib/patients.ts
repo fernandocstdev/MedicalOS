@@ -40,6 +40,9 @@ export interface Patient extends PatientSummary {
   emergencyContact: { name: string | null; relationship: string | null; phone: string | null };
   /** Alerta visible para todo el personal; el detalle es información médica */
   allergyStatus:  RecordStatus;
+  hasPhoto:       boolean;
+  /** Enlace temporal a la fotografía; solo al pedir la ficha */
+  photoUrl?:      string | null;
   updatedAt:      string;
 }
 

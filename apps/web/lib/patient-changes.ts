@@ -27,6 +27,10 @@ const ACTION_LABELS: Record<string, string> = {
   'patient.allergy.remove':    'Alergia quitada',
   'patient.medication.add':    'Medicamento agregado',
   'patient.medication.remove': 'Medicamento quitado',
+  'patient.file.add':          'Archivo agregado',
+  'patient.file.remove':       'Archivo quitado',
+  'patient.photo.set':         'Fotografía guardada',
+  'patient.photo.remove':      'Fotografía quitada',
 };
 
 /** Campos de los antecedentes, en el orden de la ficha. */

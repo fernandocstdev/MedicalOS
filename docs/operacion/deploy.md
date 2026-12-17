@@ -13,6 +13,7 @@ concretos del proveedor.
 | API | `apps/api` (`nest build` + `node dist/main.js`) | `PORT` (3001) | Health check en `GET /health` |
 | PostgreSQL 16 | Servicio administrado | 5432 | Respaldos automáticos y cifrado en reposo |
 | Redis 7 | Servicio administrado | 6379 | Límites de uso de la API. Sin él la API no limita ([límites de uso](../arquitectura/limites-de-uso.md)) |
+| Almacenamiento de archivos | Servicio administrado compatible con S3 | 443 | Bucket privado. Ver [abajo](#almacenamiento-de-archivos) |
 | Migraciones | `packages/@medicalos/db` | — | Tarea de una sola corrida antes de cada release |
 
 ## Dominios
@@ -56,9 +57,23 @@ Ver la tabla completa en [Clínicas y migraciones](clinicas-y-migraciones.md#var
 | `TENANT_DATABASE_URL` | | ✓ | ✓ |
 | `TENANT_DB_MAX_CLIENTS`, `TENANT_DB_CONNECTION_LIMIT` | | ✓ | |
 | `REDIS_URL`, `RATE_LIMIT_*` | | ✓ | |
+| `S3_*` | | ✓ | |
 
 Los secretos van en el gestor del proveedor, nunca en el repo ni en la imagen. `NEXT_PUBLIC_*` se
 incrustan en el build del web: cambiarlas requiere reconstruir.
+
+## Almacenamiento de archivos
+
+Un bucket **privado** (Cloudflare R2, S3 o equivalente), con:
+
+- **Acceso público desactivado.** Solo se entra con los enlaces que firma la API.
+- **Credenciales propias de la API**, limitadas a ese bucket: leer, escribir y borrar objetos.
+- **CORS:** orígenes `https://*.medicalos.mx`, método `PUT`, encabezado `content-type`. Sin esto el navegador no puede
+  subir.
+- **Ciclo de vida:** borrar a 1 día lo que esté en `uploads/` (subidas que no se registraron). Nunca aplicar una regla a
+  `patients/`.
+- **Cifrado en reposo** y **respaldo o versiones**: Postgres no incluye los archivos en su respaldo. Si se guardan
+  versiones, las fotografías borradas siguen ahí hasta que venzan: ponerles un plazo corto.
 
 ## Orden de un release
 
@@ -94,5 +109,6 @@ código anterior (agregar antes de quitar).
 - [ ] Respaldos automáticos probados con una restauración real.
 - [ ] Límite de conexiones de Postgres dimensionado
       (ver [multi-tenancy](../arquitectura/multi-tenancy.md#un-prismaclient-por-schema)).
+- [ ] Bucket privado con CORS, ciclo de vida de `uploads/`, cifrado y respaldo.
 - [ ] Monitoreo del health check y alertas de errores.
 - [ ] Aviso de privacidad de cada clínica completo antes de registrar pacientes reales.
