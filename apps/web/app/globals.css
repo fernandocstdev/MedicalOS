@@ -122,8 +122,8 @@
     --trend-soft: #EDFBDD;
     --progress-from: #FBE4E7;
     --progress-to: #DDF1C8;
-    /* Solo el nombre en el logo (components/logo.tsx) */
-    --logo: #0B2C49;
+    /* Solo el logo (components/logo.tsx): negro total, y blanco total en modo oscuro */
+    --logo: #000000;
     --radius: 0.625rem;
     /* Translúcida: deja ver la luz difusa del marco, con backdrop-blur */
     --sidebar: rgb(244 244 245 / 55%);
@@ -173,7 +173,7 @@
         --chart-3: #75777E;
         --chart-4: #4A4B50;
         --chart-5: #2C2D30;
-        --logo: #F2F6FF;
+        --logo: #FFFFFF;
         --trend: #62CC7B;
         --trend-soft: #16291A;
         --progress-from: #4A2A31;

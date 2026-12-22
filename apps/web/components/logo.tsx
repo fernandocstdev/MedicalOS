@@ -1,25 +1,16 @@
-import { useId } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
  * Marca de Medical OS. Es la única definición (el ícono de la pestaña, `app/icon.svg`, repite el símbolo): el símbolo,
- * el nombre y los dos juntos. Los azules son del logo, no de la interfaz; "Medical" se aclara en modo oscuro (`--logo`).
+ * el nombre y los dos juntos. De un solo color: negro en modo claro y blanco en modo oscuro (`--logo`).
  */
-const BLUE = '#0080FF';
-const CYAN = '#00DCEE';
 
 /** El símbolo solo; decorativo, porque siempre acompaña al nombre. */
 export function LogoMark({ className }: { className?: string }) {
-  const gradient = useId();
   return (
-    <svg aria-hidden viewBox="146 294 381 381" fill="none" strokeWidth="33" className={cn('size-9 shrink-0', className)}>
-      <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="285" y1="539" x2="410" y2="436">
-        <stop stopColor={BLUE} /><stop offset="1" stopColor={CYAN} />
-      </linearGradient>
-      <path stroke={CYAN} d="M452 429h6a50 55 0 0 1 0 110h-59v54a33 33 0 0 1-33 33h-54a33 33 0 0 1-33-33v-23.5" />
-      <path stroke={BLUE} d="M399 407.5V376a33 33 0 0 0-33-33h-54a33 33 0 0 0-33 33v53h-63a50 55 0 0 0 0 110h64" />
-      <path stroke={`url(#${gradient})`} d="M277 539c23 0 37-9 55-25l66-60c18-16 32-25 55-25" />
-      <path fill={BLUE} stroke="none" d="M382.5 407h33c-12 4-21 11-29.5 18.5q-3.5 2-3.5-1.5z" />
+    <svg aria-hidden viewBox="146 294 381 381" className={cn('size-9 shrink-0 text-logo', className)}>
+      <path fill="none" stroke="currentColor" strokeWidth="33" d="M452 429h6a50 55 0 0 1 0 110h-59v54a33 33 0 0 1-33 33h-54a33 33 0 0 1-33-33v-23.5M399 407.5V376a33 33 0 0 0-33-33h-54a33 33 0 0 0-33 33v53h-63a50 55 0 0 0 0 110h61c23 0 37-9 55-25l66-60c18-16 32-25 55-25" />
+      <path fill="currentColor" d="M382.5 407h33c-12 4-21 11-29.5 18.5q-3.5 2-3.5-1.5z" />
     </svg>
   );
 }
@@ -43,7 +34,7 @@ export function Wordmark({ className }: { className?: string }) {
         <path d="M1173 470a49.5 49.5 0 1 0 0 59" />
         <ellipse cx="1245" cy="499.5" rx="46" ry="49.5" />
       </g>
-      <g stroke={BLUE} strokeWidth="27.5">
+      <g stroke="currentColor" strokeWidth="27.5">
         <ellipse cx="1485.5" cy="479.5" rx="66.5" ry="67.75" />
         <path d="M1667.5 428.5C1657 417 1643 411.5 1627 411.5c-24 0-39 13.5-39 32 0 18.5 12 25.5 39 32.5 29 7.5 43 15 43 37 0 21-18 34.5-43 34.5-20 0-35-7.5-48-23" />
       </g>
