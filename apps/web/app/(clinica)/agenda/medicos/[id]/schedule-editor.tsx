@@ -2,7 +2,8 @@
 
 import { PlusIcon, XIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
+import { StepActions } from '@/components/onboarding-shell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -46,6 +47,9 @@ const toIntervals = (week: Week): ScheduleInterval[] =>
   WEEK_DAYS.flatMap(({ dayOfWeek }) =>
     week[dayOfWeek].map(({ startTime, endTime, branchId, roomId }) => ({ dayOfWeek, startTime, endTime, branchId, roomId })));
 
+/** En móvil, sin el reloj para que quepa la hora con a.m. o p.m.: al tocar el campo se abre el selector del teléfono */
+const TIME_INPUT = 'min-w-0 flex-1 max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:w-36 sm:flex-none';
+
 interface Props {
   providerId: string;
   schedule:   ScheduleInterval[];
@@ -57,10 +61,12 @@ interface Props {
   suggested?: boolean;
   /** Adónde ir después de guardar (configuración inicial) */
   nextHref?:  string;
+  /** Configuración inicial: regresar y saltar, junto al botón de guardar */
+  nav?:       ReactNode;
 }
 
 /** Editor del horario semanal: turnos por día (se permiten turnos partidos), cada uno en su sucursal y consultorio. */
-export function ScheduleEditor({ providerId, schedule, branches, showPlaces, suggested = false, nextHref }: Props) {
+export function ScheduleEditor({ providerId, schedule, branches, showPlaces, suggested = false, nextHref, nav }: Props) {
   const router = useRouter();
   const [week, setWeek] = useState(() => toWeek(schedule));
   const [state, setState] = useState<ScheduleState>({});
@@ -87,6 +93,17 @@ export function ScheduleEditor({ providerId, schedule, branches, showPlaces, sug
     if (nextHref) router.push(nextHref);
   });
 
+  const copyButton = (
+    <Button type="button" variant="outline" onClick={copyMondayToWeekdays} disabled={week[1].length === 0}>
+      Copiar el lunes de martes a viernes
+    </Button>
+  );
+  const saveButton = (
+    <Button type="button" onClick={save} disabled={pending || !dirty}>
+      {pending ? 'Guardando…' : nextHref ? 'Guardar y continuar' : 'Guardar horario'}
+    </Button>
+  );
+
   // Índice de cada renglón en la lista plana, para ubicar los errores
   let flatIndex = 0;
 
@@ -109,11 +126,11 @@ export function ScheduleEditor({ providerId, schedule, branches, showPlaces, sug
                 return (
                   <div key={current.key} className="flex flex-col gap-1">
                     <div className="flex items-center gap-2">
-                      <Input type="time" step={300} value={current.startTime} required className="min-w-0 flex-1 sm:w-36 sm:flex-none"
+                      <Input type="time" step={300} value={current.startTime} required className={TIME_INPUT}
                         aria-label={`${label}, turno ${position + 1}: inicio`} aria-invalid={error ? true : undefined}
                         onChange={(event) => change({ startTime: event.target.value })} />
                       <span className="text-muted-foreground">a</span>
-                      <Input type="time" step={300} value={current.endTime} required className="min-w-0 flex-1 sm:w-36 sm:flex-none"
+                      <Input type="time" step={300} value={current.endTime} required className={TIME_INPUT}
                         aria-label={`${label}, turno ${position + 1}: fin`} aria-invalid={error ? true : undefined}
                         onChange={(event) => change({ endTime: event.target.value })} />
                       <Button type="button" variant="ghost" size="icon" aria-label={`Quitar turno ${position + 1} del ${label.toLowerCase()}`}
@@ -139,14 +156,14 @@ export function ScheduleEditor({ providerId, schedule, branches, showPlaces, sug
         ))}
       </ul>
 
-      <div className="flex flex-wrap justify-between gap-2">
-        <Button type="button" variant="outline" onClick={copyMondayToWeekdays} disabled={week[1].length === 0}>
-          Copiar el lunes de martes a viernes
-        </Button>
-        <Button type="button" onClick={save} disabled={pending || !dirty}>
-          {pending ? 'Guardando…' : nextHref ? 'Guardar y continuar' : 'Guardar horario'}
-        </Button>
-      </div>
+      {nav ? (
+        <>
+          <div>{copyButton}</div>
+          <StepActions nav={nav}>{saveButton}</StepActions>
+        </>
+      ) : (
+        <div className="flex flex-wrap justify-between gap-2">{copyButton}{saveButton}</div>
+      )}
     </div>
   );
 }

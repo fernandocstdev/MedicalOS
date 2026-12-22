@@ -12,12 +12,12 @@ export type SetupStepKey = 'clinic' | 'provider' | 'schedule' | 'services' | 'pr
 
 /** Pasos del asistente, en orden; `slug` va en la dirección (`/bienvenida?paso=horario`). */
 export const SETUP_STEPS = [
-  { key: 'clinic',   slug: 'consultorio', label: 'Consultorio', task: 'Completa los datos del consultorio' },
-  { key: 'provider', slug: 'consulta',    label: 'Médico',      task: 'Agrega el perfil de un médico' },
-  { key: 'schedule', slug: 'horario',     label: 'Horario',     task: 'Define el horario de atención' },
-  { key: 'services', slug: 'servicios',   label: 'Servicios',   task: 'Agrega tus servicios y precios' },
-  { key: 'privacy',  slug: 'privacidad',  label: 'Privacidad',  task: 'Publica tu aviso de privacidad' },
-] as const satisfies readonly { key: SetupStepKey; slug: string; label: string; task: string }[];
+  { key: 'clinic',   slug: 'consultorio', label: 'Consultorio', hint: 'Domicilio y zona horaria',   task: 'Completa los datos del consultorio' },
+  { key: 'provider', slug: 'consulta',    label: 'Médico',      hint: 'Especialidad y cédula',      task: 'Agrega el perfil de un médico' },
+  { key: 'schedule', slug: 'horario',     label: 'Horario',     hint: 'Días y horas de consulta',   task: 'Define el horario de atención' },
+  { key: 'services', slug: 'servicios',   label: 'Servicios',   hint: 'Lo que ofreces y su precio', task: 'Agrega tus servicios y precios' },
+  { key: 'privacy',  slug: 'privacidad',  label: 'Privacidad',  hint: 'Aviso para tus pacientes',   task: 'Publica tu aviso de privacidad' },
+] as const satisfies readonly { key: SetupStepKey; slug: string; label: string; hint: string; task: string }[];
 
 export type SetupSlug = (typeof SETUP_STEPS)[number]['slug'] | 'listo';
 

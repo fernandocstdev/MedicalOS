@@ -35,7 +35,7 @@ La primera vez que el administrador entra, el inicio lo lleva a
 | Paso | Guarda | Está listo cuando |
 |---|---|---|
 | Consultorio | Domicilio y teléfono de la sucursal, y zona horaria | Una sucursal activa tiene domicilio |
-| Médico | El perfil de médico de quien registró la clínica, si da consulta | Hay un médico |
+| Médico | Pregunta si da consulta; si sí, el perfil de médico de quien registró la clínica. Si solo administra, sigue a Servicios | Hay un médico |
 | Horario | Horario semanal (propone lunes a viernes, 9 a 14 y 16 a 19) | Un médico tiene horario |
 | Servicios | Servicios con duración y precio | Hay un servicio activo |
 | Privacidad | Datos del responsable; publica el aviso | El aviso está completo |

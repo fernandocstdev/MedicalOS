@@ -188,6 +188,15 @@ la sección y todo se separa con `ChevronRight`. No se muestran controles de mó
 **Contenido:** fondo `background`, panel `panel`, superficies `card`; padding consistente y ancho flexible.
 No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar información.
 
+**Registro y configuración inicial:** tienen su propio marco (`OnboardingShell`), con las mismas superficies que la app.
+
+- A la izquierda, sobre el fondo, la guía: qué incluye el registro o los pasos. El actual va en `card` con una barra `primary`;
+  los que están listos cambian su ícono por una palomita sobre `secondary`. En tablet los pasos van en una fila arriba y en
+  móvil solo se lee el nombre del actual.
+- A la derecha, el panel con un solo paso: ícono, título, descripción y campos sueltos, sin tarjeta.
+- Una sola fila de botones al pie (`StepActions`): Atrás a la izquierda; saltar y el botón principal a la derecha.
+- Una pregunta que cambia lo que sigue se responde con tarjetas (`ChoiceCard`): la elegida lleva borde `primary` y su radio marcado.
+
 ## 7. Componentes
 
 ### 7.1 Botones
@@ -348,6 +357,9 @@ agrega nada solo para que una pantalla parezca más completa.
 | Barra lateral y sus subsecciones | [`sidebar.tsx`](../../apps/web/app/(clinica)/sidebar.tsx) |
 | Marca (único lugar para cambiar el logo, junto con [`icon.svg`](../../apps/web/app/icon.svg)) | [`logo.tsx`](../../apps/web/components/logo.tsx) |
 | Pantallas de acceso | [`auth-shell.tsx`](../../apps/web/components/auth-shell.tsx) |
+| Marco, título y botones del registro y la configuración inicial | [`onboarding-shell.tsx`](../../apps/web/components/onboarding-shell.tsx) |
+| Opción o enlace en tarjeta | [`option-card.tsx`](../../apps/web/components/option-card.tsx) |
+| Formulario en tarjeta o suelto en un paso | [`form-frame.tsx`](../../apps/web/components/form-frame.tsx) |
 | Estilo y textos de Clerk | [`clerk-theme.ts`](../../apps/web/lib/clerk-theme.ts) |
 | Encabezado de página | [`page-header.tsx`](../../apps/web/components/page-header.tsx) |
 | Pestañas de sección | [`section-tabs.tsx`](../../apps/web/components/section-tabs.tsx) |
