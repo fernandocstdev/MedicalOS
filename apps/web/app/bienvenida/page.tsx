@@ -75,7 +75,10 @@ export default async function WelcomePage(props: PageProps<'/bienvenida'>) {
   return (
     <OnboardingShell
       rail={<SetupRail tenantName={me.tenant.name} current={key} onboarding={onboarding} />}
-      action={<form action={finishSetup}><Button type="submit" variant="ghost">{onboarding.completed ? 'Volver al inicio' : 'Terminar después'}</Button></form>}
+      action={onboarding.completed
+        // Ya no hay nada que guardar. `<a>` y no `Link`: la carga completa renueva la sesión si venció mientras tanto
+        ? <Button asChild variant="ghost"><a href="/">Volver al inicio</a></Button>
+        : <form action={finishSetup}><Button type="submit" variant="ghost">Terminar después</Button></form>}
     >
       <StepHeading icon={STEP_ICONS[key]} title={step.title} description={step.description} />
       {step.content}

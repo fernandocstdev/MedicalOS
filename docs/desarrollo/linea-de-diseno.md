@@ -208,6 +208,8 @@ No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar
 - Excepciones de estas pantallas: título de 48 px (36 px en móvil), campos con solo línea inferior y botón principal
   redondo de 96 px (normal en móvil). No se usan en otras.
 - Los formularios son los de Clerk; su aspecto sale de `authAppearance`, igual para todos sus pasos.
+- Con la sesión abierta Clerk no dibuja su formulario: toda pantalla que lo use lleva también `SignedInFallback`, que
+  regresa a la app o, si no puede, ofrece reintentar y cerrar sesión. Nunca queda un panel vacío.
 
 ## 7. Componentes
 
