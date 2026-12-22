@@ -34,14 +34,19 @@ admin sin duplicar nada.
 ## Extender la prueba o activar una clínica
 
 ```sh
-pnpm db:tenant:plan                                  # todas, con los días que les quedan
-pnpm db:tenant:plan --slug clinicaabc --extend 14    # suma 14 días (desde hoy si ya venció)
-pnpm db:tenant:plan --slug clinicaabc --activate     # deja de estar en prueba
+pnpm db:tenant:plan                                  # todas, con su plan y hasta cuándo pueden trabajar
+pnpm db:tenant:plan --slug clinicaabc --extend 14    # suma 14 días de prueba (desde hoy si ya venció)
+pnpm db:tenant:plan --slug clinicaabc --paid month   # registra un pago: activa y suma un mes (year: un año)
+pnpm db:tenant:plan --slug clinicaabc --until 2027-03-31   # corrige a mano hasta qué día está pagada
+pnpm db:tenant:plan --slug clinicaabc --activate     # la activa sin fecha de vencimiento
 pnpm db:tenant:plan --slug clinicaabc --plan CLINICA # cambia el plan; se combina con los anteriores
 ```
 
-Es para clínicas que no pagan en línea (pilotos, acuerdos): el comando rechaza a las que pagan con Stripe, cuyo estado
-llega de allá. `--activate` también reactiva una clínica suspendida o cancelada. Qué pasa al vencer la prueba:
+Es para clínicas que no pagan en línea: el comando rechaza a las que pagan con Stripe, cuyo estado llega de allá.
+Activarla o registrar un pago también reactiva una clínica suspendida o cancelada.
+
+`--paid` suma cada vez que se corre: si se repite por error, se corrige con `--until`. No guarda el monto ni el
+comprobante. Qué pasa al vencer: [pagos por fuera](../arquitectura/suscripcion-y-cobro.md#pagos-por-fuera) y
 [prueba gratis](../arquitectura/registro-de-clinicas.md#prueba-gratis).
 
 Para suspender una clínica hay que editar `public.tenants` directamente. No hay

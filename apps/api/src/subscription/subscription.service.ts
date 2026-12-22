@@ -2,7 +2,7 @@ import {
   BadGatewayException, BadRequestException, ConflictException, Inject, Injectable, Logger, ServiceUnavailableException,
 } from '@nestjs/common';
 import { publicPrisma, type PrismaClient, type Tenant, type User } from '@medicalos/db';
-import { PLAN_LIMITS, trialOf, type BillingInterval, type PlanType } from '@medicalos/types';
+import { paidPeriodOf, PLAN_LIMITS, trialOf, type BillingInterval, type PlanType } from '@medicalos/types';
 import type { ChoosePlanInput } from '@medicalos/validations';
 import Stripe from 'stripe';
 import { countActiveBranches, countActiveDoctors } from '../common/plan-limits';
@@ -101,8 +101,9 @@ export class SubscriptionService {
       const pending = await stripe.checkout.sessions.list({ customer, status: 'open', limit: 100 });
       await Promise.all(pending.data.map(({ id }) => stripe.checkout.sessions.expire(id)));
 
-      // Contratar antes de que venza la prueba no quita los días gratis que faltan
-      const daysLeft = trialOf(tenant, now)?.daysLeft ?? 0;
+      // Contratar antes de tiempo no quita los días de prueba, ni los que ya pagó por fuera, que faltan
+      const paid     = paidPeriodOf(tenant, now);
+      const daysLeft = paid ? paid.daysLeft + 1 : trialOf(tenant, now)?.daysLeft ?? 0;
       const session  = await stripe.checkout.sessions.create({
         mode:                  'subscription',
         customer,
@@ -162,8 +163,10 @@ export class SubscriptionService {
       plan:                 isPlan(plan) ? plan : tenant.plan,
       // Una clínica suspendida a mano no se reactiva sola por pagar
       status:               tenant.status === 'SUSPENDED' ? tenant.status : subscription ? tenantStatusFor(subscription.status) : 'CANCELLED' as const,
+      // Desde que paga en línea, manda Stripe
+      paidUntil:            null,
     };
-    if (data.stripeSubscriptionId === tenant.stripeSubscriptionId && data.plan === tenant.plan && data.status === tenant.status) return subscription;
+    if (data.stripeSubscriptionId === tenant.stripeSubscriptionId && data.plan === tenant.plan && data.status === tenant.status && !tenant.paidUntil) return subscription;
 
     await publicPrisma.tenant.update({ where: { id: tenant.id }, data });
     this.tenantDirectory.invalidate(tenant.slug);

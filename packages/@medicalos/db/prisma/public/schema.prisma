@@ -39,6 +39,8 @@ model Tenant {
   /// Zona horaria IANA; las fechas se guardan en UTC y se convierten al presentar
   timezone             String       @default("America/Mexico_City") @db.VarChar(64)
   trialEndsAt          DateTime?    @map("trial_ends_at") @db.Timestamptz(3)
+  /// Último día pagado de una clínica que paga por fuera; vacío = sin vencimiento o paga con Stripe
+  paidUntil            DateTime?    @map("paid_until") @db.Date
   clerkOrganizationId  String?      @unique @map("clerk_organization_id")
   stripeCustomerId     String?      @unique @map("stripe_customer_id")
   stripeSubscriptionId String?      @unique @map("stripe_subscription_id")

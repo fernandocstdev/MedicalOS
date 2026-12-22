@@ -44,7 +44,7 @@ export default async function ClinicLayout({ children }: { children: ReactNode }
       showAgenda={hasRole(me.user.role, AGENDA_ROLES)}
       showBilling={hasRole(me.user.role, BILLING_READ_ROLES)}
       showReports={hasRole(me.user.role, INCOME_REPORT_ROLES)}
-      notice={<SubscriptionNotice status={me.tenant.status} trial={me.tenant.trial} readOnly={me.tenant.readOnly} isAdmin={hasRole(me.user.role, CLINIC_SETTINGS_ROLES)} />}
+      notice={<SubscriptionNotice tenant={me.tenant} isAdmin={hasRole(me.user.role, CLINIC_SETTINGS_ROLES)} />}
       sidebarCollapsed={(await cookies()).get('sidebar')?.value === 'collapsed'}
     >
       {children}

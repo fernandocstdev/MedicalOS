@@ -3,12 +3,12 @@ import path from 'node:path';
 import { HttpException, RequestMethod, type ExecutionContext } from '@nestjs/common';
 import { METHOD_METADATA } from '@nestjs/common/constants';
 import type { Reflector } from '@nestjs/core';
-import { isReadOnly, trialOf } from '@medicalos/types';
+import { isReadOnly, paidPeriodOf, paidUntilAfter, trialOf } from '@medicalos/types';
 import { ALLOWED_IN_READ_ONLY_KEY } from './read-only.decorator';
 import { ReadOnlyGuard } from './read-only.guard';
 
 const CDMX = 'America/Mexico_City';
-const tenant = (trialEndsAt: string | null, status = 'TRIALING', timezone = CDMX) => ({ status, trialEndsAt: trialEndsAt ? new Date(trialEndsAt) : null, timezone });
+const tenant = (trialEndsAt: string | null, status = 'TRIALING', timezone = CDMX) => ({ status, trialEndsAt: trialEndsAt ? new Date(trialEndsAt) : null, paidUntil: null, timezone });
 
 describe('trialOf', () => {
   // 18:00 del 10 de enero en Ciudad de México
@@ -37,6 +37,44 @@ describe('trialOf', () => {
     const now = new Date('2030-01-01T00:00:00Z');
     expect(isReadOnly(tenant(ends, 'ACTIVE'), now)).toBe(false);
     expect(isReadOnly(tenant(null), now)).toBe(false);
+  });
+});
+
+describe('clínica que paga por fuera', () => {
+  const paid = (day: string, status = 'ACTIVE') => ({ ...tenant(null, status), paidUntil: new Date(day) });
+
+  it.each([
+    ['2027-01-05T18:00:00Z', 5, false],
+    // Último día, hasta la medianoche de la clínica
+    ['2027-01-11T05:59:00Z', 0, false],
+    ['2027-01-11T06:00:00Z', -1, false],
+    // Fin de los cinco días de tolerancia
+    ['2027-01-16T05:59:00Z', -5, false],
+    ['2027-01-16T06:00:00Z', -6, true],
+  ])('a las %s quedan %i días', (now, daysLeft, readOnly) => {
+    expect(paidPeriodOf(paid('2027-01-10'), new Date(now))).toEqual({ paidUntil: '2027-01-10', daysLeft, graceEndsOn: '2027-01-15' });
+    expect(isReadOnly(paid('2027-01-10'), new Date(now))).toBe(readOnly);
+  });
+
+  it('sin fecha no vence, y la fecha solo cuenta para una clínica activa', () => {
+    expect(paidPeriodOf(tenant(null, 'ACTIVE'))).toBeNull();
+    expect(paidPeriodOf(paid('2020-01-01', 'PAST_DUE'))).toBeNull();
+  });
+
+  const NOW = new Date('2027-01-12T18:00:00Z');
+  it.each([
+    ['antes de vencer, sigue desde su fecha', paid('2027-01-20'), 'month', '2027-02-20'],
+    ['en los días de tolerancia, también', paid('2027-01-10'), 'month', '2027-02-10'],
+    ['ya en solo lectura, desde hoy', paid('2026-12-01'), 'month', '2027-02-12'],
+    ['durante la prueba, al terminarla', tenant('2027-01-15T18:00:00Z'), 'year', '2028-01-15'],
+    ['con la prueba vencida, desde hoy', tenant('2027-01-05T18:00:00Z'), 'month', '2027-02-12'],
+    ['activada sin fecha, desde hoy', tenant(null, 'ACTIVE'), 'month', '2027-02-12'],
+    ['el fin de mes no recorta días', paid('2027-01-31'), 'month', '2027-02-28'],
+    ['ni después de febrero', paid('2027-02-28'), 'month', '2027-03-31'],
+    ['cambia de año', paid('2027-12-30'), 'month', '2028-01-30'],
+    ['año bisiesto', paid('2028-02-29'), 'year', '2029-02-28'],
+  ] as const)('un pago %s', (_, current, interval, expected) => {
+    expect(paidUntilAfter(current, interval, NOW)).toBe(expected);
   });
 });
 

@@ -16,7 +16,7 @@ const SECRET = 'whsec_prueba';
 const user   = { email: 'laura@clinica.mx' } as User;
 const clinic = (overrides: Partial<Tenant> = {}) => ({
   id: 't1', slug: 'sonrisa', name: 'Clínica Sonrisa', status: 'TRIALING', plan: 'CLINICA', timezone: 'America/Mexico_City',
-  trialEndsAt: new Date('2027-01-15T18:00:00Z'), stripeCustomerId: 'cus_1', stripeSubscriptionId: null, ...overrides,
+  trialEndsAt: new Date('2027-01-15T18:00:00Z'), stripeCustomerId: 'cus_1', stripeSubscriptionId: null, paidUntil: null, ...overrides,
 }) as Tenant;
 
 const stripeSubscription = (status: string, overrides: Record<string, unknown> = {}, plan = 'CLINICA', interval = 'month') => ({
@@ -80,6 +80,16 @@ describe('contratar un plan', () => {
     expect(stripe.checkout.sessions.create.mock.calls[0][0].subscription_data).not.toHaveProperty('trial_period_days');
   });
 
+  it('conserva los días que ya pagó por fuera, y desde ahí manda Stripe', async () => {
+    const paid = clinic({ status: 'ACTIVE', paidUntil: new Date('2027-01-10') });
+    const { service, stripe, db } = setup();
+    await service.choosePlan(db, paid, user, { plan: 'CLINICA', interval: 'month' }, NOW);
+    expect(stripe.checkout.sessions.create.mock.calls[0][0].subscription_data.trial_period_days).toBe(6);
+
+    await setup([stripeSubscription('trialing')]).service.current({ ...paid, stripeSubscriptionId: 'sub_1' });
+    expect(update.mock.calls[0][0].data).toMatchObject({ status: 'ACTIVE', paidUntil: null });
+  });
+
   it('la primera vez crea al cliente y lo guarda en la clínica', async () => {
     const { service, stripe, db } = setup();
     await service.choosePlan(db, clinic({ stripeCustomerId: null }), user, { plan: 'STARTER', interval: 'month' }, NOW);
@@ -126,19 +136,20 @@ describe('estado de la clínica según Stripe', () => {
   ])('%s → %s', async (status, expected) => {
     const { service, directory } = setup([stripeSubscription(status, {}, 'PRO')]);
     await service.current(clinic());
-    expect(update).toHaveBeenCalledWith({ where: { id: 't1' }, data: { stripeSubscriptionId: 'sub_1', plan: 'PRO', status: expected } });
+    expect(update).toHaveBeenCalledWith({ where: { id: 't1' }, data: { stripeSubscriptionId: 'sub_1', plan: 'PRO', status: expected, paidUntil: null } });
     expect(directory.invalidate).toHaveBeenCalledWith('sonrisa');
   });
 
   it('al terminar la suscripción queda CANCELLED y suelta su id, para poder reactivarla a mano', async () => {
     const { service } = setup([stripeSubscription('canceled')]);
     await service.current(clinic({ status: 'ACTIVE', stripeSubscriptionId: 'sub_1' }));
-    expect(update).toHaveBeenCalledWith({ where: { id: 't1' }, data: { stripeSubscriptionId: null, plan: 'CLINICA', status: 'CANCELLED' } });
+    expect(update).toHaveBeenCalledWith({ where: { id: 't1' }, data: { stripeSubscriptionId: null, plan: 'CLINICA', status: 'CANCELLED', paidUntil: null } });
   });
 
   it.each([
     ['en prueba, con el pago a medias', clinic(), [stripeSubscription('incomplete')]],
     ['activada a mano', clinic({ status: 'ACTIVE' }), []],
+    ['que paga por fuera', clinic({ status: 'ACTIVE', paidUntil: new Date('2027-01-10') }), []],
     ['ya al día', clinic({ status: 'ACTIVE', stripeSubscriptionId: 'sub_1' }), [stripeSubscription('active')]],
   ])('no toca a una clínica %s', async (_, tenant, subscriptions) => {
     await setup(subscriptions).service.current(tenant);

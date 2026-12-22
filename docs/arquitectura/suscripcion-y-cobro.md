@@ -35,6 +35,25 @@ Configuración → Plan hace la misma copia, por si un aviso se perdió.
 [con el comando](../operacion/clinicas-y-migraciones.md#extender-la-prueba-o-activar-una-clínica) no tiene suscripción y
 estos avisos no la tocan.
 
+## Pagos por fuera
+
+Una clínica que paga por transferencia o en efectivo se registra
+[con un comando](../operacion/clinicas-y-migraciones.md#extender-la-prueba-o-activar-una-clínica), que guarda en
+`tenants.paid_until` el último día pagado. Igual que la prueba, el vencimiento se calcula en cada request
+([`subscription.ts`](../../packages/@medicalos/types/src/subscription.ts)); no hay ninguna tarea programada.
+
+| Momento | La clínica |
+|---|---|
+| Hasta el día pagado, a medianoche de la clínica | Trabaja normal. En los últimos 5 días, el administrador ve el aviso para renovar |
+| Los 5 días siguientes (`PAYMENT_GRACE_DAYS`) | Trabaja normal; el aviso dice que el pago venció y hasta cuándo puede renovar |
+| Después | [Solo lectura](registro-de-clinicas.md#prueba-gratis), con el código `SUBSCRIPTION_ENDED` |
+
+El siguiente pago continúa desde la fecha anterior, también en los días de tolerancia, o desde el final de la prueba si
+aún no termina. Si la clínica ya estaba en solo lectura, cuenta desde el día del pago.
+
+Sin fecha (`--activate`), no vence. Si después contrata en línea, los días que ya pagó se respetan como días sin cobro y
+la fecha se borra: desde ahí manda Stripe.
+
 ## Puesta en marcha
 
 Primero todo en modo de prueba; después se repite con las llaves reales.
