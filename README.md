@@ -10,7 +10,7 @@ Monorepo con Turborepo + pnpm:
 | Ruta | Contenido |
 |---|---|
 | `apps/web` | Portal del personal clínico (Next.js 16 + Clerk, puerto 3000) |
-| `apps/api` | API (NestJS 10, puerto 3001) |
+| `apps/api` | API (NestJS 11, puerto 3001) |
 | `packages/@medicalos/db` | Prisma: schema `public` (tenants) y schema de dominio por tenant |
 | `packages/@medicalos/types` | Enums, interfaces y límites por plan compartidos |
 | `packages/@medicalos/validations` | Esquemas Zod compartidos por web y API |

@@ -6,7 +6,7 @@
 |---|---|
 | Portal web | Next.js 16 (App Router, Server Components y Server Actions), React 19, Tailwind CSS v4, shadcn/ui |
 | Autenticación | Clerk (usuarios y organizaciones) |
-| API | REST con NestJS 10 sobre Express ([ADR 0006](../adr/0006-api-rest.md)) |
+| API | REST con NestJS 11 sobre Express ([ADR 0006](../adr/0006-api-rest.md)) |
 | Validación | Zod, en un paquete compartido por web y API |
 | Base de datos | PostgreSQL 16 con Prisma 5, un schema por clínica |
 | Caché / colas | Redis 7: contadores de los [límites de uso](limites-de-uso.md) |
