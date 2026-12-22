@@ -205,8 +205,8 @@ No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar
 - A la izquierda, el logo, el símbolo grande sobre sus líneas de construcción y nada más; en tablet y móvil solo queda el
   logo, arriba. Sigue el modo claro u oscuro.
 - A la derecha, el contenido directo en el panel, sin tarjeta, y arriba el enlace para cambiar entre entrar y crear cuenta.
-- Excepciones de estas pantallas: título de 48 px (36 px en móvil), campos con solo línea inferior y botón principal
-  redondo de 96 px (normal en móvil). No se usan en otras.
+- Excepciones de estas pantallas: título de 48 px (36 px en móvil) y campos con solo línea inferior. No se usan en otras.
+- El botón principal es el de la app, a todo el ancho y con el mismo alto y radio que los de Apple y Google.
 - Los formularios son los de Clerk; su aspecto sale de `authAppearance`, igual para todos sus pasos.
 - Con la sesión abierta Clerk no dibuja su formulario: toda pantalla que lo use lleva también `SignedInFallback`, que
   regresa a la app o, si no puede, ofrece reintentar y cerrar sesión. Nunca queda un panel vacío.

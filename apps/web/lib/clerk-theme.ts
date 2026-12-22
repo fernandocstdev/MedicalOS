@@ -36,8 +36,8 @@ const LINE_INPUT = 'h-11 rounded-none border-0 border-b border-muted-foreground/
 const PANEL_CORNER = 'absolute top-7 right-5 m-0 p-0 sm:right-10 lg:top-9 lg:right-12';
 
 /**
- * Para las pantallas de acceso: sin tarjeta, directo en el panel de `AuthShell`, con el botón redondo desde tablet y
- * el pie de Clerk hasta abajo. Vale para todos los pasos (contraseña, código, recuperación).
+ * Para las pantallas de acceso: sin tarjeta, directo en el panel de `AuthShell`, con el pie de Clerk hasta abajo.
+ * Vale para todos los pasos (contraseña, código, recuperación).
  */
 export const authAppearance: ProviderProps['appearance'] = {
   elements: {
@@ -48,7 +48,7 @@ export const authAppearance: ProviderProps['appearance'] = {
     headerTitle:       'text-left text-4xl leading-tight font-medium tracking-[-0.04em] text-balance sm:text-5xl',
     headerSubtitle:    'text-left',
     formFieldInput:    LINE_INPUT,
-    formButtonPrimary: 'h-11 border-0 bg-primary text-sm font-medium text-primary-foreground shadow-none transition-colors duration-150 hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 after:hidden sm:ml-auto sm:size-24 sm:rounded-full sm:p-0',
+    formButtonPrimary: 'h-11 rounded-lg border-0 bg-primary text-sm font-medium text-primary-foreground shadow-none transition-colors duration-150 hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 after:hidden',
     buttonArrowIcon:   'hidden',
     socialButtonsBlockButton: 'h-11 rounded-lg border border-input shadow-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
     footer:            'static m-0 mt-auto bg-transparent bg-none p-0',
