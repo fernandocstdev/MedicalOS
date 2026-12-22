@@ -48,8 +48,8 @@ token (`bg-card`, `text-muted-foreground`), nunca un hex.
 | `trend` / `trend-soft` | `#45B35E` / `#EDFBDD` | Solo en el inicio: curva de tendencia y su halo |
 | `progress-from` / `progress-to` | `#FBE4E7` / `#DDF1C8` | Solo en el inicio: bloque de avance |
 
-**Colores del logo:** azul `#0080FF`, cian `#00DCEE` y, en el nombre, `--logo` (`#0B2C49`; claro en modo oscuro). Son
-solo del logo: ni la interfaz ni las gráficas los usan.
+**Color del logo:** uno solo, `--logo`: negro total en modo claro y blanco total en modo oscuro, símbolo y nombre. No lleva
+los azules de la interfaz ni degradados.
 
 ### 2.2 Jerarquía de superficies
 
