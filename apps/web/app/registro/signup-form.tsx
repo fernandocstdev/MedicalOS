@@ -1,8 +1,9 @@
 'use client';
 
 import { useClerk } from '@clerk/nextjs';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState, type ReactNode } from 'react';
 import { suggestTenantSlug } from '@medicalos/types';
+import { StepActions } from '@/components/onboarding-shell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
@@ -15,6 +16,8 @@ interface Props {
   accessCodeRequired: boolean;
   /** Dominio de los portales, para mostrar `sonrisa.medicalos.mx` */
   portalHost:         string;
+  /** Regresar, junto al botón de crear */
+  nav:                ReactNode;
 }
 
 const SLUG_HINTS: Record<NonNullable<SlugAvailability['reason']>, string> = {
@@ -23,7 +26,7 @@ const SLUG_HINTS: Record<NonNullable<SlugAvailability['reason']>, string> = {
 };
 
 /** Alta de una clínica: nombre, subdominio, datos de quien la administra y, en piloto, el código. */
-export function SignupForm({ initial, accessCodeRequired, portalHost }: Props) {
+export function SignupForm({ initial, accessCodeRequired, portalHost, nav }: Props) {
   const [state, formAction, pending] = useActionState<SignupFormState, FormData>(registerClinic, {});
   const { setActive } = useClerk();
   const [clinicName, setClinicName] = useState(state.values?.clinicName ?? '');
@@ -113,9 +116,11 @@ export function SignupForm({ initial, accessCodeRequired, portalHost }: Props) {
         </Field>
       )}
 
-      <Button type="submit" disabled={busy}>
-        {opening ? 'Abriendo tu clínica…' : pending ? 'Creando tu clínica…' : 'Crear clínica'}
-      </Button>
+      <StepActions nav={nav}>
+        <Button type="submit" disabled={busy}>
+          {opening ? 'Abriendo tu clínica…' : pending ? 'Creando tu clínica…' : 'Crear clínica'}
+        </Button>
+      </StepActions>
     </form>
   );
 }

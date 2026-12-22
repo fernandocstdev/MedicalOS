@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, type ReactNode } from 'react';
+import { StepActions } from '@/components/onboarding-shell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
@@ -20,10 +21,12 @@ interface Props {
   specialties: string[];
   /** Texto del botón, si no es el de siempre */
   submitLabel?: string;
+  /** Configuración inicial: regresar y saltar, junto al botón de guardar */
+  nav?: ReactNode;
 }
 
 /** Alta y edición del perfil del médico: especialidad, cédula y duración de la consulta. */
-export function ProviderProfileForm({ action, initial, users, cancelHref, specialties, submitLabel }: Props) {
+export function ProviderProfileForm({ action, initial, users, cancelHref, specialties, submitLabel, nav }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const isNew = Boolean(users);
   const value = (name: string) =>
@@ -34,12 +37,21 @@ export function ProviderProfileForm({ action, initial, users, cancelHref, specia
     'aria-invalid': error(name) ? true : undefined,
     'aria-describedby': error(name) ? `${name}-error` : undefined,
   });
-  const field = (name: string, label: string, input: React.ReactNode, hint?: string) => (
+  const field = (name: string, label: string, input: ReactNode, hint?: string) => (
     <Field data-invalid={error(name) ? true : undefined}>
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
       {input}
       {error(name) ? <FieldError id={`${name}-error`}>{error(name)}</FieldError> : hint && <FieldDescription>{hint}</FieldDescription>}
     </Field>
+  );
+
+  const actions = (
+    <>
+      {cancelHref && <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>}
+      <Button type="submit" disabled={pending}>
+        {pending ? 'Guardando…' : submitLabel ?? (isNew ? 'Agregar médico' : 'Guardar perfil')}
+      </Button>
+    </>
   );
 
   return (
@@ -64,12 +76,7 @@ export function ProviderProfileForm({ action, initial, users, cancelHref, specia
       </div>
       {field('degreeInstitution', 'Institución que expidió el título', <Input {...control('degreeInstitution')} maxLength={150} placeholder="Universidad Nacional Autónoma de México" />, 'Se imprime en recetas y constancias')}
 
-      <div className="flex justify-end gap-2">
-        {cancelHref && <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>}
-        <Button type="submit" disabled={pending}>
-          {pending ? 'Guardando…' : submitLabel ?? (isNew ? 'Agregar médico' : 'Guardar perfil')}
-        </Button>
-      </div>
+      {nav ? <StepActions nav={nav}>{actions}</StepActions> : <div className="flex justify-end gap-2">{actions}</div>}
     </form>
   );
 }
