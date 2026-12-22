@@ -28,10 +28,18 @@ export function trialOf({ status, trialEndsAt, timezone }: TenantTrial, now = ne
   return { endsOn, daysLeft: Math.round((Date.parse(endsOn) - Date.parse(localDate(now, timezone))) / DAY_MS) };
 }
 
-/** Prueba vencida: se puede consultar y descargar todo, pero no registrar nada nuevo. */
-export function isReadOnly(tenant: TenantTrial, now = new Date()): boolean {
+export type ReadOnlyReason = 'TRIAL_ENDED' | 'SUBSCRIPTION_ENDED';
+
+/**
+ * Por qué la clínica está en solo lectura (se consulta y descarga todo, pero no se registra nada nuevo); `null` si
+ * puede trabajar. `CANCELLED` es una suscripción que terminó; con un pago pendiente (`PAST_DUE`) se sigue trabajando.
+ */
+export function readOnlyReason(tenant: TenantTrial, now = new Date()): ReadOnlyReason | null {
+  if (tenant.status === 'CANCELLED') return 'SUBSCRIPTION_ENDED';
   const trial = trialOf(tenant, now);
-  return trial !== null && trial.daysLeft < 0;
+  return trial !== null && trial.daysLeft < 0 ? 'TRIAL_ENDED' : null;
 }
+
+export const isReadOnly = (tenant: TenantTrial, now = new Date()): boolean => readOnlyReason(tenant, now) !== null;
 
 export const PLAN_LABELS: Record<'STARTER' | 'CLINICA' | 'PRO', string> = { STARTER: 'Starter', CLINICA: 'Clínica', PRO: 'Pro' };

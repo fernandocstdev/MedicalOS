@@ -15,7 +15,7 @@ administrador y después invita al equipo desde Configuración → Usuarios.
 3. `POST /account/clinics` ([`account.service.ts`](../../apps/api/src/account/account.service.ts)):
    1. Revisa el código de acceso, que el subdominio no esté reservado, que la cuenta no haya
       registrado ya `MAX_CLINICS_PER_ACCOUNT` (3) clínicas y que su correo principal esté verificado.
-   2. Crea la fila en `public.tenants` en `TRIALING`, plan `STARTER`, con `trial_ends_at` a
+   2. Crea la fila en `public.tenants` en `TRIALING`, plan `CLINICA`, con `trial_ends_at` a
       `TRIAL_DAYS` (14) días. El índice único del slug decide si dos personas eligen el mismo a la vez
       (409 `SLUG_TAKEN`).
    3. Crea la organización en Clerk con la persona como miembro (`createdBy`).
@@ -63,7 +63,8 @@ quitar la variable y reiniciar la API.
 
 ## Prueba gratis
 
-La clínica nace en `TRIALING` con `TRIAL_DAYS` (14) días en Starter. Las reglas están en
+La clínica nace en `TRIALING` con `TRIAL_DAYS` (14) días y los límites
+de `TRIAL_PLAN` (Clínica), para que un consultorio con varios médicos pueda probarlo completo. Las reglas están en
 [`subscription.ts`](../../packages/@medicalos/types/src/subscription.ts), compartidas por API, web y scripts:
 
 - Se cuenta por días completos en la zona de la clínica: el último día se trabaja hasta la medianoche, para
@@ -81,6 +82,8 @@ llevan `@AllowedInReadOnly()`:
 | Guardar y firmar una consulta ya abierta | No dejar una nota a medias |
 | Cerrar la caja | Terminar el turno abierto |
 | Editar o desactivar usuarios; cancelar invitaciones | Poder quitar accesos |
+| Editar o desactivar una sucursal | Poder bajar a un plan menor |
+| Contratar un plan y abrir el portal de pago | Salir de solo lectura |
 | Cerrar el asistente inicial y ocultar "Primeros pasos" | Si no, el inicio regresaría siempre al asistente |
 
 Rectificar datos de un paciente por una solicitud ARCO sí requiere la clínica activa; si hace falta, se
@@ -89,8 +92,9 @@ extiende la prueba.
 En el web, el administrador ve los días que quedan en el inicio y el detalle en Configuración → Plan. En los
 últimos 3 días, y al vencer, el aviso sale a todo el equipo en todas las pantallas.
 
-Mientras no haya cobro con Stripe, la prueba se extiende y las clínicas se activan
-[con un comando](../operacion/clinicas-y-migraciones.md#extender-la-prueba-o-activar-una-clínica).
+El plan se contrata en [Configuración → Plan](suscripcion-y-cobro.md). Una suscripción que termina (`CANCELLED`) deja a
+la clínica con las mismas reglas de solo lectura, con el código `SUBSCRIPTION_ENDED`. La prueba también se extiende, y
+una clínica se activa sin cobro, [con un comando](../operacion/clinicas-y-migraciones.md#extender-la-prueba-o-activar-una-clínica).
 
 ## Pendiente
 
@@ -99,4 +103,4 @@ Mientras no haya cobro con Stripe, la prueba se extiende y las clínicas se acti
 - Alta con la sesión compartida en desarrollo: Clerk de desarrollo guarda una sesión por host, así que
   al abrir el subdominio de la clínica nueva pide entrar otra vez. En producción los subdominios
   comparten la sesión del dominio raíz.
-- Cobro con Stripe y avisos de fin de prueba por correo.
+- Avisos de fin de prueba por correo.

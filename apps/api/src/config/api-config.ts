@@ -23,6 +23,14 @@ export interface ApiConfig {
   rateLimit:          RateLimitConfig;
   /** Almacenamiento de archivos. Sin él, la API arranca con los archivos desactivados (con un aviso en el log). */
   storage?:           StorageConfig;
+  /** Cobro de la suscripción. Sin él, los planes se activan a mano (`pnpm db:tenant:plan`). */
+  stripe?:            StripeConfig;
+}
+
+export interface StripeConfig {
+  secretKey:     string;
+  /** Firma de los avisos de Stripe (`/webhooks/stripe`) */
+  webhookSecret: string;
 }
 
 /** Cualquier servicio compatible con S3 (R2, S3 o el contenedor local). Ver docs/arquitectura/archivos.md */
@@ -80,6 +88,12 @@ function loadStorageConfig(env: NodeJS.ProcessEnv): StorageConfig | undefined {
   return { endpoint, bucket, accessKey, secretKey, region: env.S3_REGION?.trim() || 'auto' };
 }
 
+/** Todo o nada: con cobro pero sin avisos, una clínica que deja de pagar seguiría activa. */
+function loadStripeConfig(env: NodeJS.ProcessEnv): StripeConfig | undefined {
+  if (!env.STRIPE_SECRET_KEY?.trim() && !env.STRIPE_WEBHOOK_SECRET?.trim()) return undefined;
+  return { secretKey: requireEnv(env, 'STRIPE_SECRET_KEY'), webhookSecret: requireEnv(env, 'STRIPE_WEBHOOK_SECRET') };
+}
+
 /** Falla al arrancar si falta configuración crítica, en vez de fallar en el primer request. */
 export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const appUrl = env.APP_URL?.trim() || 'http://localhost:3000';
@@ -98,6 +112,7 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     tenantDbConnectionLimit: optionalPositiveInt(env, 'TENANT_DB_CONNECTION_LIMIT'),
     redisUrl:                env.REDIS_URL?.trim() || undefined,
     storage:                 loadStorageConfig(env),
+    stripe:                  loadStripeConfig(env),
     rateLimit: {
       readPerMinute:   optionalPositiveInt(env, 'RATE_LIMIT_READ_PER_MINUTE')   ?? RATE_LIMIT_DEFAULTS.readPerMinute,
       writePerMinute:  optionalPositiveInt(env, 'RATE_LIMIT_WRITE_PER_MINUTE')  ?? RATE_LIMIT_DEFAULTS.writePerMinute,

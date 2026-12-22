@@ -67,18 +67,32 @@ export interface Provider {
   defaultDuration: number;
 }
 
-// Límites por plan — fuente de verdad compartida
-// Las sucursales cuentan solo las activas; los consultorios no tienen límite.
-/** Días de prueba gratis de una clínica que se registra sola (plan Starter). */
+/** Días de prueba gratis de una clínica que se registra sola. */
 export const TRIAL_DAYS = 14;
+
+/** Plan que se prueba: con Starter, un consultorio con dos médicos no podría probar el sistema completo. */
+export const TRIAL_PLAN = 'CLINICA' satisfies `${PlanType}`;
 
 /** Cuántas clínicas puede registrar una misma cuenta por autoservicio (evita abusos). */
 export const MAX_CLINICS_PER_ACCOUNT = 3;
 
-export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxPatients: number; maxBranches: number }> = {
-  [PlanType.STARTER]: { maxDoctors: 1,  maxPatients: 200,      maxBranches: 1        },
-  [PlanType.CLINICA]: { maxDoctors: 3,  maxPatients: 800,      maxBranches: 2        },
-  [PlanType.PRO]:     { maxDoctors: 10, maxPatients: Infinity, maxBranches: Infinity },
+/**
+ * Límites por plan — fuente de verdad compartida. Cuentan los médicos con acceso y las sucursales activas;
+ * pacientes, consultorios y demás usuarios no tienen límite.
+ */
+export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxBranches: number }> = {
+  [PlanType.STARTER]: { maxDoctors: 1,  maxBranches: 1        },
+  [PlanType.CLINICA]: { maxDoctors: 5,  maxBranches: 2        },
+  [PlanType.PRO]:     { maxDoctors: 10, maxBranches: Infinity },
+};
+
+export type BillingInterval = 'month' | 'year';
+
+/** Precio en pesos mexicanos con IVA incluido. El anual cobra 10 meses. Al cambiarlos, correr `pnpm stripe:setup`. */
+export const PLAN_PRICES: Record<PlanType, Record<BillingInterval, number>> = {
+  [PlanType.STARTER]: { month: 449,   year: 4_490  },
+  [PlanType.CLINICA]: { month: 1_099, year: 10_990 },
+  [PlanType.PRO]:     { month: 2_099, year: 20_990 },
 };
 // Roles y permisos (compartidos por web y API)
 export * from './client-ip';

@@ -9,7 +9,10 @@ import { API_CONFIG, type ApiConfig } from './config/api-config';
 const DEFAULT_PORT = 3001;
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    // La firma de los avisos de Stripe se calcula sobre el cuerpo tal como llegó
+    rawBody: true,
+  });
   app.disable('x-powered-by');
 
   const { internalApiKey } = app.get<ApiConfig>(API_CONFIG);

@@ -33,8 +33,8 @@ export default async function BranchesPage() {
 
       {atLimit && (
         <p className="-mt-3 mb-4 text-sm text-muted-foreground">
-          Tu plan permite {limit} sucursal{limit === 1 ? '' : 'es'} activa{limit === 1 ? '' : 's'}. Para abrir otra, cambia de plan
-          o desactiva una. Los consultorios no tienen límite.
+          Tu plan permite {limit} sucursal{limit === 1 ? '' : 'es'} activa{limit === 1 ? '' : 's'}. Para abrir otra,{' '}
+          <Link href="/configuracion/plan" className="underline underline-offset-4">cambia de plan</Link> o desactiva una. Los consultorios no tienen límite.
         </p>
       )}
 

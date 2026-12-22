@@ -5,7 +5,7 @@ import {
 import {
   createSchemaSql, dropSchemaSql, migrateTenantSchemaAsync, tenantSchemaNameFor, type PublicPrismaClient,
 } from '@medicalos/db';
-import { isAssignableTenantSlug, MAX_CLINICS_PER_ACCOUNT, TRIAL_DAYS } from '@medicalos/types';
+import { isAssignableTenantSlug, MAX_CLINICS_PER_ACCOUNT, TRIAL_DAYS, TRIAL_PLAN } from '@medicalos/types';
 import type { SignupClinicInput } from '@medicalos/validations';
 import { ClerkOrganizations } from '../clerk/clerk-organizations';
 import { tenantPortalUrl } from '../common/portal-url';
@@ -87,7 +87,7 @@ export class AccountService {
     const organizationIds = await this.clerk.organizationIdsOf(clerkUserId);
     if (organizationIds.length === 0) return [];
     const tenants = await this.publicDb.tenant.findMany({
-      where:   { clerkOrganizationId: { in: organizationIds }, status: { notIn: ['SUSPENDED', 'CANCELLED'] } },
+      where:   { clerkOrganizationId: { in: organizationIds }, status: { not: 'SUSPENDED' } },
       select:  { name: true, slug: true },
       orderBy: { name: 'asc' },
     });
@@ -97,7 +97,7 @@ export class AccountService {
   /**
    * Registra una clínica: la fila en `public.tenants` (que aparta el subdominio), su organización de
    * Clerk, su schema con las migraciones y a la persona como administradora. Si un paso falla, deshace
-   * los anteriores. Queda en prueba (`TRIALING`) en el plan Starter.
+   * los anteriores. Queda en prueba (`TRIALING`) con los límites de `TRIAL_PLAN`.
    */
   async createClinic(clerkUserId: string, input: SignupClinicInput, now = new Date()): Promise<CreatedClinicDto> {
     this.checkAccessCode(input.accessCode);
@@ -117,7 +117,7 @@ export class AccountService {
       // 1. La fila aparta el subdominio: si dos personas eligen el mismo a la vez, el índice único decide
       const tenant = await this.publicDb.tenant.create({
         data: {
-          slug: input.slug, name: input.clinicName, schemaName, status: 'TRIALING', plan: 'STARTER',
+          slug: input.slug, name: input.clinicName, schemaName, status: 'TRIALING', plan: TRIAL_PLAN,
           trialEndsAt: new Date(now.getTime() + TRIAL_DAYS * DAY_MS), createdByClerkUserId: clerkUserId,
         },
       }).catch((error: unknown) => {

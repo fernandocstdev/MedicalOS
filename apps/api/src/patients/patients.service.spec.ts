@@ -1,6 +1,5 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@medicalos/db';
-import { PlanType } from '@medicalos/types';
 import type { StorageService } from '../storage/storage.service';
 import { PatientsService } from './patients.service';
 
@@ -99,14 +98,14 @@ describe('PatientsService', () => {
   it('avisa si hay pacientes parecidos, y registra si ya se revisaron', async () => {
     const { db, patient } = mockDb();
     patient.findMany.mockResolvedValueOnce([row]);
-    const error = await service.create(db, PlanType.PRO, input).catch((e: unknown) => e);
+    const error = await service.create(db, input).catch((e: unknown) => e);
     expect((error as ConflictException).getResponse()).toMatchObject({
       code: 'POSSIBLE_DUPLICATE', patients: [{ id: ID, recordNumber: 12, dateOfBirth: '1990-05-17' }],
     });
     expect(patient.create).not.toHaveBeenCalled();
 
     const dateOfBirth = new Date('1990-05-17T00:00:00Z');
-    await service.create(db, PlanType.PRO, { ...input, ignoreDuplicates: [ID] });
+    await service.create(db, { ...input, ignoreDuplicates: [ID] });
     expect(patient.findMany.mock.calls[1][0].where).toEqual({
       deletedAt: null, id: { notIn: [ID] },
       OR: [
@@ -131,7 +130,7 @@ describe('PatientsService', () => {
 
   it('guarda y actualiza el nombre de búsqueda normalizado', async () => {
     const { db, patient } = mockDb();
-    await service.create(db, PlanType.PRO, { ...input, firstName: 'José Ángel', lastName: 'Núñez' });
+    await service.create(db, { ...input, firstName: 'José Ángel', lastName: 'Núñez' });
     expect(patient.create.mock.calls[0][0].data.searchName).toBe('jose angel nunez');
 
     await service.update(db, ID, { lastName: 'Muñoz' });
@@ -150,18 +149,11 @@ describe('PatientsService', () => {
 
   it('al crear registra la fecha de consentimiento y no guarda el flag', async () => {
     const { db, patient } = mockDb();
-    await service.create(db, PlanType.PRO, input);
+    await service.create(db, input);
     const { data } = patient.create.mock.calls[0][0];
     expect(data.consentGivenAt).toBeInstanceOf(Date);
     expect(data).not.toHaveProperty('privacyConsent');
     expect(data.dateOfBirth.toISOString()).toBe('1990-05-17T00:00:00.000Z');
-  });
-
-  it('respeta el límite de pacientes del plan', async () => {
-    const { db, patient } = mockDb();
-    patient.count.mockResolvedValueOnce(200);
-    await expect(service.create(db, PlanType.STARTER, input)).rejects.toBeInstanceOf(ForbiddenException);
-    expect(patient.create).not.toHaveBeenCalled();
   });
 
   it('traduce CURP duplicada a 409', async () => {
@@ -169,7 +161,7 @@ describe('PatientsService', () => {
     patient.create.mockRejectedValueOnce(
       new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
     );
-    await expect(service.create(db, PlanType.PRO, input)).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.create(db, input)).rejects.toBeInstanceOf(ConflictException);
   });
 
   it('la baja es lógica', async () => {
@@ -182,8 +174,8 @@ describe('PatientsService', () => {
 describe('PatientsService: oposición a recordatorios', () => {
   it('al registrar guarda desde cuándo se opone, o null si no', async () => {
     const { db, patient } = mockDb();
-    await service.create(db, PlanType.PRO, { ...input, remindersOptOut: true });
-    await service.create(db, PlanType.PRO, input);
+    await service.create(db, { ...input, remindersOptOut: true });
+    await service.create(db, input);
 
     expect(patient.create.mock.calls[0][0].data.remindersOptOutAt).toBeInstanceOf(Date);
     expect(patient.create.mock.calls[1][0].data.remindersOptOutAt).toBeNull();

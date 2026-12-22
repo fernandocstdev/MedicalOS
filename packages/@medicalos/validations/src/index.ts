@@ -8,6 +8,7 @@ export * from './branch';
 export * from './service';
 export * from './user';
 export * from './signup';
+export * from './subscription';
 export * from './medical-history';
 export * from './encounter';
 export * from './document';

@@ -6,6 +6,7 @@
     "dev": "dotenv -e ../../.env -- nest start --watch",
     "build": "nest build",
     "start": "dotenv -e ../../.env -- node dist/main.js",
+    "stripe:setup": "dotenv -e ../../.env -- tsx src/subscription/stripe-setup.ts",
     "test": "jest",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.build.json"
   },
@@ -21,7 +22,8 @@
     "@nestjs/platform-express": "^11.2.15",
     "ioredis": "^5.11.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.24",
@@ -33,6 +35,7 @@
     "dotenv-cli": "^11.1.0",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.15",
+    "tsx": "^4.23.15",
     "typescript": "^5.4.0"
   },
   "jest": {

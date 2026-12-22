@@ -1,7 +1,8 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Branch, type PrismaClient, type Room } from '@medicalos/db';
-import { FREEING_APPOINTMENT_STATUSES, PLAN_LIMITS, type PlanType } from '@medicalos/types';
+import { FREEING_APPOINTMENT_STATUSES, type PlanType } from '@medicalos/types';
 import type { CreateBranchInput, CreateRoomInput, UpdateBranchInput, UpdateRoomInput } from '@medicalos/validations';
+import { assertRoomForBranch } from '../common/plan-limits';
 
 export interface RoomDto { id: string; name: string; isActive: boolean }
 
@@ -38,7 +39,7 @@ export class BranchesService {
   }
 
   async create(db: PrismaClient, plan: PlanType, input: CreateBranchInput): Promise<BranchDto> {
-    await this.assertWithinPlan(db, plan);
+    await assertRoomForBranch(db, plan);
     await assertNameFree(db.branch.findFirst({ where: { name: insensitive(input.name) }, select: { id: true } }));
     const branch = await withNameCheck(() => db.branch.create({
       data:    { name: input.name, address: input.address ?? null, phone: input.phone ?? null },
@@ -49,7 +50,7 @@ export class BranchesService {
 
   async update(db: PrismaClient, plan: PlanType, id: string, input: UpdateBranchInput, now = new Date()): Promise<BranchDto> {
     const current = await this.findOrFail(db, id);
-    if (input.isActive === true && !current.isActive) await this.assertWithinPlan(db, plan);
+    if (input.isActive === true && !current.isActive) await assertRoomForBranch(db, plan);
     if (input.isActive === false && current.isActive) {
       const others = await db.branch.count({ where: { isActive: true, id: { not: id } } });
       if (others === 0) throw conflict('LAST_BRANCH', 'Cannot deactivate the only active branch');
@@ -82,14 +83,6 @@ export class BranchesService {
     }
     const room = await withNameCheck(() => db.room.update({ where: { id: roomId }, data: input }));
     return toRoomDto(room);
-  }
-
-  /** Activas cuentan contra el plan; al llegar al tope ya no se crea ni se reactiva otra. */
-  private async assertWithinPlan(db: PrismaClient, plan: PlanType) {
-    const { maxBranches } = PLAN_LIMITS[plan];
-    if (Number.isFinite(maxBranches) && (await db.branch.count({ where: { isActive: true } })) >= maxBranches) {
-      throw new ForbiddenException({ code: 'PLAN_LIMIT', message: `Plan limit reached: ${maxBranches} branches` });
-    }
   }
 
   /** No se desactiva lo que sigue en el horario de un médico o tiene citas por venir: primero hay que moverlas. */

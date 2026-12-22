@@ -1,5 +1,6 @@
 import { BadGatewayException, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient, type Tenant, type User } from '@medicalos/db';
+import { PlanType } from '@medicalos/types';
 import { ClerkInvitationError, type ClerkOrganizations } from '../clerk/clerk-organizations';
 import { RATE_LIMIT_DEFAULTS, type ApiConfig } from '../config/api-config';
 import { invitationUrl, UsersService } from './users.service';
@@ -104,44 +105,52 @@ describe('UsersService.invite', () => {
 describe('UsersService.update', () => {
   it('cambia el rol y los datos', async () => {
     const { db, user, service } = setup();
-    await service.update(db, actor, ID, { role: 'NURSE', firstName: 'Ana María' });
+    await service.update(db, PlanType.STARTER, actor, ID, { role: 'NURSE', firstName: 'Ana María' });
     expect(user.update.mock.calls[0][0].data).toEqual({ role: 'NURSE', firstName: 'Ana María' });
   });
 
   it('404 si no existe', async () => {
     const { db, service } = setup(null);
-    await expect(service.update(db, actor, ID, { role: 'NURSE' })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.update(db, PlanType.STARTER, actor, ID, { role: 'NURSE' })).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('nadie cambia su propio rol ni se desactiva; sí puede editar su nombre', async () => {
     const self = row({ id: ADMIN, role: 'CLINIC_ADMIN' });
     const { db, service } = setup(self);
-    await expectConflict(service.update(db, actor, ADMIN, { role: 'DOCTOR' }), 'SELF_CHANGE');
-    await expectConflict(service.update(db, actor, ADMIN, { isActive: false }), 'SELF_CHANGE');
-    await expect(service.update(db, actor, ADMIN, { firstName: 'Fer', role: 'CLINIC_ADMIN' })).resolves.toBeDefined();
+    await expectConflict(service.update(db, PlanType.STARTER, actor, ADMIN, { role: 'DOCTOR' }), 'SELF_CHANGE');
+    await expectConflict(service.update(db, PlanType.STARTER, actor, ADMIN, { isActive: false }), 'SELF_CHANGE');
+    await expect(service.update(db, PlanType.STARTER, actor, ADMIN, { firstName: 'Fer', role: 'CLINIC_ADMIN' })).resolves.toBeDefined();
   });
 
   it('la clínica no se queda sin administradores activos', async () => {
     const { db, user, service } = setup(row({ role: 'CLINIC_ADMIN' }));
     user.count.mockResolvedValue(0);
-    await expectConflict(service.update(db, actor, ID, { isActive: false }), 'LAST_ADMIN');
-    await expectConflict(service.update(db, actor, ID, { role: 'DOCTOR' }), 'LAST_ADMIN');
+    await expectConflict(service.update(db, PlanType.STARTER, actor, ID, { isActive: false }), 'LAST_ADMIN');
+    await expectConflict(service.update(db, PlanType.STARTER, actor, ID, { role: 'DOCTOR' }), 'LAST_ADMIN');
     expect(user.count.mock.calls[0][0].where).toEqual({ id: { not: ID }, role: 'CLINIC_ADMIN', isActive: true, clerkId: { not: null } });
   });
 
   it('con perfil de médico solo puede tener un rol que da consulta', async () => {
     const { db, service } = setup(row({ role: 'DOCTOR', provider: { id: 'p1' } }));
-    await expectConflict(service.update(db, actor, ID, { role: 'RECEPTIONIST' }), 'HAS_PROVIDER_PROFILE');
-    await expect(service.update(db, actor, ID, { role: 'CLINIC_ADMIN' })).resolves.toBeDefined();
+    await expectConflict(service.update(db, PlanType.STARTER, actor, ID, { role: 'RECEPTIONIST' }), 'HAS_PROVIDER_PROFILE');
+    await expect(service.update(db, PlanType.STARTER, actor, ID, { role: 'CLINIC_ADMIN' })).resolves.toBeDefined();
   });
 
   it('desactiva y reactiva; las invitaciones pendientes se cancelan, no se desactivan', async () => {
     const { db, user, service } = setup();
-    await expect(service.update(db, actor, ID, { isActive: false })).resolves.toMatchObject({ status: 'INACTIVE' });
+    await expect(service.update(db, PlanType.STARTER, actor, ID, { isActive: false })).resolves.toMatchObject({ status: 'INACTIVE' });
     user.findUnique.mockResolvedValueOnce(row({ isActive: false }));
-    await expect(service.update(db, actor, ID, { isActive: true })).resolves.toBeDefined();
+    await expect(service.update(db, PlanType.STARTER, actor, ID, { isActive: true })).resolves.toBeDefined();
     user.findUnique.mockResolvedValueOnce(pendingRow());
-    await expectConflict(service.update(db, actor, ID, { isActive: false }), 'PENDING_INVITATION');
+    await expectConflict(service.update(db, PlanType.STARTER, actor, ID, { isActive: false }), 'PENDING_INVITATION');
+  });
+
+  it('reactivar a un médico vuelve a ocupar un lugar del plan', async () => {
+    const { db, service } = setup(row({ isActive: false, role: 'DOCTOR', provider: { id: 'p1' } }));
+    const count = jest.fn().mockResolvedValue(1);
+    Object.assign(db, { provider: { count } });
+    await expect(service.update(db, PlanType.STARTER, actor, ID, { isActive: true })).rejects.toMatchObject({ response: { code: 'PLAN_LIMIT' } });
+    await expect(service.update(db, PlanType.CLINICA, actor, ID, { isActive: true })).resolves.toMatchObject({ status: 'ACTIVE' });
   });
 });
 

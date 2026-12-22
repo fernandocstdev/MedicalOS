@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { ARCO_ROLES, hasRole, PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES, type PlanType } from '@medicalos/types';
+import { ARCO_ROLES, hasRole, PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES } from '@medicalos/types';
 import {
   createPatientSchema,
   listPatientsQuerySchema,
@@ -54,10 +54,10 @@ export class PatientsController {
   @Roles(...PATIENT_RECORD_ROLES)
   @Audit({ action: 'patient.create', entityType: 'Patient', entityId: 'response.id' })
   create(
-    @CurrentContext() { db, tenant }: RequestContext,
+    @CurrentContext() { db }: RequestContext,
     @Body(new ZodValidationPipe(createPatientSchema)) input: CreatePatientInput,
   ) {
-    return this.patients.create(db, tenant.plan as PlanType, input);
+    return this.patients.create(db, input);
   }
 
   @Patch(':id')

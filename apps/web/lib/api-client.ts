@@ -12,13 +12,14 @@ export class ApiError extends Error {
 
 export const RATE_LIMITED_MESSAGE = 'Se hicieron demasiadas solicitudes seguidas. Espera un minuto e intenta de nuevo.';
 
-const READ_ONLY_MESSAGE = 'La prueba gratis terminó y la clínica está en solo lectura, así que no se guardó. Un administrador puede ver cómo activarla en Configuración → Plan.';
+const readOnlyMessage = (code?: string) =>
+  `${code === 'SUBSCRIPTION_ENDED' ? 'La suscripción' : 'La prueba gratis'} terminó y la clínica está en solo lectura, así que no se guardó. Un administrador puede contratar un plan en Configuración → Plan.`;
 
-/** Rechazos que no dependen de lo que se envió: demasiadas solicitudes (429) o prueba vencida (402). */
+/** Rechazos que no dependen de lo que se envió: demasiadas solicitudes (429) o clínica en solo lectura (402). */
 export function blockedMessage(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
   if (error.status === 429) return RATE_LIMITED_MESSAGE;
-  return error.status === 402 ? READ_ONLY_MESSAGE : null;
+  return error.status === 402 ? readOnlyMessage((error.body as { code?: string } | undefined)?.code) : null;
 }
 
 function apiBaseUrl(): string {

@@ -13,6 +13,7 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "typecheck": "turbo run typecheck",
+    "stripe:setup": "turbo run build --filter=@medicalos/types --output-logs=errors-only && pnpm --filter @medicalos/api stripe:setup",
     "db:tenant:plan": "turbo run build --filter=@medicalos/db^... --output-logs=errors-only && pnpm --filter @medicalos/db db:tenant:plan",
     "db:tenant:provision": "turbo run build --filter=@medicalos/db^... --output-logs=errors-only && pnpm --filter @medicalos/db db:tenant:provision"
   },

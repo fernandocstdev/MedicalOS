@@ -18,7 +18,7 @@ CORS solo acepta el origen `APP_URL`. En la práctica la API la llama el servido
 |---|---|---|
 | 400 | Falla la validación | `{ "message": "Validation failed", "errors": [{ "path": "phone", "message": "Teléfono de 10 dígitos" }] }` |
 | 401 | Sin token o token inválido | Formato estándar de Nest |
-| 402 | Cambios con la prueba vencida ([solo lectura](../arquitectura/registro-de-clinicas.md#prueba-gratis)) | `{ "statusCode": 402, "code": "TRIAL_ENDED", "message": "…" }` |
+| 402 | Cambios con la prueba vencida o la suscripción terminada (`SUBSCRIPTION_ENDED`) ([solo lectura](../arquitectura/registro-de-clinicas.md#prueba-gratis)) | `{ "statusCode": 402, "code": "TRIAL_ENDED", "message": "…" }` |
 | 403 | Clínica suspendida/cancelada, token de otra organización, usuario inactivo, rol insuficiente, límite del plan | `{ "message": "…" }` |
 | 404 | Clínica no indicada o inexistente; recurso inexistente o dado de baja | `{ "message": "…" }` |
 | 409 | CURP o cédula duplicada; usuario que ya es médico; conflictos de agenda (ver [Citas](#citas)) | `{ "message": "A patient with this CURP already exists" }` |
@@ -46,7 +46,7 @@ Usuario y clínica de la sesión.
 ```
 
 `trial` es `{ "endsOn": "2027-01-05", "daysLeft": 14 }` durante la prueba (0 = termina hoy, negativo = venció) y
-`null` si no aplica. `readOnly` es `true` con la prueba vencida.
+`null` si no aplica. `readOnly` es `true` con la prueba vencida o la suscripción terminada.
 
 ## Clínica
 
@@ -160,7 +160,7 @@ salvo Contador.
 
 Acepta `remindersOptOut` (boolean, opcional): `true` guarda la oposición con la fecha actual.
 
-Errores propios: 403 si se alcanzó `maxPatients` del plan; 409 con `code`:
+Errores propios: 409 con `code`:
 
 - `CURP_TAKEN`: la CURP ya existe.
 - `POSSIBLE_DUPLICATE`: hay pacientes activos que coinciden en al menos dos de nombre completo, fecha de
@@ -422,7 +422,7 @@ calendario para no hacer una petición por médico y día.
 
 Solo `CLINIC_ADMIN`. Cuerpo: `userId` (usuario activo con rol `DOCTOR` o `CLINIC_ADMIN`),
 `specialty`, `licenseNumber`, `defaultDuration`. Auditado (`provider.create`). Errores: 400 si el
-rol no puede ser médico, 403 si se alcanzó `maxDoctors` del plan, 404 si el usuario no existe o está
+rol no puede ser médico, 403 `PLAN_LIMIT` si se alcanzó `maxDoctors` del plan, 404 si el usuario no existe o está
 inactivo, 409 si ya es médico o la cédula está registrada.
 
 ### `PATCH /providers/:id`
@@ -670,6 +670,20 @@ Todos piden `from` y `to` (`AAAA-MM-DD`, ambos incluidos, hasta un año), en la 
 `GET /encounters/drafts` devuelve las consultas propias sin firmar (hasta 20), para el inicio.
 `GET /encounters/recent-patients`, los últimos cinco pacientes que atendió quien pregunta, con `lastSeenAt`.
 
+## Suscripción
+
+Solo Administrador. Flujo completo en [suscripción y cobro](../arquitectura/suscripcion-y-cobro.md).
+
+| Endpoint | Respuesta |
+|---|---|
+| `GET /subscription` | `{ enabled, subscription }`. `enabled` es `false` sin Stripe configurado. `subscription` es `null` o `{ plan, interval, price, renewsAt, endsAt, inTrial, paymentDue }` |
+| `POST /subscription/checkout` | Cuerpo `{ plan, interval }` (`month` o `year`). `{ id, url }`: página de Stripe para contratar o, si ya hay suscripción, para confirmar el cambio. 409 `PLAN_TOO_SMALL` (con `doctors` y `branches` en uso) o `SAME_PLAN` |
+| `POST /subscription/portal` | `{ id, url }`: portal de Stripe para la forma de pago, los recibos y cancelar. 409 `NO_SUBSCRIPTION` |
+
+503 `BILLING_DISABLED` sin Stripe configurado; 502 `BILLING_UNAVAILABLE` si Stripe falla.
+
+`POST /webhooks/stripe` recibe los avisos de Stripe: público, con firma. 204, o 400 si la firma no es válida.
+
 ## Cuenta
 
 Endpoints del portal raíz, fuera de cualquier clínica: `@SessionOnly()` (token de Clerk del portal
@@ -688,7 +702,7 @@ minúsculas sin acentos, números y guiones (400 si no).
 
 ### `GET /account/clinics`
 
-Clínicas de las organizaciones de Clerk de la persona, salvo `SUSPENDED`/`CANCELLED`:
+Clínicas de las organizaciones de Clerk de la persona, salvo las suspendidas:
 `[{ name, slug, url }]`.
 
 ### `POST /account/clinics`

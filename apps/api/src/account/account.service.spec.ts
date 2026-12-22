@@ -69,7 +69,7 @@ describe('AccountService.createClinic', () => {
       name: 'Clínica Sonrisa', slug: 'sonrisa', url: 'http://sonrisa.localhost:3000/', organizationId: 'org_new',
     });
     expect(publicDb.tenant.create).toHaveBeenCalledWith({ data: expect.objectContaining({
-      slug: 'sonrisa', schemaName: 'tenant_sonrisa', status: 'TRIALING', plan: 'STARTER',
+      slug: 'sonrisa', schemaName: 'tenant_sonrisa', status: 'TRIALING', plan: 'CLINICA',
       trialEndsAt: new Date('2026-12-22T12:00:00Z'), createdByClerkUserId: 'user_1',
     }) });
     expect(clerk.createOrganization).toHaveBeenCalledWith('Clínica Sonrisa', 'user_1');
@@ -148,7 +148,7 @@ describe('AccountService (consultas)', () => {
     const { service, publicDb } = setup();
     await expect(service.clinics('user_1')).resolves.toEqual([{ name: 'Clínica Sonrisa', slug: 'sonrisa', url: 'http://sonrisa.localhost:3000/' }]);
     expect(publicDb.tenant.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { clerkOrganizationId: { in: ['org_new'] }, status: { notIn: ['SUSPENDED', 'CANCELLED'] } },
+      where: { clerkOrganizationId: { in: ['org_new'] }, status: { not: 'SUSPENDED' } },
     }));
   });
 

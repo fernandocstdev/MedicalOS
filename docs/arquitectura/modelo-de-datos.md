@@ -112,7 +112,7 @@ Personal de la clínica. `clerk_id` liga con Clerk; `role` (`CLINIC_ADMIN`, `DOC
 ### `providers`
 Perfil clínico de un usuario con rol `DOCTOR` (o `CLINIC_ADMIN` que también da consulta):
 especialidad, **cédula profesional** (única) y duración estándar de consulta (5 a 240 min, 30 por
-defecto). El plan limita cuántos perfiles hay (`maxDoctors`).
+defecto). El plan limita cuántos médicos con acceso hay (`maxDoctors`); uno desactivado no cuenta.
 
 ### `branches` y `rooms`
 Sucursales de la clínica y sus consultorios. Toda clínica tiene al menos una sucursal: la migración

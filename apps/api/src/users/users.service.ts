@@ -1,8 +1,9 @@
 import { BadGatewayException, BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient, type Tenant, type User, type UserRole } from '@medicalos/db';
-import { hasRole, PROVIDER_ELIGIBLE_ROLES } from '@medicalos/types';
+import { hasRole, PROVIDER_ELIGIBLE_ROLES, type PlanType } from '@medicalos/types';
 import type { InviteUserInput, UpdateUserInput } from '@medicalos/validations';
 import { ClerkInvitationError, ClerkOrganizations } from '../clerk/clerk-organizations';
+import { assertRoomForDoctor } from '../common/plan-limits';
 import { tenantPortalUrl } from '../common/portal-url';
 import { API_CONFIG, type ApiConfig } from '../config/api-config';
 
@@ -112,7 +113,7 @@ export class UsersService {
     await db.user.delete({ where: { id } });
   }
 
-  async update(db: PrismaClient, actor: User, id: string, input: UpdateUserInput): Promise<StaffUserDto> {
+  async update(db: PrismaClient, plan: PlanType, actor: User, id: string, input: UpdateUserInput): Promise<StaffUserDto> {
     const user = await this.find(db, id);
     const changesRole = input.role !== undefined && input.role !== user.role;
     const deactivates = input.isActive === false && user.isActive;
@@ -132,6 +133,9 @@ export class UsersService {
     if (changesRole && user.provider && !hasRole(input.role!, PROVIDER_ELIGIBLE_ROLES)) {
       throw conflict('HAS_PROVIDER_PROFILE', 'The user has a provider profile; that role cannot give consultations');
     }
+
+    // Al reactivar a un médico vuelve a ocupar un lugar del plan
+    if (input.isActive && !user.isActive && user.provider) await assertRoomForDoctor(db, plan);
 
     const updated = await db.user.update({ where: { id }, data: input, include: WITH_PROVIDER });
     return toDto(updated);

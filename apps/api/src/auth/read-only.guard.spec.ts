@@ -58,6 +58,14 @@ describe('ReadOnlyGuard', () => {
     expect((error as HttpException).getResponse()).toMatchObject({ code: 'TRIAL_ENDED' });
   });
 
+  it('una suscripción terminada también queda en solo lectura; con un pago pendiente se sigue trabajando', () => {
+    expect(run('GET', tenant(null, 'CANCELLED'))).toBe(true);
+    expect(run('POST', tenant(null, 'PAST_DUE'))).toBe(true);
+    let error: unknown;
+    try { run('POST', tenant(null, 'CANCELLED')); } catch (thrown) { error = thrown; }
+    expect((error as HttpException).getResponse()).toMatchObject({ statusCode: 402, code: 'SUBSCRIPTION_ENDED' });
+  });
+
   it('deja consultar, lo marcado, las clínicas vigentes y lo que no es de una clínica', () => {
     expect(run('GET', ENDED)).toBe(true);
     expect(run('POST', ENDED, true)).toBe(true);
@@ -79,9 +87,11 @@ describe('ReadOnlyGuard', () => {
       }));
     expect(allowed.sort()).toEqual([
       'ArcoController.create', 'ArcoController.resolve',
+      'BranchesController.update',
       'CashController.close',
       'ClinicController.completeOnboarding', 'ClinicController.hideSetupList', 'ClinicController.updatePrivacyNotice',
       'EncountersController.sign', 'EncountersController.update',
+      'SubscriptionController.choosePlan', 'SubscriptionController.portal',
       'UsersController.cancelInvitation', 'UsersController.update',
     ]);
   });

@@ -12,6 +12,7 @@ rápido; aquí está el detalle.
 | | [Multi-tenancy](arquitectura/multi-tenancy.md) | Schema por clínica, resolución del tenant, clientes Prisma |
 | | [Autenticación y permisos](arquitectura/autenticacion-y-permisos.md) | Clerk, organizaciones, guards y roles |
 | | [Registro de clínicas](arquitectura/registro-de-clinicas.md) | Alta de una clínica por autoservicio desde el portal raíz, prueba y código de acceso |
+| | [Suscripción y cobro](arquitectura/suscripcion-y-cobro.md) | Planes, contratación con Stripe, avisos y puesta en marcha |
 | | [Auditoría](arquitectura/auditoria.md) | Bitácora append-only y cómo auditar un endpoint nuevo |
 | | [Límites de uso](arquitectura/limites-de-uso.md) | Rate limiting con Redis: qué se cuenta, respuestas 429 y qué pasa si Redis falla |
 | | [Archivos de pacientes](arquitectura/archivos.md) | Fotografía y adjuntos: cómo se suben, quién los ve y qué pasa al quitarlos |

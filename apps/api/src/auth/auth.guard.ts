@@ -20,8 +20,6 @@ import { SessionTokenVerifier } from './clerk-token.verifier';
 import { IS_PUBLIC_KEY, IS_SESSION_ONLY_KEY } from './public.decorator';
 import type { RequestWithContext } from './request-context';
 
-const BLOCKED_TENANT_STATUSES = new Set<Tenant['status']>(['SUSPENDED', 'CANCELLED']);
-
 /**
  * Guard global: resuelve el tenant, valida la sesión de Clerk, verifica que el token se haya
  * emitido en el subdominio de la clínica (`azp`) y que su organización sea la del tenant, y carga
@@ -122,7 +120,8 @@ export class AuthGuard implements CanActivate {
     const tenant = await this.tenantDirectory.findBySlug(slug);
     // Mismo mensaje para inexistente y bloqueado: no revelar qué clínicas existen
     if (!tenant) throw new NotFoundException('Tenant not found');
-    if (BLOCKED_TENANT_STATUSES.has(tenant.status)) {
+    // `CANCELLED` (suscripción terminada) sí entra: conserva sus expedientes en solo lectura (ReadOnlyGuard)
+    if (tenant.status === 'SUSPENDED') {
       throw new ForbiddenException('Tenant is not active');
     }
     return tenant;

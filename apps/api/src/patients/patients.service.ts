@@ -1,6 +1,5 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Patient, type PrismaClient, type Tenant, type User } from '@medicalos/db';
-import { PLAN_LIMITS, type PlanType } from '@medicalos/types';
 import type { CreatePatientInput, ListPatientsQuery, UpdatePatientInput } from '@medicalos/validations';
 import { exportEncounters, type EncounterExportDto } from '../encounters/encounter-export';
 import { exportCharges, type ChargeExportDto } from '../billing/charge-export';
@@ -165,12 +164,7 @@ export class PatientsService {
     return key && this.storage.enabled ? this.storage.downloadUrl(key) : null;
   }
 
-  async create(db: PrismaClient, plan: PlanType, input: CreatePatientInput): Promise<PatientDto> {
-    const { maxPatients } = PLAN_LIMITS[plan];
-    if (Number.isFinite(maxPatients) && (await db.patient.count({ where: ACTIVE })) >= maxPatients) {
-      throw new ForbiddenException(`Plan limit reached: ${maxPatients} patients`);
-    }
-
+  async create(db: PrismaClient, input: CreatePatientInput): Promise<PatientDto> {
     const { privacyConsent: _consent, ignoreDuplicates, remindersOptOut, dateOfBirth, ...fields } = input;
     const similar = await this.findSimilar(db, input, ignoreDuplicates);
     if (similar.length > 0) {

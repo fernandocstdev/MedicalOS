@@ -40,8 +40,13 @@ describe('ClinicController.privacyNotice (público)', () => {
     });
   });
 
-  it.each([null, tenant({ status: 'SUSPENDED' }), tenant({ status: 'CANCELLED' })])(
-    'responde 404 si la clínica no existe o no está activa', async (found) => {
+  it('sigue público si la suscripción terminó: la clínica aún es responsable de esos datos', async () => {
+    const { controller } = controllerWith(tenant({ status: 'CANCELLED' }));
+    await expect(controller.privacyNotice('clinicaabc', undefined)).resolves.toMatchObject({ clinicName: 'Clínica ABC' });
+  });
+
+  it.each([null, tenant({ status: 'SUSPENDED' })])(
+    'responde 404 si la clínica no existe o está suspendida', async (found) => {
       const { controller } = controllerWith(found);
       await expect(controller.privacyNotice('clinicaabc', undefined)).rejects.toThrow(NotFoundException);
     },

@@ -9,7 +9,7 @@ export interface Me {
     slug: string; name: string; status: string; plan: string; timezone: string;
     /** Prueba gratis con fecha límite; `null` si no aplica */
     trial: Trial | null;
-    /** La prueba terminó: la API rechaza los cambios (402) */
+    /** La prueba o la suscripción terminó: la API rechaza los cambios (402) */
     readOnly: boolean;
   };
 }

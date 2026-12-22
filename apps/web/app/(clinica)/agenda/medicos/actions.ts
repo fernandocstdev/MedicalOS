@@ -50,7 +50,7 @@ function providerErrorState(error: unknown, values: Record<string, string>): For
         ? { values, fieldErrors: { licenseNumber: 'Ya hay un médico con esta cédula' } }
         : { values, fieldErrors: { userId: 'Este usuario ya tiene perfil de médico' } };
     }
-    if (error.status === 403) return { values, formError: 'No tienes permiso o se alcanzó el límite de médicos de tu plan.' };
+    if (error.status === 403) return { values, formError: 'No tienes permiso o llegaste al número de médicos de tu plan. Puedes cambiarlo en Configuración → Plan.' };
     if (error.status === 404) return { values, fieldErrors: { userId: 'El usuario ya no está activo' } };
     if (error.status === 400) return { values, fieldErrors: firstErrorPerField(apiIssues(error)) };
   }
