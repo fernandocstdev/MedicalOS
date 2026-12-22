@@ -1,11 +1,13 @@
 import { BanknoteIcon, CalendarDaysIcon, CalendarPlusIcon, ChartColumnIcon, ClockAlertIcon, FolderOpenIcon, UserPlusIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { ACTIVITY_REPORT_ROLES, AGENDA_ROLES, ARCO_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, ENCOUNTER_WRITE_ROLES, hasRole, INCOME_REPORT_ROLES, PAYMENT_METHOD_LABELS, PAYMENT_METHODS, type UserRoleName } from '@medicalos/types';
+import { redirect } from 'next/navigation';
+import { ACTIVITY_REPORT_ROLES, AGENDA_ROLES, ARCO_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, CLINIC_SETTINGS_ROLES, ENCOUNTER_WRITE_ROLES, hasRole, INCOME_REPORT_ROLES, PAYMENT_METHOD_LABELS, PAYMENT_METHODS, type UserRoleName } from '@medicalos/types';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { capitalize, doctorName, formatShortDay, formatTime, localDateOf, minutesOfDay, shiftDate, todayIn, weekStart, type Appointment } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
 import { deadlineOf, type ArcoRequest } from '@/lib/arco';
 import type { CashOverview, CashSessionDetail, ChargeSummary } from '@/lib/billing';
+import { SETUP_PATH, type Onboarding } from '@/lib/onboarding';
 import { formatPeriod, type ActivityReport, type DraftEncounter, type IncomeReport, type RecentPatient } from '@/lib/reports';
 import { formatPrice } from '@/lib/services';
 import { getMe } from '@/lib/session';
@@ -17,6 +19,7 @@ import {
 } from './home-sections';
 import { PeriodSelect } from './period-select';
 import { QuickMenu } from './quick-menu';
+import { SetupPanel } from './setup-panel';
 import { TrendPanel, type TrendView } from './trend-panel';
 
 /** Solicitudes ARCO pendientes que ya vencieron o vencen pronto; solo para el administrador. */
@@ -109,7 +112,7 @@ export default async function HomePage(props: PageProps<'/'>) {
   const seesIncome   = hasRole(role, INCOME_REPORT_ROLES);
   const seesActivity = hasRole(role, ACTIVITY_REPORT_ROLES);
 
-  const [arco, appointments, drafts, recent, income, lastIncome, activity, lastActivity, pending, cash] = await Promise.all([
+  const [arco, appointments, drafts, recent, income, lastIncome, activity, lastActivity, pending, cash, onboarding] = await Promise.all([
     hasRole(role, ARCO_ROLES) ? arcoAlert(timeZone) : null,
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ from: dayPeriod === 'semana' ? monday : today, to: shiftDate(today, UPCOMING_DAYS), ...(ownProvider ? { providerId: ownProvider } : {}) })}`)
@@ -122,7 +125,10 @@ export default async function HomePage(props: PageProps<'/'>) {
     seesActivity ? activityBetween(before.from, before.to) : null,
     hasRole(role, BILLING_READ_ROLES) ? apiFetch<ChargeSummary[]>('/charges?status=pending') : null,
     usesCash ? apiFetch<CashOverview>('/cash-sessions') : null,
+    hasRole(role, CLINIC_SETTINGS_ROLES) ? apiFetch<Onboarding>('/clinic/onboarding') : null,
   ]);
+  // Clínica recién registrada: primero el asistente de configuración
+  if (onboarding && !onboarding.completed) redirect(SETUP_PATH);
 
   const isToday  = (item: Appointment) => localDateOf(item.startsAt, timeZone) === today;
   const ofToday  = appointments.filter(isToday);
@@ -270,6 +276,7 @@ export default async function HomePage(props: PageProps<'/'>) {
           </AlertDescription>
         </Alert>
       )}
+      {onboarding && <SetupPanel onboarding={onboarding} />}
 
       <div className={COLUMNS}>
         <div className={COLUMN}>

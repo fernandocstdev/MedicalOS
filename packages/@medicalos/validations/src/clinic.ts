@@ -1,3 +1,4 @@
+import { CLINIC_TIME_ZONES, type ClinicTimeZone } from '@medicalos/types';
 import { z } from 'zod';
 import { phoneSchema } from './patient';
 
@@ -12,3 +13,12 @@ export const privacyNoticeSettingsSchema = z.object({
 }).strict();
 
 export type PrivacyNoticeSettingsInput = z.infer<typeof privacyNoticeSettingsSchema>;
+
+const TIME_ZONES = CLINIC_TIME_ZONES.map(({ value }) => value) as [ClinicTimeZone, ...ClinicTimeZone[]];
+
+/** Datos generales de la clínica: hoy, su zona horaria. */
+export const clinicSettingsSchema = z.object({
+  timezone: z.enum(TIME_ZONES, { error: 'Selecciona la zona horaria' }),
+}).strict();
+
+export type ClinicSettingsInput = z.infer<typeof clinicSettingsSchema>;

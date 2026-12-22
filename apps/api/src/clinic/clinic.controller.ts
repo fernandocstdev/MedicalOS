@@ -1,6 +1,8 @@
-import { Body, Controller, Get, Headers, Inject, NotFoundException, Patch } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Inject, NotFoundException, Patch, Post } from '@nestjs/common';
 import { CLINIC_SETTINGS_ROLES, resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
-import { privacyNoticeSettingsSchema, type PrivacyNoticeSettingsInput } from '@medicalos/validations';
+import {
+  clinicSettingsSchema, privacyNoticeSettingsSchema, type ClinicSettingsInput, type PrivacyNoticeSettingsInput,
+} from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { Public } from '../auth/public.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
@@ -46,5 +48,39 @@ export class ClinicController {
     @Body(new ZodValidationPipe(privacyNoticeSettingsSchema)) input: PrivacyNoticeSettingsInput,
   ) {
     return this.clinic.updatePrivacyNotice(tenant, input);
+  }
+
+  /** Zona horaria. 409 `HAS_APPOINTMENTS` si ya hay citas: cambiarla las movería de hora. */
+  @Patch('settings')
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  @Audit({ action: 'clinic.settings.update', entityType: 'Tenant', entityId: 'response.id' })
+  updateSettings(
+    @CurrentContext() { db, tenant }: RequestContext,
+    @Body(new ZodValidationPipe(clinicSettingsSchema)) input: ClinicSettingsInput,
+  ) {
+    return this.clinic.updateSettings(db, tenant, input);
+  }
+
+  /** Qué falta por configurar: lo usan el asistente inicial y la lista "Primeros pasos". */
+  @Get('onboarding')
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  onboarding(@CurrentContext() { db, tenant }: RequestContext) {
+    return this.clinic.onboarding(db, tenant);
+  }
+
+  /** El asistente se terminó o se dejó para después: ya no se abre al entrar. */
+  @Post('onboarding/completion')
+  @HttpCode(204)
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  completeOnboarding(@CurrentContext() { tenant }: RequestContext) {
+    return this.clinic.completeOnboarding(tenant);
+  }
+
+  /** Oculta la lista "Primeros pasos" del inicio. */
+  @Post('onboarding/hidden-list')
+  @HttpCode(204)
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  hideSetupList(@CurrentContext() { tenant }: RequestContext) {
+    return this.clinic.hideSetupList(tenant);
   }
 }

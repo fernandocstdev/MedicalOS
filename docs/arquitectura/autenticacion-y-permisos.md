@@ -147,7 +147,7 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `PATCH /encounters/:id`, `POST /encounters/:id/signature`, `POST /encounters/:id/addenda` | Ver abajo | Ver abajo | — | — | — |
 | `GET /patients/:id/documents`, `GET`/`POST /encounters/:id/documents`, `GET /documents/:id`, `POST /documents/:id/cancellation` | Ver abajo | Ver abajo | — | — | — |
 | `GET /specialties` | ✓ | ✓ | ✓ | ✓ | — |
-| `PATCH /clinic/privacy-notice` | ✓ | — | — | — | — |
+| `PATCH /clinic/privacy-notice`, `PATCH /clinic/settings`, `GET /clinic/onboarding`, `POST /clinic/onboarding/*` | ✓ | — | — | — | — |
 | `GET /users`, `GET /users/:id`, `POST /users`, `PATCH /users/:id`, `POST`/`DELETE /users/:id/invitation` | ✓ | — | — | — | — |
 | `GET /providers`, `GET /providers/:id`, `GET /providers/availability`, `GET /providers/:id/availability` | ✓ | ✓ | ✓ | ✓ | — |
 | `POST /providers`, `PATCH /providers/:id` | ✓ | — | — | — | — |

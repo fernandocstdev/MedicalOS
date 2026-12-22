@@ -18,10 +18,12 @@ interface Props {
   cancelHref?: string;
   /** Especialidades del catálogo, como sugerencias */
   specialties: string[];
+  /** Texto del botón, si no es el de siempre */
+  submitLabel?: string;
 }
 
 /** Alta y edición del perfil del médico: especialidad, cédula y duración de la consulta. */
-export function ProviderProfileForm({ action, initial, users, cancelHref, specialties }: Props) {
+export function ProviderProfileForm({ action, initial, users, cancelHref, specialties, submitLabel }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const isNew = Boolean(users);
   const value = (name: string) =>
@@ -65,7 +67,7 @@ export function ProviderProfileForm({ action, initial, users, cancelHref, specia
       <div className="flex justify-end gap-2">
         {cancelHref && <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>}
         <Button type="submit" disabled={pending}>
-          {pending ? 'Guardando…' : isNew ? 'Agregar médico' : 'Guardar perfil'}
+          {pending ? 'Guardando…' : submitLabel ?? (isNew ? 'Agregar médico' : 'Guardar perfil')}
         </Button>
       </div>
     </form>

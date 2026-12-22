@@ -53,6 +53,10 @@ model Tenant {
   privacyEmail           String?   @map("privacy_email") @db.VarChar(320)
   privacyPhone           String?   @map("privacy_phone") @db.VarChar(20)
   privacyNoticeUpdatedAt DateTime? @map("privacy_notice_updated_at") @db.Timestamptz(3)
+  /// Cuándo se terminó o se cerró el asistente de configuración inicial; vacío = se abre al entrar
+  onboardingCompletedAt  DateTime? @map("onboarding_completed_at") @db.Timestamptz(3)
+  /// Cuándo se ocultó la lista "Primeros pasos" del inicio
+  setupListHiddenAt      DateTime? @map("setup_list_hidden_at") @db.Timestamptz(3)
   /// Cuenta de Clerk que la registró desde el autoservicio (vacío si se dio de alta con el script)
   createdByClerkUserId   String?   @map("created_by_clerk_user_id")
   createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

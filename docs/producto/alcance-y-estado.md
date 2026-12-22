@@ -205,7 +205,8 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
   - Sucursales (nombre, domicilio, teléfono) y sus consultorios; alta, edición y desactivación.
   - Catálogo de servicios y tipos de consulta con duración, precio y médicos que los ofrecen.
   - Apariencia: modo claro, oscuro o el del sistema, por persona y navegador (cualquier rol).
-  - La zona horaria existe en la base, sin pantalla.
+  - Asistente de configuración inicial y lista "Primeros pasos" ([detalle](../arquitectura/registro-de-clinicas.md#configuración-inicial)).
+  - Zona horaria: se elige en el asistente, antes de tener citas.
 - Falta:
   - General: nombre comercial, logotipo, datos fiscales y horarios de atención.
   - Clínica: especialidades, formularios, plantillas de

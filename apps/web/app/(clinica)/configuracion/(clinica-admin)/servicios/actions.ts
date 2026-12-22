@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createServiceSchema, updateServiceSchema } from '@medicalos/validations';
 import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { setupHref } from '@/lib/onboarding';
 import type { Service } from '@/lib/services';
 
 export interface ServiceFormState {
@@ -41,7 +42,8 @@ function errorState(error: unknown, values: Record<string, string>): ServiceForm
   throw error;
 }
 
-export async function createService(_prev: ServiceFormState, formData: FormData): Promise<ServiceFormState> {
+/** Crea el servicio: devuelve los errores para el formulario, o `null` si se creó. */
+async function insertService(formData: FormData): Promise<ServiceFormState | null> {
   const { values, input } = readForm(formData);
   const parsed = createServiceSchema.safeParse(input);
   if (!parsed.success) return { values, fieldErrors: firstErrorPerField(parsed.error.issues) };
@@ -52,7 +54,20 @@ export async function createService(_prev: ServiceFormState, formData: FormData)
     return errorState(error, values);
   }
   revalidatePath('/', 'layout');
+  return null;
+}
+
+export async function createService(_prev: ServiceFormState, formData: FormData): Promise<ServiceFormState> {
+  const errors = await insertService(formData);
+  if (errors) return errors;
   redirect('/configuracion/servicios');
+}
+
+/** Configuración inicial: se queda en el paso, por si hay más servicios que agregar. */
+export async function createServiceInSetup(_prev: ServiceFormState, formData: FormData): Promise<ServiceFormState> {
+  const errors = await insertService(formData);
+  if (errors) return errors;
+  redirect(setupHref('servicios'));
 }
 
 /** Envía solo lo que cambió, para que la bitácora registre exactamente qué se modificó. */

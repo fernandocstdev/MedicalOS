@@ -10,8 +10,13 @@ import { savePrivacySettings, type PrivacySettingsState } from './actions';
 
 type FieldName = 'legalName' | 'privacyAddress' | 'privacyEmail' | 'privacyPhone';
 
-export function PrivacyForm({ initial }: { initial: Record<FieldName, string> }) {
-  const [state, formAction, pending] = useActionState<PrivacySettingsState, FormData>(savePrivacySettings, {});
+interface Props {
+  initial: Record<FieldName, string>;
+  action?: typeof savePrivacySettings;
+}
+
+export function PrivacyForm({ initial, action = savePrivacySettings }: Props) {
+  const [state, formAction, pending] = useActionState<PrivacySettingsState, FormData>(action, {});
   const error = (name: FieldName) => state.fieldErrors?.[name];
 
   const field = (name: FieldName, label: string, props: React.ComponentProps<typeof Input>, hint?: string) => (
