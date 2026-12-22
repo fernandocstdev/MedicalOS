@@ -54,7 +54,7 @@ function apiErrorState(error: unknown, values: Record<string, string>): PatientF
       if (code === 'POSSIBLE_DUPLICATE' && patients) return { values, duplicates: patients };
       if (code === 'CURP_TAKEN') return { values, fieldErrors: { curp: 'Ya existe un paciente con esta CURP' } };
     }
-    if (error.status === 403) return { values, formError: 'No tienes permiso o se alcanzó el límite de pacientes de tu plan.' };
+    if (error.status === 403) return { values, formError: 'Tu rol no puede registrar pacientes.' };
     if (error.status === 400) {
       const errors = (error.body as { errors?: { path: string; message: string }[] } | undefined)?.errors ?? [];
       return { values, fieldErrors: firstErrorPerField(errors.map((e) => ({ path: [e.path], message: e.message }))) };

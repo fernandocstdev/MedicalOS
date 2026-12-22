@@ -25,7 +25,7 @@ export default async function SignupPage() {
         <CardHeader>
           <CardTitle className="text-[22px] tracking-tight"><h1>Registra tu clínica</h1></CardTitle>
           <CardDescription>
-            Tendrás {config.trialDays} días de prueba gratis en el plan Starter. Después podrás invitar a tu equipo desde Configuración.
+            Tendrás {config.trialDays} días de prueba gratis, sin registrar una tarjeta. Después podrás invitar a tu equipo desde Configuración.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

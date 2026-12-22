@@ -11,6 +11,7 @@ import {
   type UpdateRoomInput,
 } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
+import { AllowedInReadOnly } from '../auth/read-only.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
 import { Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -43,7 +44,9 @@ export class BranchesController {
     return this.branches.create(db, tenant.plan as PlanType, input);
   }
 
+  // Disponible en solo lectura: para contratar un plan menor primero hay que cerrar las que sobran
   @Patch(':id')
+  @AllowedInReadOnly()
   @Roles(...BRANCH_ADMIN_ROLES)
   @Audit({ action: 'branch.update', entityType: 'Branch' })
   update(

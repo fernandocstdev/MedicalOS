@@ -1,5 +1,5 @@
 /**
- * Consulta o cambia la suscripción de una clínica mientras no haya cobro en línea.
+ * Consulta o cambia a mano la suscripción de una clínica que no paga con Stripe.
  *
  * Uso:
  *   pnpm db:tenant:plan                                   lista las clínicas
@@ -54,6 +54,7 @@ async function main(): Promise<void> {
     console.log(describe(tenant));
     if (!plan && extend === undefined && !activate) return;
 
+    if (tenant.stripeSubscriptionId) throw new Error('Esta clínica paga con Stripe: su plan y su estado se cambian allá y llegan solos');
     // Extender no debe regresar a prueba a una clínica activa, ni reabrir una suspendida
     if (extend !== undefined && tenant.status !== 'TRIALING') throw new Error('Solo se extiende la prueba de una clínica en prueba');
     const updated = await db.tenant.update({

@@ -40,7 +40,7 @@ Principios de producto:
 | Seguridad por roles y permisos | Parcial | `@Roles()` por endpoint. Sin permisos por sucursal o expediente ni pantalla para gestionarlos |
 | Multiespecialidad | Pendiente | `providers.specialty` es texto libre; no hay formularios por especialidad |
 | Sucursales y consultorios | Hecho | Configuración, turnos por sucursal y consultorio, filtro y vista por consultorio en la agenda |
-| Módulos activables por plan | Parcial | `PLAN_LIMITS` limita médicos y pacientes; no activa ni desactiva módulos |
+| Módulos activables por plan | Parcial | `PLAN_LIMITS` limita médicos y sucursales; no activa ni desactiva módulos |
 | Trazabilidad de cambios | Hecho | Bitácora append-only. Ver [auditoría](../arquitectura/auditoria.md) |
 | Protección de datos de pacientes | Parcial | Ver [punto 13](#13-seguridad-y-cumplimiento-normativo--parcial) y [normativa](../cumplimiento/normativa.md) |
 | Responsive (PC, tablet, móvil) | Hecho en lo construido | Tailwind v4 + shadcn/ui |
@@ -327,7 +327,7 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 3. ~~**Llegada del paciente**~~: hecho.
 4. ~~**Usuarios**~~: hecho.
 5. ~~**Registro de clínicas (autoservicio)**~~: hecho ([detalle](../arquitectura/registro-de-clinicas.md)).
-   El cobro (Stripe) va aparte, antes de abrirlo al público.
+   También el [cobro con Stripe](../arquitectura/suscripcion-y-cobro.md).
 6. ~~**ADR de formularios por especialidad**~~: hecho
    ([ADR 0007](../adr/0007-formularios-por-especialidad.md)).
 7. ~~**Ficha ampliada**~~: hecho. Datos personales, contacto de emergencia, antecedentes, alergias y
@@ -346,19 +346,18 @@ facturación CFDI, IA y telemedicina.
 
 ## Planes de suscripción
 
-Los límites viven en [`PLAN_LIMITS`](../../packages/@medicalos/types/src/index.ts) y la API los aplica
-al crear registros.
+Límites y precios viven en [`PLAN_LIMITS` y `PLAN_PRICES`](../../packages/@medicalos/types/src/index.ts). Todos los planes
+incluyen las mismas funciones; precios en pesos con IVA incluido (aprobados el 22 de diciembre de 2026).
 
-| Plan | Médicos | Pacientes activos | Sucursales activas |
-|---|---|---|---|
-| `STARTER` | 1 | 200 | 1 |
-| `CLINICA` | 3 | 800 | 2 |
-| `PRO` | 10 | Sin límite | Sin límite |
+| Plan | Médicos | Sucursales activas | Al mes | Al año |
+|---|---|---|---|---|
+| Starter (`STARTER`) | 1 | 1 | $449 | $4,490 |
+| Clínica (`CLINICA`) | 5 | 2 | $1,099 | $10,990 |
+| Pro (`PRO`) | 10 | Sin límite | $2,099 | $20,990 |
 
-Se aplican los límites de pacientes, de médicos (perfiles en `providers`) y de sucursales activas
-(al crear o reactivar). Los consultorios no tienen límite. El cobro de la suscripción (Stripe) está reservado en el
-esquema (`stripe_customer_id`, `stripe_subscription_id`) pero no implementado; mientras, la prueba gratis vence en
-solo lectura y se activa a mano ([detalle](../arquitectura/registro-de-clinicas.md#prueba-gratis)).
+Pacientes, consultorios y demás usuarios no tienen límite. La API aplica los límites al crear o reactivar un médico o una
+sucursal; los desactivados no cuentan. La prueba gratis usa los límites de Clínica. Cómo se cobra:
+[suscripción y cobro](../arquitectura/suscripcion-y-cobro.md).
 
 ## Notas
 

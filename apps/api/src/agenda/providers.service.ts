@@ -10,7 +10,6 @@ import {
   canManageSchedule,
   FREEING_APPOINTMENT_STATUSES,
   hasRole,
-  PLAN_LIMITS,
   PROVIDER_ELIGIBLE_ROLES,
   type PlanType,
 } from '@medicalos/types';
@@ -22,6 +21,7 @@ import type {
   UpdateProviderInput,
   WeeklyScheduleInput,
 } from '@medicalos/validations';
+import { assertRoomForDoctor } from '../common/plan-limits';
 import { serviceForProvider } from '../services/services.service';
 import { resolveSpecialtyId } from './specialties';
 import { computeSlots } from './availability';
@@ -108,10 +108,7 @@ export class ProvidersService {
     if (!hasRole(user.role, PROVIDER_ELIGIBLE_ROLES)) throw new BadRequestException('User role cannot be a provider');
     if (user.provider) throw new ConflictException('User is already a provider');
 
-    const { maxDoctors } = PLAN_LIMITS[plan];
-    if (Number.isFinite(maxDoctors) && (await db.provider.count()) >= maxDoctors) {
-      throw new ForbiddenException(`Plan limit reached: ${maxDoctors} doctors`);
-    }
+    await assertRoomForDoctor(db, plan);
 
     const specialtyId = await resolveSpecialtyId(db, input.specialty);
     const provider = await withConflictCheck(() => db.provider.create({ data: { ...input, specialtyId }, include: WITH_USER }));

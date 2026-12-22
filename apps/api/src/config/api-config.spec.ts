@@ -77,3 +77,13 @@ describe('loadApiConfig: almacenamiento', () => {
     expect(() => loadApiConfig({ ...BASE_ENV, ...S3, S3_SECRET_KEY: '' })).toThrow(/S3_SECRET_KEY/);
   });
 });
+
+describe('loadApiConfig: cobro con Stripe', () => {
+  const STRIPE = { STRIPE_SECRET_KEY: 'sk_test_1', STRIPE_WEBHOOK_SECRET: 'whsec_1' };
+
+  it('es opcional, pero no a medias', () => {
+    expect(loadApiConfig({ ...BASE_ENV, STRIPE_SECRET_KEY: '' }).stripe).toBeUndefined();
+    expect(loadApiConfig({ ...BASE_ENV, ...STRIPE }).stripe).toEqual({ secretKey: 'sk_test_1', webhookSecret: 'whsec_1' });
+    expect(() => loadApiConfig({ ...BASE_ENV, ...STRIPE, STRIPE_WEBHOOK_SECRET: '' })).toThrow(/STRIPE_WEBHOOK_SECRET/);
+  });
+});

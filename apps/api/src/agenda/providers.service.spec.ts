@@ -70,6 +70,9 @@ describe('ProvidersService.create', () => {
     const { db, provider } = mockDb();
     provider.count.mockResolvedValue(1);
     await expect(service.create(db, PlanType.STARTER, input)).rejects.toThrow(ForbiddenException);
+    expect(provider.count).toHaveBeenCalledWith({ where: { user: { isActive: true } } });
+    provider.count.mockResolvedValue(5);
+    await expect(service.create(db, PlanType.CLINICA, input)).rejects.toMatchObject({ response: { code: 'PLAN_LIMIT' } });
     provider.count.mockResolvedValue(9);
     await expect(service.create(db, PlanType.PRO, input)).resolves.toBeDefined();
   });

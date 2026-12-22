@@ -1,65 +1,97 @@
-import { PLAN_LABELS, PLAN_LIMITS, type PlanType } from '@medicalos/types';
+import { PLAN_LABELS, type PlanType } from '@medicalos/types';
 import { PageHeader } from '@/components/page-header';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { formatLongDate } from '@/lib/agenda';
-import { getMe } from '@/lib/session';
+import { formatLongDate, localDateOf } from '@/lib/agenda';
+import { ApiError, apiFetch } from '@/lib/api-client';
+import { getMe, type Me } from '@/lib/session';
+import { formatPrice, type Subscription } from '@/lib/subscription';
+import { PlanPicker } from './plan-picker';
+import { PortalButton } from './portal-button';
 
-const STATUS_LABELS: Record<string, string> = { TRIALING: 'Prueba gratis', ACTIVE: 'Activo', PAST_DUE: 'Pago pendiente' };
+/** `null` si no se pudo consultar a Stripe: la página se muestra igual, sin los botones de pago. */
+async function readSubscription(): Promise<Subscription | null> {
+  try {
+    return await apiFetch<Subscription>('/subscription');
+  } catch (error) {
+    if (error instanceof ApiError && error.status >= 500) return null;
+    throw error;
+  }
+}
 
-const limit = (value: number) => (Number.isFinite(value) ? value.toLocaleString('es-MX') : 'Sin límite');
+function summaryOf({ status, plan, timezone, trial, readOnly }: Me['tenant'], billing: Subscription | null): { title: string; detail: string } {
+  const subscription = billing?.subscription;
+  const day = (iso: string) => formatLongDate(localDateOf(iso, timezone));
+  if (subscription) {
+    const { interval, renewsAt, endsAt, inTrial, paymentDue } = subscription;
+    const price = subscription.price === null ? null : `${formatPrice(subscription.price)} al ${interval === 'month' ? 'mes' : 'año'}`;
+    return {
+      title:  `Plan ${PLAN_LABELS[subscription.plan]}`,
+      detail: paymentDue ? 'No pudimos cobrar tu suscripción. Actualiza tu forma de pago para no perder el acceso.'
+        : endsAt ? `La suscripción está cancelada. Puedes seguir trabajando hasta el ${day(endsAt)}; después, la clínica quedará en solo lectura.`
+        : inTrial ? `Sigues en tu prueba gratis. El primer cobro${price ? `, de ${price},` : ''} será el ${day(renewsAt!)}.`
+        : `${price ?? 'Tienes un descuento'}. El próximo cobro será el ${day(renewsAt!)}.`,
+    };
+  }
+  if (readOnly) {
+    return {
+      title:  trial ? `La prueba gratis terminó el ${formatLongDate(trial.endsOn)}` : 'La suscripción terminó',
+      detail: 'Tus expedientes siguen aquí y puedes consultarlos y descargarlos. Para volver a registrar pacientes, citas y cobros, contrata un plan.',
+    };
+  }
+  if (trial) {
+    return {
+      title:  trial.daysLeft === 0 ? 'Tu prueba gratis termina hoy' : trial.daysLeft === 1 ? 'Tu prueba gratis termina mañana' : `Te quedan ${trial.daysLeft} días de prueba gratis`,
+      detail: `Estás probando el plan ${PLAN_LABELS[plan as PlanType]} hasta el ${formatLongDate(trial.endsOn)}. ${billing?.enabled ? 'Si contratas antes, no se te cobra hasta ese día. ' : ''}Si no contratas, no se borra nada: la clínica queda en solo lectura.`,
+    };
+  }
+  return { title: `Plan ${PLAN_LABELS[plan as PlanType]}`, detail: status === 'TRIALING' ? 'Prueba sin fecha límite.' : 'Tu plan está activo.' };
+}
 
-/** Plan de la clínica, hasta cuándo dura la prueba y cómo activarla. Mientras no haya cobro en línea, por correo. */
-export default async function PlanPage() {
-  const { tenant } = await getMe();
-  const { trial, readOnly } = tenant;
-  const limits  = PLAN_LIMITS[tenant.plan as PlanType];
+/** Plan de la clínica: qué tiene, hasta cuándo, y contratar o cambiar. El pago ocurre en las páginas de Stripe. */
+export default async function PlanPage({ searchParams }: { searchParams: Promise<{ pago?: string }> }) {
+  // Primero la suscripción: al consultarla la API pone al día a la clínica. Sin `getMe`, que quizá ya la leyó antes
+  const billing = await readSubscription();
+  const [{ tenant }, { pago }] = await Promise.all([apiFetch<Me>('/me'), searchParams]);
+  const subscription = billing?.subscription ?? null;
+  const { title, detail } = summaryOf(tenant, billing);
   const support = process.env.SUPPORT_EMAIL?.trim();
-  const subject = encodeURIComponent(`Activar ${tenant.name} (${tenant.slug})`);
-
-  const rows = [
-    { label: 'Estado', value: readOnly ? 'Prueba terminada · Solo lectura' : STATUS_LABELS[tenant.status] ?? tenant.status },
-    ...(trial ? [{ label: readOnly ? 'Terminó el' : 'Último día de prueba', value: formatLongDate(trial.endsOn) }] : []),
-    { label: 'Médicos', value: limit(limits.maxDoctors) },
-    { label: 'Pacientes activos', value: limit(limits.maxPatients) },
-    { label: 'Sucursales activas', value: limit(limits.maxBranches) },
-  ];
+  // Sin cobro en línea, contratar o cambiar de plan se pide a MedicalOS
+  const request = tenant.status === 'ACTIVE' ? 'cambiar de plan' : 'contratar';
+  const subject = encodeURIComponent(`${tenant.name} (${tenant.slug}): ${request}`);
 
   return (
-    <div className="max-w-2xl">
-      <PageHeader title="Plan" description="Lo que incluye tu suscripción a MedicalOS." />
-      <div className="flex flex-col gap-4">
-        <Card>
-          <CardHeader><CardTitle><h2>{PLAN_LABELS[tenant.plan as PlanType]}</h2></CardTitle></CardHeader>
-          <CardContent>
-            <dl className="flex flex-col divide-y">
-              {rows.map(({ label, value }) => (
-                <div key={label} className="flex flex-wrap justify-between gap-x-4 py-2 first:pt-0 last:pb-0">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-medium">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </CardContent>
-        </Card>
+    <div className="max-w-5xl">
+      <PageHeader title="Plan" description="Tu suscripción a MedicalOS." />
+      <div className="flex flex-col gap-8">
+        {pago === 'listo' && (
+          <Alert role="status">
+            <AlertDescription>{subscription ? 'Listo, tu plan quedó actualizado.' : 'Estamos confirmando tu pago. Recarga la página en un momento.'}</AlertDescription>
+          </Alert>
+        )}
+        {!billing && <Alert variant="destructive"><AlertDescription>No pudimos consultar tu suscripción. Intenta de nuevo en unos minutos.</AlertDescription></Alert>}
 
-        {trial && (
-          <Card>
-            <CardHeader>
-              <CardTitle><h2>{readOnly ? 'Activa tu clínica' : 'Al terminar la prueba'}</h2></CardTitle>
-              <CardDescription>
-                {readOnly
-                  ? 'Tus expedientes siguen aquí y puedes consultarlos y descargarlos. Para volver a registrar pacientes, citas y cobros, activa tu plan.'
-                  : 'No se borra nada: podrás consultar y descargar tus expedientes, pero no registrar pacientes, citas ni cobros hasta activar tu plan.'}
-              </CardDescription>
-            </CardHeader>
+        <Card>
+          <CardHeader>
+            <CardTitle><h2>{title}</h2></CardTitle>
+            <CardDescription>{detail}</CardDescription>
+          </CardHeader>
+          {subscription && (
+            <CardContent>
+              <PortalButton label={subscription.paymentDue ? 'Actualizar forma de pago' : 'Forma de pago, recibos y cancelación'} primary={subscription.paymentDue} />
+            </CardContent>
+          )}
+          {billing && !billing.enabled && (
             <CardContent>
               {support
-                ? <Button asChild><a href={`mailto:${support}?subject=${subject}`}>Escríbenos para activarla</a></Button>
-                : <p>Contacta a tu asesor de MedicalOS para activarla.</p>}
+                ? <Button asChild><a href={`mailto:${support}?subject=${subject}`}>Escríbenos para {request}</a></Button>
+                : <p>Contacta a tu asesor de MedicalOS para {request}.</p>}
             </CardContent>
-          </Card>
-        )}
+          )}
+        </Card>
+
+        <PlanPicker current={subscription} canBuy={billing?.enabled ?? false} />
       </div>
     </div>
   );

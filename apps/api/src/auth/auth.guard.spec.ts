@@ -105,6 +105,11 @@ describe('AuthGuard', () => {
     await expect(guard.canActivate(contextFor(validHeaders).ctx)).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('una suscripción terminada sí entra: queda en solo lectura, no bloqueada', async () => {
+    const { guard } = setup({ tenant: { ...activeTenant, status: 'CANCELLED' } });
+    await expect(guard.canActivate(contextFor(validHeaders).ctx)).resolves.toBe(true);
+  });
+
   it('401 sin token o con token inválido', async () => {
     const { guard } = setup();
     await expect(guard.canActivate(contextFor({ ...validHeaders, authorization: undefined }).ctx))

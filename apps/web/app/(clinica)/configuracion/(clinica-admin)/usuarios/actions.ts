@@ -37,6 +37,9 @@ function errorMessage(error: unknown): { field?: string; message: string } | nul
   if (!(error instanceof ApiError)) return null;
   const blocked = blockedMessage(error);
   if (blocked) return { message: blocked };
+  if (error.status === 403 && (error.body as { code?: string } | undefined)?.code === 'PLAN_LIMIT') {
+    return { message: 'Llegaste al número de médicos de tu plan. Cambia de plan o desactiva a otro médico.' };
+  }
   if (error.status === 403) return { message: 'Solo un administrador puede administrar al personal.' };
   if (error.status === 404) return { message: 'Esa persona ya no existe. Recarga la página.' };
   if (error.status === 502) return { message: 'No se pudo enviar la invitación. Intenta de nuevo en unos minutos.' };

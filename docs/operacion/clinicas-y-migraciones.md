@@ -40,7 +40,8 @@ pnpm db:tenant:plan --slug clinicaabc --activate     # deja de estar en prueba
 pnpm db:tenant:plan --slug clinicaabc --plan CLINICA # cambia el plan; se combina con los anteriores
 ```
 
-`--activate` también reactiva una clínica suspendida o cancelada. Qué pasa al vencer la prueba:
+Es para clínicas que no pagan en línea (pilotos, acuerdos): el comando rechaza a las que pagan con Stripe, cuyo estado
+llega de allá. `--activate` también reactiva una clínica suspendida o cancelada. Qué pasa al vencer la prueba:
 [prueba gratis](../arquitectura/registro-de-clinicas.md#prueba-gratis).
 
 Para suspender una clínica hay que editar `public.tenants` directamente. No hay
@@ -96,7 +97,7 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `SIGNUP_ACCESS_CODE` | api | Si se define, registrar una clínica pide este código (piloto). Vacía = registro abierto |
 | `INTERNAL_API_KEY` | api, web | Clave compartida, la misma en ambos (texto largo al azar). Con ella la bitácora guarda la IP de la persona; sin ella, la del servidor web (la API avisa en el log). En producción es obligatoria |
 | `CLIENT_IP_SOURCE_HEADER` | web | Encabezado con la IP real que pone el proxy del proveedor, p. ej. `cf-connecting-ip`. Vacía = último valor de `x-forwarded-for` |
-| `SUPPORT_EMAIL` | web | Correo al que escribe una clínica para activar su plan. Vacía = Configuración → Plan no muestra el enlace |
+| `SUPPORT_EMAIL` | web | Correo para contratar mientras no esté configurado Stripe. Vacía = Configuración → Plan no muestra el enlace |
 | `API_URL` | web | URL de la API para las llamadas server-side |
 | `PORT` | api | Default 3001 |
 | `REDIS_URL` | api | Redis para los límites de uso. Sin ella la API arranca sin límites (avisa en el log); en producción es obligatoria |
@@ -104,7 +105,8 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `RATE_LIMIT_WRITE_PER_MINUTE` | api | Cambios por usuario por minuto. Default 60 |
 | `RATE_LIMIT_PUBLIC_PER_MINUTE` | api | Peticiones sin sesión por clínica por minuto. Default 120 |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | api | Almacenamiento de [archivos](../arquitectura/archivos.md). El navegador usa `S3_ENDPOINT` directo: debe ser público. Van todas o ninguna; sin ellas la API arranca con los archivos desactivados (avisa en el log). `S3_REGION` es opcional, default `auto` |
-| `STRIPE_*`, `RESEND_API_KEY`, `TWILIO_*` | — | Reservadas para cobro, correo y SMS |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | api | [Cobro de la suscripción](../arquitectura/suscripcion-y-cobro.md). Van las dos o ninguna; sin ellas los planes se activan a mano |
+| `RESEND_API_KEY`, `TWILIO_*` | — | Reservadas para correo y SMS |
 
 Las variables que afectan el build están en `globalEnv` de [`turbo.json`](../../turbo.json); si
 agregas una que cambie la salida del build, agrégala ahí para que la caché de Turbo la considere.

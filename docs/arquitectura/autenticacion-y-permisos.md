@@ -51,12 +51,13 @@ Tres guards globales, registrados en este orden en
 ### `AuthGuard`
 
 [`auth.guard.ts`](../../apps/api/src/auth/auth.guard.ts). Todo endpoint es privado salvo los
-marcados con `@Public()` (hoy `GET /health` y `GET /clinic/privacy-notice`). Los endpoints de la
+marcados con `@Public()` (hoy `GET /health`, `GET /clinic/privacy-notice` y
+`POST /webhooks/stripe`, que valida la firma de Stripe). Los endpoints de la
 cuenta (`/account`, fuera de cualquier clínica) llevan `@SessionOnly()`: solo verifican el token y
 que su `azp` sea uno de `CLERK_AUTHORIZED_PARTIES`, y adjuntan `request.session`
 ([registro de clínicas](registro-de-clinicas.md)).
 
-1. Resuelve el tenant por slug. No existe → 404. `SUSPENDED`/`CANCELLED` → 403.
+1. Resuelve el tenant por slug. No existe → 404. `SUSPENDED` → 403.
 2. Lee `Authorization: Bearer <token>` y lo verifica con Clerk (`verifyToken`: firma, expiración).
    Falta o es inválido → 401.
 3. Valida el claim `azp` (origen donde se emitió el token) con
@@ -92,8 +93,8 @@ remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) 
 
 ### `ReadOnlyGuard`
 
-[`read-only.guard.ts`](../../apps/api/src/auth/read-only.guard.ts). Con la prueba vencida, los cambios responden
-402 `TRIAL_ENDED`. Un endpoint que deba seguir disponible lleva `@AllowedInReadOnly()`; la lista está en
+[`read-only.guard.ts`](../../apps/api/src/auth/read-only.guard.ts). Con la prueba vencida o la suscripción
+terminada, los cambios responden 402 (`TRIAL_ENDED` o `SUBSCRIPTION_ENDED`). Un endpoint que deba seguir disponible lleva `@AllowedInReadOnly()`; la lista está en
 [prueba gratis](registro-de-clinicas.md#prueba-gratis) y una prueba automática la fija.
 
 ## Roles actuales

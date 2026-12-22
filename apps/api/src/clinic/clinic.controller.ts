@@ -13,8 +13,6 @@ import { API_CONFIG, type ApiConfig } from '../config/api-config';
 import { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 import { ClinicService, toPrivacyNotice, type PrivacyNoticeDto } from './clinic.service';
 
-const HIDDEN_TENANT_STATUSES = new Set(['SUSPENDED', 'CANCELLED']);
-
 /** Configuración de la clínica. */
 @Controller('clinic')
 export class ClinicController {
@@ -37,7 +35,7 @@ export class ClinicController {
     const slug   = resolveTenantSlug(slugHeader, host, this.config.tenantBaseDomain);
     const tenant = slug ? await this.tenantDirectory.findBySlug(slug) : null;
     // Mismo 404 para inexistente y suspendida: no revelar qué clínicas existen
-    if (!tenant || HIDDEN_TENANT_STATUSES.has(tenant.status)) throw new NotFoundException('Tenant not found');
+    if (!tenant || tenant.status === 'SUSPENDED') throw new NotFoundException('Tenant not found');
     return toPrivacyNotice(tenant);
   }
 

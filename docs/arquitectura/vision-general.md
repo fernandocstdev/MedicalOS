@@ -14,8 +14,8 @@
 | Monorepo | Turborepo + pnpm 10, Node 22 |
 | CI | GitHub Actions |
 
-Servicios reservados en `.env.example` pero sin código todavía: Stripe (cobro de suscripción),
-Resend (correo) y Twilio (SMS/WhatsApp).
+El cobro de la suscripción usa Stripe ([detalle](suscripcion-y-cobro.md)). Reservados en `.env.example` pero sin código
+todavía: Resend (correo) y Twilio (SMS/WhatsApp).
 
 ## Monorepo
 

@@ -21,7 +21,7 @@ concretos del proveedor.
 | Host | Apunta a | Para qué |
 |---|---|---|
 | `*.medicalos.mx` (comodín) | Web | Un subdominio por clínica: `clinicaabc.medicalos.mx` |
-| `api.medicalos.mx` | API | Llamadas server-side del web |
+| `api.medicalos.mx` | API | Llamadas server-side del web y avisos de Stripe (`/webhooks/stripe`, debe alcanzarse desde internet) |
 
 - Certificado TLS comodín para `*.medicalos.mx` (requiere validación por DNS).
 - `TENANT_BASE_DOMAIN=medicalos.mx` en web y API.
@@ -54,6 +54,7 @@ Ver la tabla completa en [Clínicas y migraciones](clinicas-y-migraciones.md#var
 | `INTERNAL_API_KEY` | ✓ | ✓ | |
 | `CLIENT_IP_SOURCE_HEADER` | ✓ | | |
 | `APP_URL` | | ✓ | |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | | ✓ | |
 | `DATABASE_URL` | | ✓ | ✓ |
 | `DIRECT_URL` | | | ✓ |
 | `TENANT_DATABASE_URL` | | ✓ | ✓ |

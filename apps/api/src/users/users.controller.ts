@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { PROVIDER_ADMIN_ROLES, USER_ADMIN_ROLES } from '@medicalos/types';
+import { PROVIDER_ADMIN_ROLES, USER_ADMIN_ROLES, type PlanType } from '@medicalos/types';
 import { inviteUserSchema, updateUserSchema, type InviteUserInput, type UpdateUserInput } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
@@ -43,11 +43,11 @@ export class UsersController {
   @AllowedInReadOnly()
   @Audit({ action: 'user.update', entityType: 'User' })
   update(
-    @CurrentContext() { db, user }: RequestContext,
+    @CurrentContext() { db, tenant, user }: RequestContext,
     @Param('id', uuid) id: string,
     @Body(new ZodValidationPipe(updateUserSchema)) input: UpdateUserInput,
   ) {
-    return this.users.update(db, user, id, input);
+    return this.users.update(db, tenant.plan as PlanType, user, id, input);
   }
 
   @Post(':id/invitation')
