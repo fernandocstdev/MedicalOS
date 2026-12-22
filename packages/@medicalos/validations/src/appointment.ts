@@ -25,7 +25,7 @@ export const createAppointmentSchema = z.object({
 
 /** Estados a los que se puede mover una cita; `PENDING` es solo el inicial. */
 export const appointmentTargetStatusSchema = z.enum(['CONFIRMED', 'WAITING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'], {
-  errorMap: () => ({ message: 'Estado inválido' }),
+  error: 'Estado inválido',
 });
 
 export const updateAppointmentStatusSchema = z.object({

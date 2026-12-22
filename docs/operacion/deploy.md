@@ -51,6 +51,8 @@ Ver la tabla completa en [Clínicas y migraciones](clinicas-y-migraciones.md#var
 | `CLERK_AUTHORIZED_PARTIES` | | ✓ | |
 | `TENANT_BASE_DOMAIN` | ✓ | ✓ | |
 | `API_URL` | ✓ | | |
+| `INTERNAL_API_KEY` | ✓ | ✓ | |
+| `CLIENT_IP_SOURCE_HEADER` | ✓ | | |
 | `APP_URL` | | ✓ | |
 | `DATABASE_URL` | | ✓ | ✓ |
 | `DIRECT_URL` | | | ✓ |
@@ -74,6 +76,12 @@ Un bucket **privado** (Cloudflare R2, S3 o equivalente), con:
   `patients/`.
 - **Cifrado en reposo** y **respaldo o versiones**: Postgres no incluye los archivos en su respaldo. Si se guardan
   versiones, las fotografías borradas siguen ahí hasta que venzan: ponerles un plazo corto.
+
+## Encabezados de seguridad
+
+El web los envía desde [`next.config.mjs`](../../apps/web/next.config.mjs): impide mostrar el portal dentro de otra
+página, adivinar tipos de archivo y enviar direcciones completas a otros sitios; en producción exige HTTPS por un año
+(HSTS). Falta una política que limite de dónde se cargan los scripts (`script-src`): con Next y Clerk necesita un nonce.
 
 ## Orden de un release
 
@@ -110,5 +118,7 @@ código anterior (agregar antes de quitar).
 - [ ] Límite de conexiones de Postgres dimensionado
       (ver [multi-tenancy](../arquitectura/multi-tenancy.md#un-prismaclient-por-schema)).
 - [ ] Bucket privado con CORS, ciclo de vida de `uploads/`, cifrado y respaldo.
+- [ ] `INTERNAL_API_KEY` en web y API, y comprobar en `audit_logs` que la IP es la de la persona. Elegir en
+      `CLIENT_IP_SOURCE_HEADER` un encabezado que el proveedor sobrescriba siempre: si no, se puede falsificar.
 - [ ] Monitoreo del health check y alertas de errores.
 - [ ] Aviso de privacidad de cada clínica completo antes de registrar pacientes reales.

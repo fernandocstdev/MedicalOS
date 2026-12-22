@@ -74,7 +74,7 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `DATABASE_URL` | db, api | Schema `public` |
 | `DIRECT_URL` | db | Conexión directa para migraciones (sin pooler) |
 | `TENANT_DATABASE_URL` | db, api | Base para las URLs de cada clínica; en local apunta a `tenant_template` |
-| `TENANT_DB_MAX_CLIENTS` | api | Clientes de clínicas abiertos a la vez. Default 20 |
+| `TENANT_DB_MAX_CLIENTS` | api | Clientes de clínicas abiertos a la vez. Default 12 |
 | `TENANT_DB_CONNECTION_LIMIT` | api | Conexiones del pool de cada clínica. Default 3 |
 | `CLERK_SECRET_KEY` | api, web | Obligatoria: la API no arranca sin ella |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | web | |
@@ -82,6 +82,8 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `TENANT_BASE_DOMAIN` | api, web | Dominio raíz para el subdominio de la clínica (`localhost`, `medicalos.mx`) |
 | `APP_URL` | api, web | Origen permitido por CORS y portal raíz; los enlaces a cada clínica se arman con su subdominio |
 | `SIGNUP_ACCESS_CODE` | api | Si se define, registrar una clínica pide este código (piloto). Vacía = registro abierto |
+| `INTERNAL_API_KEY` | api, web | Clave compartida, la misma en ambos (texto largo al azar). Con ella la bitácora guarda la IP de la persona; sin ella, la del servidor web (la API avisa en el log). En producción es obligatoria |
+| `CLIENT_IP_SOURCE_HEADER` | web | Encabezado con la IP real que pone el proxy del proveedor, p. ej. `cf-connecting-ip`. Vacía = último valor de `x-forwarded-for` |
 | `API_URL` | web | URL de la API para las llamadas server-side |
 | `PORT` | api | Default 3001 |
 | `REDIS_URL` | api | Redis para los límites de uso. Sin ella la API arranca sin límites (avisa en el log); en producción es obligatoria |

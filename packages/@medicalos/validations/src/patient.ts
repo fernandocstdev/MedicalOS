@@ -28,10 +28,10 @@ export const dateOfBirthSchema = z
     .refine((value) => value <= new Date().toISOString().slice(0, 10), 'La fecha no puede ser futura'));
 
 export const sexSchema = z.enum(['MALE', 'FEMALE', 'OTHER'], {
-  errorMap: () => ({ message: 'Selecciona una opción' }),
+  error: 'Selecciona una opción',
 });
 
-const optionalEmpty = <T extends z.ZodTypeAny>(schema: T) =>
+const optionalEmpty = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? null : value), schema.nullable().optional());
 
 /** Texto opcional: vacío o solo espacios se guarda como null. */
@@ -40,7 +40,7 @@ export const optionalText = (max: number) => optionalEmpty(
 );
 
 export const maritalStatusSchema = z.enum(['SINGLE', 'MARRIED', 'COHABITING', 'DIVORCED', 'WIDOWED'], {
-  errorMap: () => ({ message: 'Selecciona una opción' }),
+  error: 'Selecciona una opción',
 });
 
 const patientFields = {
@@ -69,7 +69,7 @@ export const createPatientSchema = z.object({
   ...patientFields,
   /** Aviso de privacidad (LFPDPPP): sin consentimiento no se registra al paciente. */
   privacyConsent: z.literal(true, {
-    errorMap: () => ({ message: 'Se requiere el consentimiento del aviso de privacidad' }),
+    error: 'Se requiere el consentimiento del aviso de privacidad',
   }),
   /** Pacientes parecidos que ya se revisaron y no son la misma persona (ver `POSSIBLE_DUPLICATE`) */
   ignoreDuplicates: z.array(z.string().uuid()).max(50).optional(),

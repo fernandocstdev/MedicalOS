@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createVitalSignsSchema, openEncounterSchema, updateEncounterSchema } from './encounter';
 
 const id = '7d1f0c0e-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
-const issues = (value: unknown) => createVitalSignsSchema.safeParse(value).error?.issues.map((i) => `${i.path[0]}: ${i.message}`);
+const issues = (value: unknown) => createVitalSignsSchema.safeParse(value).error?.issues.map((i) => `${String(i.path[0])}: ${i.message}`);
 
 describe('openEncounterSchema', () => {
   it('acepta cita o paciente, no ambos', () => {

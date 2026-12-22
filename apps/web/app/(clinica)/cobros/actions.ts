@@ -46,7 +46,7 @@ function refresh() {
   revalidatePath('/pacientes', 'layout');
 }
 
-async function send(method: 'POST' | 'PATCH', path: string, schema: z.ZodTypeAny, values: unknown): Promise<ActionResult> {
+async function send(method: 'POST' | 'PATCH', path: string, schema: z.ZodType, values: unknown): Promise<ActionResult> {
   const parsed = schema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error);
   try {

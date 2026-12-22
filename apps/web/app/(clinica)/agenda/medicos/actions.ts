@@ -20,7 +20,7 @@ export interface FormState {
   savedAt?:     number;
 }
 
-type Issue = { path: (string | number)[]; message: string };
+type Issue = { path: PropertyKey[]; message: string };
 
 /** Primer error de cada campo; `depth` 2 conserva el índice de un arreglo (`intervals.3`). */
 function firstErrorPerField(issues: Issue[], depth = 1) {

@@ -28,7 +28,7 @@ const vital = (name: VitalName) => {
   const range = `Entre ${min} y ${max} ${unit}`;
   return z.preprocess(
     (value) => (typeof value === 'string' ? (value.trim() === '' ? null : Number(value.trim().replace(',', '.'))) : value),
-    z.number({ invalid_type_error: 'Escribe un número' }).min(min, range).max(max, range)
+    z.number({ error: 'Escribe un número' }).min(min, range).max(max, range)
       .refine((value) => Math.abs(value * 10 ** decimals - Math.round(value * 10 ** decimals)) < 1e-6,
         decimals === 0 ? 'Número entero' : `Hasta ${decimals} ${decimals === 1 ? 'decimal' : 'decimales'}`)
       .nullable().optional(),

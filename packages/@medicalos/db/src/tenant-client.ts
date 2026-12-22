@@ -4,11 +4,12 @@ import { PrismaClient } from '@prisma/client';
 const TENANT_SCHEMA_PATTERN = /^tenant_[a-z0-9_]{1,56}$/;
 
 /**
- * 20 clientes × 3 conexiones = 60 conexiones por instancia de la API: cabe en el
- * `max_connections` por defecto de Postgres (100) dejando margen para migraciones y consola.
+ * 12 clientes × 3 conexiones = 36 conexiones por instancia de la API. Al publicar una versión conviven
+ * dos instancias (72): cabe en el `max_connections` por defecto de Postgres (100) con margen para `public`,
+ * migraciones y consola.
  * Se ajustan con TENANT_DB_MAX_CLIENTS y TENANT_DB_CONNECTION_LIMIT.
  */
-const DEFAULT_MAX_CLIENTS = 20;
+const DEFAULT_MAX_CLIENTS = 12;
 const DEFAULT_CONNECTION_LIMIT = 3;
 
 export function isValidTenantSchemaName(schemaName: string): boolean {

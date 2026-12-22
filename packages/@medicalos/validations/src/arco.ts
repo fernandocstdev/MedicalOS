@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { calendarDateSchema } from './calendar-date';
 
 const text = (max: number, required: string) =>
-  z.string({ required_error: required }).trim().min(1, required).max(max, `Máximo ${max} caracteres`);
+  z.string({ error: required }).trim().min(1, required).max(max, `Máximo ${max} caracteres`);
 
 export const arcoRequestTypeSchema = z.enum(
   ['ACCESS', 'RECTIFICATION', 'CANCELLATION', 'OPPOSITION', 'CONSENT_REVOCATION'],
-  { errorMap: () => ({ message: 'Selecciona el derecho que ejerce' }) },
+  { error: 'Selecciona el derecho que ejerce' },
 );
 
 /** Registrar una solicitud recibida. La API calcula la fecha límite y rechaza fechas futuras. */
@@ -19,7 +19,7 @@ export const createArcoRequestSchema = z.object({
 
 /** Resolver: atendida (procedente) o improcedente, siempre con la respuesta que se dio. */
 export const resolveArcoRequestSchema = z.object({
-  status:   z.enum(['COMPLETED', 'DENIED'], { errorMap: () => ({ message: 'Indica si se atendió o es improcedente' }) }),
+  status:   z.enum(['COMPLETED', 'DENIED'], { error: 'Indica si se atendió o es improcedente' }),
   response: text(2000, 'Escribe la respuesta que se dio al titular'),
 }).strict();
 

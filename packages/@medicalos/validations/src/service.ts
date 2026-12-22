@@ -15,7 +15,7 @@ export const priceSchema = z.preprocess(
     const clean = value.replace(/[$,\s]/g, '');
     return clean === '' ? undefined : Number(clean);
   },
-  z.number({ required_error: 'Escribe el precio', invalid_type_error: 'Precio inválido' })
+  z.number({ error: (issue) => (issue.input === undefined ? 'Escribe el precio' : 'Precio inválido') })
     .min(0, 'El precio no puede ser negativo')
     .max(MAX_PRICE, 'Precio demasiado alto')
     .refine((value) => Number.isFinite(value) && Math.abs(Math.round(value * 100) - value * 100) < 1e-6, 'Usa hasta 2 decimales'),

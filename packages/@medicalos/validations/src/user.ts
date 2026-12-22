@@ -3,7 +3,7 @@ import { z } from 'zod';
 const name = (label: string) => z.string().trim().min(1, `Escribe ${label}`).max(100, 'Máximo 100 caracteres');
 
 /** Igual que `USER_ROLES` de @medicalos/types (el paquete de validaciones no depende de él). */
-export const userRoleSchema = z.enum(['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'], { errorMap: () => ({ message: 'Elige un rol' }) });
+export const userRoleSchema = z.enum(['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'], { error: 'Elige un rol' });
 
 const userFields = {
   firstName: name('el nombre'),

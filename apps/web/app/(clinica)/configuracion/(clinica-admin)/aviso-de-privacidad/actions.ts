@@ -13,7 +13,7 @@ export interface PrivacySettingsState {
 
 const FIELDS = ['legalName', 'privacyAddress', 'privacyEmail', 'privacyPhone'] as const;
 
-function firstErrorPerField(issues: { path: (string | number)[]; message: string }[]) {
+function firstErrorPerField(issues: { path: PropertyKey[]; message: string }[]) {
   const errors: Record<string, string> = {};
   for (const issue of issues) errors[String(issue.path[0] ?? '_')] ??= issue.message;
   return errors;
