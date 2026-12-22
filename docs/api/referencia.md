@@ -66,6 +66,29 @@ aviso de privacidad. 404 si la clínica no existe o está suspendida/cancelada.
 Solo `CLINIC_ADMIN`. Cuerpo: `legalName`, `privacyAddress`, `privacyEmail` (obligatorios) y
 `privacyPhone` (opcional). Actualiza la fecha del aviso. Auditado (`clinic.privacy_notice.update`).
 
+### `PATCH /clinic/settings`
+
+Solo `CLINIC_ADMIN`. Cuerpo: `timezone`, una de
+[`CLINIC_TIME_ZONES`](../../packages/@medicalos/types/src/time-zones.ts). 409 `HAS_APPOINTMENTS` si se
+cambia cuando ya hay citas. Auditado (`clinic.settings.update`).
+
+### `GET /clinic/onboarding`
+
+Solo `CLINIC_ADMIN`. Qué falta por configurar
+([detalle](../arquitectura/registro-de-clinicas.md#configuración-inicial)).
+
+```json
+{
+  "completed": false, "listHidden": false, "hasTeam": false,
+  "steps": { "clinic": true, "provider": true, "schedule": false, "services": false, "privacy": false }
+}
+```
+
+### `POST /clinic/onboarding/completion`, `POST /clinic/onboarding/hidden-list`
+
+Solo `CLINIC_ADMIN`, sin cuerpo; responden 204. El primero cierra el asistente (terminado o para después);
+el segundo oculta "Primeros pasos" del inicio.
+
 ## Pacientes
 
 Validaciones en [`patient.ts`](../../packages/@medicalos/validations/src/patient.ts).

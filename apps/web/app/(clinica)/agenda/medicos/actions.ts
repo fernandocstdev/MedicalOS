@@ -9,6 +9,8 @@ import {
   weeklyScheduleSchema,
 } from '@medicalos/validations';
 import { doctorName, type Provider, type ScheduleInterval } from '@/lib/agenda';
+import { setupHref } from '@/lib/onboarding';
+import { getMe } from '@/lib/session';
 import { ApiError, apiFetch, apiSend, isRateLimited, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
 
 export interface FormState {
@@ -56,19 +58,35 @@ function providerErrorState(error: unknown, values: Record<string, string>): For
 
 const PROFILE_FIELDS = ['specialty', 'licenseNumber', 'degreeInstitution', 'defaultDuration'] as const;
 
-export async function createProvider(_prev: FormState, formData: FormData): Promise<FormState> {
-  const values = readValues(formData, ['userId', ...PROFILE_FIELDS]);
+/** Da de alta el perfil: devuelve su id, o los errores para el formulario. */
+async function insertProvider(values: Record<string, string>): Promise<{ id: string } | FormState> {
   const parsed = createProviderSchema.safeParse(values);
   if (!parsed.success) return { values, fieldErrors: firstErrorPerField(parsed.error.issues) };
 
-  let id: string;
   try {
-    ({ id } = await apiSend<{ id: string }>('POST', '/providers', parsed.data));
+    const { id } = await apiSend<{ id: string }>('POST', '/providers', parsed.data);
+    revalidatePath('/agenda', 'layout');
+    return { id };
   } catch (error) {
     return providerErrorState(error, values);
   }
-  revalidatePath('/agenda', 'layout');
-  redirect(`/agenda/medicos/${id}`);
+}
+
+export async function createProvider(_prev: FormState, formData: FormData): Promise<FormState> {
+  const result = await insertProvider(readValues(formData, ['userId', ...PROFILE_FIELDS]));
+  if (!('id' in result)) return result;
+  redirect(`/agenda/medicos/${result.id}`);
+}
+
+/** Configuración inicial: quien registró la clínica también da consulta. */
+export async function createOwnProvider(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { user } = await getMe();
+  const result = await insertProvider({ ...readValues(formData, PROFILE_FIELDS), userId: user.id });
+  if (!('id' in result)) {
+    // Aquí no hay selector de usuario donde mostrar ese error
+    return result.fieldErrors?.userId ? { ...result, formError: result.fieldErrors.userId } : result;
+  }
+  redirect(setupHref('horario'));
 }
 
 /** Envía solo lo que cambió, para que la bitácora registre exactamente qué se modificó. */

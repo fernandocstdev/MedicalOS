@@ -27,6 +27,27 @@ administrador y después invita al equipo desde Configuración → Usuarios.
 4. El web activa la organización nueva en la sesión (`setActive`) y abre
    `https://<slug>.medicalos.mx`.
 
+## Configuración inicial
+
+La primera vez que el administrador entra, el inicio lo lleva a
+[`/bienvenida`](../../apps/web/app/bienvenida/page.tsx), un asistente de cinco pasos. Todos se pueden saltar:
+
+| Paso | Guarda | Está listo cuando |
+|---|---|---|
+| Consultorio | Domicilio y teléfono de la sucursal, y zona horaria | Una sucursal activa tiene domicilio |
+| Médico | El perfil de médico de quien registró la clínica, si da consulta | Hay un médico |
+| Horario | Horario semanal (propone lunes a viernes, 9 a 14 y 16 a 19) | Un médico tiene horario |
+| Servicios | Servicios con duración y precio | Hay un servicio activo |
+| Privacidad | Datos del responsable; publica el aviso | El aviso está completo |
+
+- Usa los mismos formularios y endpoints que Agenda y Configuración. El avance no se guarda: se deduce de
+  los datos (`GET /clinic/onboarding`), así que también cuenta lo que se capture fuera del asistente.
+- Al terminar o elegir "Terminar después" se guarda `tenants.onboarding_completed_at` y ya no se abre solo.
+- Lo que falte aparece en "Primeros pasos", en el inicio del administrador, hasta completarlo u ocultarlo
+  (`tenants.setup_list_hidden_at`).
+- La zona horaria no se puede cambiar cuando ya hay citas: se guardan en UTC y se verían a otra hora.
+- Las clínicas que existían antes del asistente no pasan por él, pero sí ven "Primeros pasos" si les falta algo.
+
 ## Endpoints de la cuenta
 
 Los endpoints de `/account` no pertenecen a ninguna clínica: llevan `@SessionOnly()`, que exige un

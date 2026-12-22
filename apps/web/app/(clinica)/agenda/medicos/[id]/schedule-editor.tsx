@@ -1,6 +1,7 @@
 'use client';
 
 import { PlusIcon, XIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -52,13 +53,18 @@ interface Props {
   branches:   Branch[];
   /** Mostrar sucursal y consultorio por turno (la clínica tiene más de una sucursal o consultorios) */
   showPlaces: boolean;
+  /** `schedule` es una propuesta sin guardar: se puede guardar tal cual */
+  suggested?: boolean;
+  /** Adónde ir después de guardar (configuración inicial) */
+  nextHref?:  string;
 }
 
 /** Editor del horario semanal: turnos por día (se permiten turnos partidos), cada uno en su sucursal y consultorio. */
-export function ScheduleEditor({ providerId, schedule, branches, showPlaces }: Props) {
+export function ScheduleEditor({ providerId, schedule, branches, showPlaces, suggested = false, nextHref }: Props) {
+  const router = useRouter();
   const [week, setWeek] = useState(() => toWeek(schedule));
   const [state, setState] = useState<ScheduleState>({});
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(suggested);
   const [pending, startTransition] = useTransition();
 
   const update = (next: Week) => { setWeek(next); setDirty(true); setState({}); };
@@ -76,7 +82,9 @@ export function ScheduleEditor({ providerId, schedule, branches, showPlaces }: P
   const save = () => startTransition(async () => {
     const result = await saveSchedule(providerId, toIntervals(week));
     setState(result);
-    if (result.saved) setDirty(false);
+    if (!result.saved) return;
+    setDirty(false);
+    if (nextHref) router.push(nextHref);
   });
 
   // Índice de cada renglón en la lista plana, para ubicar los errores
@@ -136,7 +144,7 @@ export function ScheduleEditor({ providerId, schedule, branches, showPlaces }: P
           Copiar el lunes de martes a viernes
         </Button>
         <Button type="button" onClick={save} disabled={pending || !dirty}>
-          {pending ? 'Guardando…' : 'Guardar horario'}
+          {pending ? 'Guardando…' : nextHref ? 'Guardar y continuar' : 'Guardar horario'}
         </Button>
       </div>
     </div>

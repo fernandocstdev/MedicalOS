@@ -89,6 +89,7 @@ export * from './tenant-slug';
 export * from './appointments';
 export * from './arco';
 export * from './specialties';
+export * from './time-zones';
 export * from './documents';
 export * from './billing';
 export * from './files';

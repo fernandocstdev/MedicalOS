@@ -1,7 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { privacyNoticeSettingsSchema } from '@medicalos/validations';
+import { setupHref } from '@/lib/onboarding';
 import { ApiError, apiSend, isRateLimited, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
 
 export interface PrivacySettingsState {
@@ -39,4 +41,11 @@ export async function savePrivacySettings(_prev: PrivacySettingsState, formData:
   }
   revalidatePath('/configuracion/aviso-de-privacidad');
   return { values, saved: true };
+}
+
+/** Configuración inicial: es el último paso. */
+export async function savePrivacyInSetup(prev: PrivacySettingsState, formData: FormData): Promise<PrivacySettingsState> {
+  const state = await savePrivacySettings(prev, formData);
+  if (!state.saved) return state;
+  redirect(setupHref('listo'));
 }

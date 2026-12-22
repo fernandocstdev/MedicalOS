@@ -12,6 +12,7 @@ const tenant = (overrides: Partial<Tenant> = {}): Tenant => ({
   schemaName: 'tenant_clinicaabc', status: 'ACTIVE', plan: 'STARTER', timezone: 'America/Mexico_City',
   trialEndsAt: null, clerkOrganizationId: 'org_1', stripeCustomerId: null, stripeSubscriptionId: null,
   legalName: null, privacyAddress: null, privacyEmail: null, privacyPhone: null, privacyNoticeUpdatedAt: null,
+  onboardingCompletedAt: null, setupListHiddenAt: null,
   createdByClerkUserId: null, createdAt: new Date(), updatedAt: new Date(), ...overrides,
 });
 
@@ -56,16 +57,18 @@ describe('ClinicController.privacyNotice (público)', () => {
 describe('ClinicController: permisos por rol', () => {
   const guard = new RolesGuard(new Reflector());
 
-  const contextFor = (role: string) => ({
-    getHandler:   () => ClinicController.prototype.updatePrivacyNotice,
+  const HANDLERS = ['updatePrivacyNotice', 'updateSettings', 'onboarding', 'completeOnboarding', 'hideSetupList'] as const;
+
+  const contextFor = (handler: (typeof HANDLERS)[number], role: string) => ({
+    getHandler:   () => ClinicController.prototype[handler],
     getClass:     () => ClinicController,
     switchToHttp: () => ({ getRequest: () => ({ context: { user: { role } } }) }),
   }) as unknown as ExecutionContext;
 
-  it('solo el administrador modifica el aviso de privacidad', () => {
-    expect(guard.canActivate(contextFor('CLINIC_ADMIN'))).toBe(true);
+  it.each(HANDLERS)('%s: solo el administrador', (handler) => {
+    expect(guard.canActivate(contextFor(handler, 'CLINIC_ADMIN'))).toBe(true);
     for (const role of ['DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT']) {
-      expect(() => guard.canActivate(contextFor(role))).toThrow(ForbiddenException);
+      expect(() => guard.canActivate(contextFor(handler, role))).toThrow(ForbiddenException);
     }
   });
 });
