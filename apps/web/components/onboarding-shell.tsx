@@ -1,4 +1,5 @@
-import { ArrowLeftIcon, type LucideIcon } from 'lucide-react';
+import { SignOutButton } from '@clerk/nextjs';
+import { ArrowLeftIcon, LogOutIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
@@ -8,7 +9,7 @@ import { cn } from '@/lib/utils';
 interface ShellProps {
   /** Columna de la izquierda (arriba en tablet y móvil): los pasos o qué incluye el registro */
   rail:     ReactNode;
-  /** Al pie de la columna; en tablet y móvil, junto a la marca */
+  /** Al pie de la columna, sobre "Cerrar sesión"; en tablet y móvil, junto a la marca */
   action?:  ReactNode;
   children: ReactNode;
 }
@@ -20,7 +21,12 @@ export function OnboardingShell({ rail, action, children }: ShellProps) {
       <header className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-y-3 px-1 pt-1 sm:px-2 pb-3 text-sm lg:sticky lg:top-3 lg:h-[calc(100svh-1.5rem)] lg:w-80 lg:grid-cols-1 lg:grid-rows-[auto_1fr_auto] lg:items-start lg:gap-y-8 lg:overflow-y-auto lg:py-6 lg:pr-5 lg:pl-3">
         <Logo className="min-h-11 lg:min-h-0 lg:px-2.5" />
         <div className="col-span-full row-start-2 min-w-0">{rail}</div>
-        {action && <div className="col-start-2 row-start-1 lg:col-start-1 lg:row-start-3 lg:-ml-1.5">{action}</div>}
+        <div className="col-start-2 row-start-1 flex items-center lg:col-start-1 lg:row-start-3 lg:-ml-1.5 lg:flex-col lg:items-start">
+          {action}
+          <SignOutButton redirectUrl="/sign-in">
+            <Button variant="ghost"><LogOutIcon aria-hidden strokeWidth={1.75} /><span className="max-sm:sr-only">Cerrar sesión</span></Button>
+          </SignOutButton>
+        </div>
       </header>
       <main className="min-w-0 flex-1 rounded-3xl border bg-panel px-4 py-8 sm:px-10 lg:py-16">
         <div className="mx-auto w-full max-w-2xl">{children}</div>

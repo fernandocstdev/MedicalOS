@@ -2,6 +2,7 @@ import { SignIn, SignUp } from '@clerk/nextjs';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AuthHeading, AuthShell } from '@/components/auth-shell';
+import { SignedInFallback } from '@/components/signed-in-fallback';
 import { Button } from '@/components/ui/button';
 import { authAppearance } from '@/lib/clerk-theme';
 
@@ -27,6 +28,7 @@ export default async function InvitationPage(props: PageProps<'/invitacion'>) {
       ) : (
         <SignUp routing="hash" appearance={authAppearance} forceRedirectUrl="/" />
       )}
+      {status !== 'complete' && <SignedInFallback />}
     </AuthShell>
   );
 }

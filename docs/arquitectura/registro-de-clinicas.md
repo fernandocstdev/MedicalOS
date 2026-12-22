@@ -43,6 +43,7 @@ La primera vez que el administrador entra, el inicio lo lleva a
 - Usa los mismos formularios y endpoints que Agenda y Configuración. El avance no se guarda: se deduce de
   los datos (`GET /clinic/onboarding`), así que también cuenta lo que se capture fuera del asistente.
 - Al terminar o elegir "Terminar después" se guarda `tenants.onboarding_completed_at` y ya no se abre solo.
+- "Cerrar sesión" está siempre a la vista, también en el registro.
 - Lo que falte aparece en "Primeros pasos", en el inicio del administrador, hasta completarlo u ocultarlo
   (`tenants.setup_list_hidden_at`).
 - La zona horaria no se puede cambiar cuando ya hay citas: se guardan en UTC y se verían a otra hora.
