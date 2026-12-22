@@ -24,6 +24,7 @@
     "build": "tsup src/index.ts --format cjs --dts --clean --external ../generated/public-client",
     "dev": "tsup src/index.ts --format cjs --dts --external ../generated/public-client --watch",
     "db:tenant:provision": "dotenv -e ../../../.env -- tsx scripts/provision-tenant.ts",
+    "db:tenant:plan": "dotenv -e ../../../.env -- tsx scripts/tenant-plan.ts",
     "db:migrate:tenants": "dotenv -e ../../../.env -- tsx scripts/migrate-tenants.ts"
   },
   "dependencies": {

@@ -90,6 +90,12 @@ abierto a **cualquier usuario autenticado de la clínica**. Con `@Roles('CLINIC_
 remove(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) { … }
 ```
 
+### `ReadOnlyGuard`
+
+[`read-only.guard.ts`](../../apps/api/src/auth/read-only.guard.ts). Con la prueba vencida, los cambios responden
+402 `TRIAL_ENDED`. Un endpoint que deba seguir disponible lleva `@AllowedInReadOnly()`; la lista está en
+[prueba gratis](registro-de-clinicas.md#prueba-gratis) y una prueba automática la fija.
+
 ## Roles actuales
 
 | Rol | Etiqueta en UI | Hoy puede |

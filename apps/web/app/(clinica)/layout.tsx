@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ApiError, isRootPortal } from '@/lib/api-client';
 import { getMe } from '@/lib/session';
 import { ClinicShell } from './clinic-shell';
+import { SubscriptionNotice } from './subscription-notice';
 
 const ACCESS_ERRORS: Record<number, string> = {
   403: 'Tu cuenta no tiene acceso a esta clínica.',
@@ -43,6 +44,7 @@ export default async function ClinicLayout({ children }: { children: ReactNode }
       showAgenda={hasRole(me.user.role, AGENDA_ROLES)}
       showBilling={hasRole(me.user.role, BILLING_READ_ROLES)}
       showReports={hasRole(me.user.role, INCOME_REPORT_ROLES)}
+      notice={<SubscriptionNotice trial={me.tenant.trial} readOnly={me.tenant.readOnly} isAdmin={hasRole(me.user.role, CLINIC_SETTINGS_ROLES)} />}
       sidebarCollapsed={(await cookies()).get('sidebar')?.value === 'collapsed'}
     >
       {children}

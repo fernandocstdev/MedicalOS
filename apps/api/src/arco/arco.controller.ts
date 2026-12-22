@@ -10,6 +10,7 @@ import {
 } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
+import { AllowedInReadOnly } from '../auth/read-only.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { ArcoService } from './arco.service';
@@ -37,6 +38,7 @@ export class ArcoController {
   }
 
   @Post()
+  @AllowedInReadOnly()
   @Audit({ action: 'arco_request.create', entityType: 'ArcoRequest', entityId: 'response.id' })
   create(
     @CurrentContext() { db, tenant, user }: RequestContext,
@@ -46,6 +48,7 @@ export class ArcoController {
   }
 
   @Patch(':id/resolution')
+  @AllowedInReadOnly()
   @Audit({ action: 'arco_request.resolve', entityType: 'ArcoRequest' })
   resolve(
     @CurrentContext() { db, user }: RequestContext,

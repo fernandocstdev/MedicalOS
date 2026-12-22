@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createArcoRequestSchema, resolveArcoRequestSchema } from '@medicalos/validations';
-import { ApiError, apiSend, isRateLimited, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import type { ArcoRequest } from '@/lib/arco';
 
 export interface ArcoFormState {
@@ -20,7 +20,8 @@ function firstErrorPerField(issues: { path: PropertyKey[]; message: string }[]) 
 
 /** Errores comunes de la API en ambos formularios; `null` si hay que propagarlo. */
 function apiErrorState(error: unknown, values: Record<string, string>, notFound: string): ArcoFormState | null {
-  if (isRateLimited(error)) return { values, formError: RATE_LIMITED_MESSAGE };
+  const blocked = blockedMessage(error);
+  if (blocked) return { values, formError: blocked };
   if (!(error instanceof ApiError)) return null;
   if (error.status === 403) return { values, formError: 'Solo un administrador puede gestionar solicitudes ARCO.' };
   if (error.status === 404) return { values, formError: notFound };

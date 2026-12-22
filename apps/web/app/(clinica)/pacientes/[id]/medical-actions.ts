@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createAllergySchema, createMedicationSchema, updateMedicalHistorySchema } from '@medicalos/validations';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import { HISTORY_FIELDS } from '@/lib/medical-record';
 
 export interface MedicalFormState {
@@ -28,7 +28,8 @@ function firstErrorPerField(issues: { path: PropertyKey[]; message: string }[]) 
 /** Mensaje para un error esperado de la API; relanza los demás. */
 function errorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) throw error;
-  if (error.status === 429) return RATE_LIMITED_MESSAGE;
+  const blocked = blockedMessage(error);
+  if (blocked) return blocked;
   if (error.status === 403) return 'Solo Médico, Enfermería o Administrador pueden editar la información médica.';
   if (error.status === 404) return 'Ya no existe. Recarga la página.';
   if (error.status === 409) return CONFLICTS[(error.body as { code?: string } | undefined)?.code ?? ''] ?? 'No se pudo guardar.';

@@ -10,11 +10,16 @@ export class ApiError extends Error {
   }
 }
 
-/** La API respondió 429: el usuario hizo demasiadas solicitudes en el último minuto. */
-export const isRateLimited = (error: unknown): error is ApiError =>
-  error instanceof ApiError && error.status === 429;
-
 export const RATE_LIMITED_MESSAGE = 'Se hicieron demasiadas solicitudes seguidas. Espera un minuto e intenta de nuevo.';
+
+const READ_ONLY_MESSAGE = 'La prueba gratis terminó y la clínica está en solo lectura, así que no se guardó. Un administrador puede ver cómo activarla en Configuración → Plan.';
+
+/** Rechazos que no dependen de lo que se envió: demasiadas solicitudes (429) o prueba vencida (402). */
+export function blockedMessage(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  if (error.status === 429) return RATE_LIMITED_MESSAGE;
+  return error.status === 402 ? READ_ONLY_MESSAGE : null;
+}
 
 function apiBaseUrl(): string {
   const url = process.env.API_URL;

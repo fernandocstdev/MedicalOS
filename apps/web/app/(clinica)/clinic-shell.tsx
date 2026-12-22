@@ -17,6 +17,8 @@ interface Props extends NavAccess {
   roleLabel:  string;
   /** Estado guardado de la barra lateral en escritorio (cookie `sidebar`). */
   sidebarCollapsed: boolean;
+  /** Aviso sobre la suscripción, arriba del contenido */
+  notice?:    ReactNode;
   children:   ReactNode;
 }
 
@@ -53,6 +55,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   cambios: 'Historial de cambios',
   pagos: 'Historial de pagos',
   etiquetas: 'Etiquetas',
+  plan: 'Plan',
 };
 /** Segmentos sin página propia: se muestran pero no enlazan. */
 const UNLINKED_SEGMENTS = new Set(['citas', 'consultas', 'documentos']);
@@ -79,7 +82,7 @@ function breadcrumbs(pathname: string) {
  * barra lateral de vidrio esmerilado sobre el fondo; encabezado y contenido en un panel.
  * Escritorio: barra lateral completa. Tablet: solo íconos. Móvil: panel desplegable.
  */
-export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed, children, ...access }: Props) {
+export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed, notice, children, ...access }: Props) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(sidebarCollapsed);
@@ -174,6 +177,7 @@ export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed,
                 <span className="flex size-8 items-center justify-center"><UserButton /></span>
               </div>
             </header>
+            {notice}
             {/* En el inicio la ruta solo repetiría el título */}
             {pathname !== '/' && (
               <nav aria-label="Ruta" className="mb-4 min-w-0 print:hidden">

@@ -90,6 +90,7 @@ export * from './appointments';
 export * from './arco';
 export * from './specialties';
 export * from './time-zones';
+export * from './subscription';
 export * from './documents';
 export * from './billing';
 export * from './files';

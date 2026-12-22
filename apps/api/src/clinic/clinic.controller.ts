@@ -6,6 +6,7 @@ import {
 import { Audit } from '../audit/audit.decorator';
 import { Public } from '../auth/public.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
+import { AllowedInReadOnly } from '../auth/read-only.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { API_CONFIG, type ApiConfig } from '../config/api-config';
@@ -41,6 +42,7 @@ export class ClinicController {
   }
 
   @Patch('privacy-notice')
+  @AllowedInReadOnly()
   @Roles(...CLINIC_SETTINGS_ROLES)
   @Audit({ action: 'clinic.privacy_notice.update', entityType: 'Tenant', entityId: 'response.id' })
   updatePrivacyNotice(
@@ -70,6 +72,7 @@ export class ClinicController {
 
   /** El asistente se terminó o se dejó para después: ya no se abre al entrar. */
   @Post('onboarding/completion')
+  @AllowedInReadOnly()
   @HttpCode(204)
   @Roles(...CLINIC_SETTINGS_ROLES)
   completeOnboarding(@CurrentContext() { tenant }: RequestContext) {
@@ -78,6 +81,7 @@ export class ClinicController {
 
   /** Oculta la lista "Primeros pasos" del inicio. */
   @Post('onboarding/hidden-list')
+  @AllowedInReadOnly()
   @HttpCode(204)
   @Roles(...CLINIC_SETTINGS_ROLES)
   hideSetupList(@CurrentContext() { tenant }: RequestContext) {

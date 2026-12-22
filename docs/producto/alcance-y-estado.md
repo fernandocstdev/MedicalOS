@@ -357,7 +357,8 @@ al crear registros.
 
 Se aplican los límites de pacientes, de médicos (perfiles en `providers`) y de sucursales activas
 (al crear o reactivar). Los consultorios no tienen límite. El cobro de la suscripción (Stripe) está reservado en el
-esquema (`stripe_customer_id`, `stripe_subscription_id`) pero no implementado.
+esquema (`stripe_customer_id`, `stripe_subscription_id`) pero no implementado; mientras, la prueba gratis vence en
+solo lectura y se activa a mano ([detalle](../arquitectura/registro-de-clinicas.md#prueba-gratis)).
 
 ## Notas
 

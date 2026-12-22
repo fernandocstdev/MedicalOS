@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { inviteUserSchema, updateUserSchema } from '@medicalos/validations';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import type { StaffMember } from '@/lib/users';
 
 export interface UserFormState {
@@ -35,7 +35,8 @@ function firstErrorPerField(issues: Issue[]) {
 /** Mensaje para los errores esperados de la API de usuarios; `null` si no es uno esperado. */
 function errorMessage(error: unknown): { field?: string; message: string } | null {
   if (!(error instanceof ApiError)) return null;
-  if (error.status === 429) return { message: RATE_LIMITED_MESSAGE };
+  const blocked = blockedMessage(error);
+  if (blocked) return { message: blocked };
   if (error.status === 403) return { message: 'Solo un administrador puede administrar al personal.' };
   if (error.status === 404) return { message: 'Esa persona ya no existe. Recarga la página.' };
   if (error.status === 502) return { message: 'No se pudo enviar la invitación. Intenta de nuevo en unos minutos.' };

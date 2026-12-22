@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { fileUploadSchema, patientFileSchema, patientPhotoSchema } from '@medicalos/validations';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 
 type Result<T = object> = ({ error: string } & Partial<Record<keyof T, undefined>>) | ({ error?: undefined } & T);
 
@@ -21,7 +21,8 @@ async function attempt<T extends object>(call: () => Promise<T>): Promise<Result
     if (!(error instanceof ApiError)) throw error;
     const code = (error.body as { code?: string } | undefined)?.code;
     if (code && MESSAGES[code]) return { error: MESSAGES[code] };
-    if (error.status === 429) return { error: RATE_LIMITED_MESSAGE };
+    const blocked = blockedMessage(error);
+    if (blocked) return { error: blocked };
     if (error.status === 403) return { error: 'No tienes permiso para hacer este cambio.' };
     if (error.status === 404) return { error: 'Ya no está disponible. Recarga la página.' };
     throw error;

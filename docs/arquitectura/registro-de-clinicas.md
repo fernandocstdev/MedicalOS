@@ -61,10 +61,36 @@ Si `SIGNUP_ACCESS_CODE` está definida en la API, el registro pide ese código (
 constante). Vacía, el registro queda abierto a cualquiera con cuenta. Para dejar de pedirlo basta
 quitar la variable y reiniciar la API.
 
-## Prueba y cobro
+## Prueba gratis
 
-La clínica nace en prueba de 14 días en Starter. Mientras no exista el cobro con Stripe, al vencer la
-prueba no se bloquea nada: el estado y la fecha quedan listos para cuando se integre.
+La clínica nace en `TRIALING` con `TRIAL_DAYS` (14) días en Starter. Las reglas están en
+[`subscription.ts`](../../packages/@medicalos/types/src/subscription.ts), compartidas por API, web y scripts:
+
+- Se cuenta por días completos en la zona de la clínica: el último día se trabaja hasta la medianoche, para
+  que nunca venza a media consulta.
+- Una clínica en `TRIALING` sin `trial_ends_at` (altas con el script) no vence.
+
+**Al vencer queda en solo lectura.** No cambia nada en la base: se calcula en cada request. El
+[`ReadOnlyGuard`](../../apps/api/src/auth/read-only.guard.ts) deja pasar toda consulta y descarga, porque la
+clínica debe conservar sus expedientes (NOM-004), y responde 402 `TRIAL_ENDED` a los cambios, salvo los que
+llevan `@AllowedInReadOnly()`:
+
+| Sigue disponible | Por qué |
+|---|---|
+| Registrar y resolver solicitudes ARCO; aviso de privacidad | Obligación legal con plazo |
+| Guardar y firmar una consulta ya abierta | No dejar una nota a medias |
+| Cerrar la caja | Terminar el turno abierto |
+| Editar o desactivar usuarios; cancelar invitaciones | Poder quitar accesos |
+| Cerrar el asistente inicial y ocultar "Primeros pasos" | Si no, el inicio regresaría siempre al asistente |
+
+Rectificar datos de un paciente por una solicitud ARCO sí requiere la clínica activa; si hace falta, se
+extiende la prueba.
+
+En el web, el administrador ve los días que quedan en el inicio y el detalle en Configuración → Plan. En los
+últimos 3 días, y al vencer, el aviso sale a todo el equipo en todas las pantallas.
+
+Mientras no haya cobro con Stripe, la prueba se extiende y las clínicas se activan
+[con un comando](../operacion/clinicas-y-migraciones.md#extender-la-prueba-o-activar-una-clínica).
 
 ## Pendiente
 
@@ -73,4 +99,4 @@ prueba no se bloquea nada: el estado y la fecha quedan listos para cuando se int
 - Alta con la sesión compartida en desarrollo: Clerk de desarrollo guarda una sesión por host, así que
   al abrir el subdominio de la clínica nueva pide entrar otra vez. En producción los subdominios
   comparten la sesión del dominio raíz.
-- Cobro con Stripe y avisos de fin de prueba.
+- Cobro con Stripe y avisos de fin de prueba por correo.

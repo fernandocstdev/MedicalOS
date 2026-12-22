@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { clinicSettingsSchema, updateBranchSchema } from '@medicalos/validations';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import { setupHref } from '@/lib/onboarding';
 
 export interface ClinicStepState {
@@ -36,7 +36,8 @@ export async function saveClinicStep(
     await apiSend('PATCH', `/branches/${branchId}`, branch.data);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.status === 429) return { values, formError: RATE_LIMITED_MESSAGE };
+    const blocked = blockedMessage(error);
+    if (blocked) return { values, formError: blocked };
     if (error.status === 403) return { values, formError: 'Solo un administrador puede cambiar estos datos.' };
     if (error.status === 404) return { values, formError: 'La sucursal ya no existe. Recarga la página.' };
     if (error.status === 409) return { values, fieldErrors: { timezone: 'Ya hay citas agendadas: cambiar la zona las movería de hora' } };

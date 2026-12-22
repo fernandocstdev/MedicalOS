@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { patientTagSchema } from '@medicalos/validations';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 
 export interface TagFormState {
   name?:    string;
@@ -17,7 +17,8 @@ async function send(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: un
     await apiSend(method, path, body);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.status === 429) return RATE_LIMITED_MESSAGE;
+    const blocked = blockedMessage(error);
+    if (blocked) return blocked;
     if (error.status === 403) return 'Solo un administrador puede cambiar las etiquetas.';
     if (error.status === 404) return 'Ya no existe. Recarga la página.';
     if (error.status === 409) return 'Ya hay una etiqueta con ese nombre';

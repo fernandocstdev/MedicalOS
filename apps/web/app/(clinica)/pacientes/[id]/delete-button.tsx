@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -10,7 +10,9 @@ import { deletePatient } from '../actions';
 
 export function DeletePatientButton({ id }: { id: string }) {
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string>();
   return (
+    <>
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="destructive" disabled={pending}>{pending ? 'Dando de baja…' : 'Dar de baja'}</Button>
@@ -24,11 +26,13 @@ export function DeletePatientButton({ id }: { id: string }) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={() => startTransition(() => deletePatient(id))}>
+          <AlertDialogAction variant="destructive" onClick={() => startTransition(async () => setError((await deletePatient(id))?.error))}>
             Dar de baja
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+    {error && <p role="alert" className="basis-full text-sm text-destructive">{error}</p>}
+    </>
   );
 }

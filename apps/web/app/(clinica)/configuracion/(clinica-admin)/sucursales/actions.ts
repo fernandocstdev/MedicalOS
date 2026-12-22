@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createBranchSchema, createRoomSchema, updateBranchSchema, updateRoomSchema } from '@medicalos/validations';
 import type { Branch, Room } from '@/lib/branches';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 
 export interface BranchFormState {
   values?:      Record<string, string>;
@@ -32,7 +32,8 @@ const plural = (count: number, singular: string, many: string) => `${count} ${co
 function errorMessage(error: unknown, kind: 'branch' | 'room'): { field?: string; message: string } | null {
   if (!(error instanceof ApiError)) return null;
   const body = (error.body ?? {}) as ConflictBody;
-  if (error.status === 429) return { message: RATE_LIMITED_MESSAGE };
+  const blocked = blockedMessage(error);
+  if (blocked) return { message: blocked };
   if (error.status === 403) {
     return body.code === 'PLAN_LIMIT'
       ? { message: 'Llegaste al número de sucursales activas de tu plan. Cambia de plan o desactiva otra sucursal.' }
