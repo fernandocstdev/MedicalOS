@@ -49,13 +49,47 @@ aviso se publica con la razón social y el domicilio de cada clínica.
 
 | Requisito | Estado | Dónde |
 |---|---|---|
-| Consentimiento expreso del aviso de privacidad | Hecho | `privacyConsent: true` obligatorio al crear; se guarda `consent_given_at` |
+| Consentimiento expreso y por escrito para datos sensibles (art. 8: firma autógrafa, electrónica u otro mecanismo de autenticación) | Parcial | `privacyConsent: true` obligatorio al crear; se guarda `consent_given_at`. Lo marca el personal: no queda la firma del paciente |
 | Aviso de privacidad integral | Hecho (plantilla) | Página pública `/aviso-de-privacidad` por clínica; el admin captura los datos del responsable en Configuración |
+| Informar de inmediato al titular una vulneración que lo afecte de forma significativa (art. 19) | Pendiente | Falta el procedimiento |
 | Validación legal del texto del aviso | Pendiente | La plantilla base debe revisarla un abogado |
 | Derechos ARCO (acceso, rectificación, cancelación, oposición) | Hecho | Registro de solicitudes con plazo de 20 días hábiles (`/solicitudes-arco`). Ver [abajo](#derechos-arco) |
 | Oposición a recordatorios y avisos | Hecho | Casilla en la ficha; se guarda `reminders_opt_out_at`. Notificaciones debe respetarla |
 | Minimizar exposición de datos | Parcial | Listas sin CURP, correo ni fotografía; bitácora sin valores; la fotografía se borra al cambiarla o quitarla |
 | Aislamiento entre clínicas | Hecho | Schema por clínica + verificación de organización |
+
+### Ubicación de los datos y proveedores de nube
+
+Investigado el 21 de diciembre de 2026 en el texto de la [ley de 2025][ley] (última reforma DOF
+14-11-2025) y del [reglamento de 2011][reglamento].
+
+**No encontramos ninguna disposición en esos dos textos que obligue a guardar los datos en México** ni
+que prohíba hacerlo fuera. La NOM-024 y la NOM-004 no se han revisado en su texto oficial sobre este
+punto (el sitio del DOF no abrió).
+
+Los proveedores que guardan o procesan datos por cuenta de la clínica (servidores, base de datos,
+archivos, Clerk) son encargados. El reglamento pide:
+
+| Tema | Regla | Artículo |
+|---|---|---|
+| Enviar datos a un encargado, dentro o fuera de México | No requiere informar al paciente ni su consentimiento | 53 |
+| Relación con el encargado | Contrato u otro instrumento que la acredite | 51 |
+| Subcontratación (MedicalOS contrata a sus proveedores) | La autoriza la clínica; puede preverse en el contrato | 54 y 55 |
+| Nube con condiciones generales de contratación | El proveedor debe: tener políticas acordes con la ley, transparentar subcontrataciones, no apropiarse de la información, guardar confidencialidad, avisar cambios, permitir limitar el tratamiento, tener medidas de seguridad, suprimir los datos al terminar e impedir accesos sin privilegios | 52 |
+
+**Reserva:** el reglamento es de la ley anterior, abrogada. La nueva ordenó adecuar los reglamentos en
+90 días (transitorio Décimo Segundo) y no encontramos uno nuevo; falta confirmar que el de 2011 siga
+aplicando.
+
+Pendiente antes de usar datos reales:
+
+- [ ] Aceptar o firmar el acuerdo de tratamiento de datos de cada proveedor y revisarlo contra el art. 52.
+- [ ] Términos de servicio con las clínicas: MedicalOS como encargado, lista de proveedores y autorización
+      para subcontratarlos.
+- [ ] Revisar si el contrato de alguna clínica exige alojar los datos en México.
+
+[ley]: https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf
+[reglamento]: https://www.diputados.gob.mx/LeyesBiblio/regley/Reg_LFPDPPP.pdf
 
 ### Derechos ARCO
 
@@ -91,6 +125,17 @@ romper la bitácora append-only ni las relaciones). No habrá purga automática.
 | Respaldos y prueba de restauración | Pendiente |
 | Datos fuera de logs | Los logs de la API no imprimen datos de pacientes; mantenerlo así |
 | Secretos fuera del repo | `.env` ignorado; `.env.example` solo con valores locales |
+
+## Preguntas para el abogado
+
+1. ¿Alguna norma de salud (NOM-024, NOM-004, Ley General de Salud) exige alojar los expedientes en México?
+2. ¿Sigue aplicando el reglamento de 2011 de la LFPDPPP, en particular los artículos 49 a 55?
+3. ¿Hay que certificar MedicalOS en la NOM-024 ante la Secretaría de Salud antes de venderlo? Según fuentes
+   secundarias, la tramita el titular del software y dura dos años.
+4. ¿Basta con que el personal marque el consentimiento, o hace falta la firma del paciente? ¿Qué mecanismo
+   electrónico sería válido?
+5. ¿El aviso de privacidad debe mencionar a los proveedores de nube o que los datos se guardan fuera de México?
+6. ¿Es correcto el texto del aviso de privacidad y qué deben decir los términos de servicio con las clínicas?
 
 ## Al construir un módulo nuevo con datos de pacientes
 
