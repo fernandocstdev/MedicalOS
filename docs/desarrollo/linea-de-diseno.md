@@ -48,6 +48,9 @@ token (`bg-card`, `text-muted-foreground`), nunca un hex.
 | `trend` / `trend-soft` | `#45B35E` / `#EDFBDD` | Solo en el inicio: curva de tendencia y su halo |
 | `progress-from` / `progress-to` | `#FBE4E7` / `#DDF1C8` | Solo en el inicio: bloque de avance |
 
+**Colores del logo:** azul `#0080FF`, cian `#00DCEE` y, en el nombre, `--logo` (`#0B2C49`; claro en modo oscuro). Son
+solo del logo: ni la interfaz ni las gráficas los usan.
+
 ### 2.2 Jerarquía de superficies
 
 1. `background`: fondo de la aplicación.
@@ -196,6 +199,15 @@ No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar
 - A la derecha, el panel con un solo paso: ícono, título, descripción y campos sueltos, sin tarjeta.
 - Una sola fila de botones al pie (`StepActions`): Atrás a la izquierda; saltar y el botón principal a la derecha.
 - Una pregunta que cambia lo que sigue se responde con tarjetas (`ChoiceCard`): la elegida lleva borde `primary` y su radio marcado.
+
+**Acceso** (entrar, crear cuenta, invitación, tus clínicas): `AuthShell`, mitad marca y mitad panel.
+
+- A la izquierda, el logo, el símbolo grande sobre sus líneas de construcción y nada más; en tablet y móvil solo queda el
+  logo, arriba. Sigue el modo claro u oscuro.
+- A la derecha, el contenido directo en el panel, sin tarjeta, y arriba el enlace para cambiar entre entrar y crear cuenta.
+- Excepciones de estas pantallas: título de 48 px (36 px en móvil), campos con solo línea inferior y botón principal
+  redondo de 96 px (normal en móvil). No se usan en otras.
+- Los formularios son los de Clerk; su aspecto sale de `authAppearance`, igual para todos sus pasos.
 
 ## 7. Componentes
 
@@ -355,7 +367,7 @@ agrega nada solo para que una pantalla parezca más completa.
 | --- | --- |
 | Marco de la app | [`clinic-shell.tsx`](../../apps/web/app/(clinica)/clinic-shell.tsx) |
 | Barra lateral y sus subsecciones | [`sidebar.tsx`](../../apps/web/app/(clinica)/sidebar.tsx) |
-| Marca (único lugar para cambiar el logo, junto con [`icon.svg`](../../apps/web/app/icon.svg)) | [`logo.tsx`](../../apps/web/components/logo.tsx) |
+| Logo: símbolo, nombre o los dos (único lugar para cambiarlo, junto con [`icon.svg`](../../apps/web/app/icon.svg)) | [`logo.tsx`](../../apps/web/components/logo.tsx) |
 | Pantallas de acceso | [`auth-shell.tsx`](../../apps/web/components/auth-shell.tsx) |
 | Marco, título y botones del registro y la configuración inicial | [`onboarding-shell.tsx`](../../apps/web/components/onboarding-shell.tsx) |
 | Opción o enlace en tarjeta | [`option-card.tsx`](../../apps/web/components/option-card.tsx) |

@@ -4,7 +4,7 @@ import { CalendarDaysIcon, ChartColumnIcon, ChevronDownIcon, HouseIcon, PanelLef
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId, useState } from 'react';
-import { LogoMark } from '@/components/logo';
+import { LogoMark, Wordmark } from '@/components/logo';
 import { cn } from '@/lib/utils';
 
 /** Foco visible de los controles del marco. */
@@ -75,8 +75,8 @@ export function Sidebar({ access, tenantName, userName, roleLabel, compact = fal
       <div className={cn('mb-6 flex items-center gap-2.5 px-2', railCenter, !compact && 'pr-11', collapsed && 'md:flex-col md:gap-3')}>
         <LogoMark />
         <span className={cn('min-w-0 flex-1', railHidden)}>
-          <span className="block text-[15px] leading-tight font-semibold tracking-tight">MedicalOS</span>
-          <span className="block truncate text-xs text-muted-foreground">{tenantName}</span>
+          <Wordmark className="h-3.5" />
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">{tenantName}</span>
         </span>
         {onToggle && (
           <button type="button" onClick={onToggle} aria-label={collapsed ? 'Abrir barra lateral' : 'Cerrar barra lateral'}
