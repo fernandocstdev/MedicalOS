@@ -30,18 +30,31 @@ export const clerkAppearance: ProviderProps['appearance'] = {
   },
 };
 
-/** Para las pantallas de acceso: ocupa el ancho de `AuthShell` y usa la misma tarjeta que el resto, sin sombras. */
+// Una línea en vez de recuadro; Clerk dibuja los bordes con sombras y aquí son bordes
+const LINE_INPUT = 'h-11 rounded-none border-0 border-b border-muted-foreground/40 bg-transparent px-0 text-base shadow-none transition-colors duration-150 hover:border-foreground focus:border-primary focus:shadow-[0_1px_0_0_var(--primary)] aria-invalid:border-destructive';
+// Arriba a la derecha del panel de `AuthShell`: por eso nada entre el panel y este enlace lleva `position`
+const PANEL_CORNER = 'absolute top-7 right-5 m-0 p-0 sm:right-10 lg:top-9 lg:right-12';
+
+/**
+ * Para las pantallas de acceso: sin tarjeta, directo en el panel de `AuthShell`, con el botón redondo desde tablet y
+ * el pie de Clerk hasta abajo. Vale para todos los pasos (contraseña, código, recuperación).
+ */
 export const authAppearance: ProviderProps['appearance'] = {
   elements: {
-    rootBox:           'w-full',
-    cardBox:           'w-full max-w-full rounded-xl border bg-card shadow-none',
-    card:              'rounded-xl border-0 bg-card shadow-none',
-    headerTitle:       'text-[22px] font-semibold tracking-tight',
-    // Clerk dibuja los bordes con sombras; aquí son bordes, como en `components/ui/input.tsx`
-    formFieldInput:    'h-10 border border-input shadow-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive',
-    formButtonPrimary: 'h-10 border-0 bg-primary text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/85 after:hidden',
-    footer:            'bg-none',
-    socialButtonsBlockButton: 'h-10 border border-input shadow-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+    rootBox:           'mx-auto flex w-full max-w-2xl flex-1 flex-col',
+    cardBox:           'static flex w-full max-w-full flex-1 flex-col overflow-visible rounded-none border-0 bg-transparent shadow-none',
+    card:              'static justify-start gap-8 overflow-visible rounded-none border-0 bg-transparent p-0 pt-14 text-left shadow-none lg:pt-[max(3.5rem,calc(50vh-22rem))]',
+    header:            'items-start gap-2 text-left',
+    headerTitle:       'text-left text-4xl leading-tight font-medium tracking-[-0.04em] text-balance sm:text-5xl',
+    headerSubtitle:    'text-left',
+    formFieldInput:    LINE_INPUT,
+    formButtonPrimary: 'h-11 border-0 bg-primary text-sm font-medium text-primary-foreground shadow-none transition-colors duration-150 hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 after:hidden sm:ml-auto sm:size-24 sm:rounded-full sm:p-0',
+    buttonArrowIcon:   'hidden',
+    socialButtonsBlockButton: 'h-11 rounded-lg border border-input shadow-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+    footer:            'static m-0 mt-auto bg-transparent bg-none p-0',
+    footerAction__signIn: PANEL_CORNER,
+    footerAction__signUp: PANEL_CORNER,
+    footerItem:        'border-0 px-0 pt-8 pb-0 *:items-start [&>*>*]:justify-start',
   },
 };
 

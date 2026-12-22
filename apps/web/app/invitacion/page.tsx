@@ -1,9 +1,8 @@
 import { SignIn, SignUp } from '@clerk/nextjs';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AuthShell } from '@/components/auth-shell';
+import { AuthHeading, AuthShell } from '@/components/auth-shell';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { authAppearance } from '@/lib/clerk-theme';
 
 export const metadata: Metadata = { title: 'Invitación · MedicalOS' };
@@ -21,13 +20,10 @@ export default async function InvitationPage(props: PageProps<'/invitacion'>) {
       {status === 'sign_in' ? (
         <SignIn routing="hash" appearance={authAppearance} forceRedirectUrl="/" />
       ) : status === 'complete' ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[22px] tracking-tight"><h1>Ya aceptaste la invitación</h1></CardTitle>
-            <CardDescription>Tu cuenta tiene acceso a la clínica.</CardDescription>
-          </CardHeader>
-          <CardContent><Button asChild className="w-full"><Link href="/">Entrar a la clínica</Link></Button></CardContent>
-        </Card>
+        <div className="mx-auto w-full max-w-2xl lg:pt-[max(3.5rem,calc(50vh-22rem))]">
+          <AuthHeading title="Ya aceptaste la invitación" description="Tu cuenta tiene acceso a la clínica." />
+          <Button asChild size="lg"><Link href="/">Entrar a la clínica</Link></Button>
+        </div>
       ) : (
         <SignUp routing="hash" appearance={authAppearance} forceRedirectUrl="/" />
       )}

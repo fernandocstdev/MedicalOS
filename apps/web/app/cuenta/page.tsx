@@ -1,9 +1,9 @@
 import { SignOutButton } from '@clerk/nextjs';
+import { ArrowRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { AuthShell } from '@/components/auth-shell';
+import { AuthHeading, AuthShell } from '@/components/auth-shell';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { accountFetch, isRootPortal } from '@/lib/api-client';
 import type { AccountClinic } from '@/lib/account';
 
@@ -17,29 +17,27 @@ export default async function AccountPage() {
 
   return (
     <AuthShell>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-[22px] tracking-tight"><h1>Tus clínicas</h1></CardTitle>
-          <CardDescription>Elige a cuál quieres entrar.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <ul className="flex flex-col gap-2">
-            {clinics.map((clinic) => (
-              <li key={clinic.slug}>
-                <a href={clinic.url}
-                  className="flex flex-col rounded-lg border px-4 py-3 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
-                  <span className="font-medium">{clinic.name}</span>
-                  <span className="text-sm text-muted-foreground">{new URL(clinic.url).host}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-          <div className="flex items-center justify-between gap-2">
-            <SignOutButton><Button variant="ghost">Cerrar sesión</Button></SignOutButton>
-            <Button variant="outline" asChild><Link href="/registro">Registrar otra clínica</Link></Button>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="mx-auto w-full max-w-2xl lg:pt-[max(3.5rem,calc(50vh-22rem))]">
+        <AuthHeading title="Tus clínicas" description="Elige a cuál quieres entrar." />
+        <ul className="flex flex-col divide-y border-y">
+          {clinics.map((clinic) => (
+            <li key={clinic.slug}>
+              <a href={clinic.url}
+                className="-mx-3 flex items-center gap-4 rounded-lg px-3 py-4 transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+                <span className="min-w-0 flex-1 wrap-anywhere">
+                  <span className="block font-medium">{clinic.name}</span>
+                  <span className="block text-sm text-muted-foreground">{new URL(clinic.url).host}</span>
+                </span>
+                <ArrowRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
+          <SignOutButton><Button variant="ghost" className="-ml-4">Cerrar sesión</Button></SignOutButton>
+          <Button variant="outline" asChild><Link href="/registro">Registrar otra clínica</Link></Button>
+        </div>
+      </div>
     </AuthShell>
   );
 }
