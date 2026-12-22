@@ -31,7 +31,19 @@ El script ([`provision-tenant.ts`](../../packages/@medicalos/db/scripts/provisio
 Es idempotente: correrlo otra vez con el mismo slug actualiza nombre, organización y reactiva al
 admin sin duplicar nada.
 
-Para cambiar estado o plan de una clínica hoy hay que editar `public.tenants` directamente. No hay
+## Extender la prueba o activar una clínica
+
+```sh
+pnpm db:tenant:plan                                  # todas, con los días que les quedan
+pnpm db:tenant:plan --slug clinicaabc --extend 14    # suma 14 días (desde hoy si ya venció)
+pnpm db:tenant:plan --slug clinicaabc --activate     # deja de estar en prueba
+pnpm db:tenant:plan --slug clinicaabc --plan CLINICA # cambia el plan; se combina con los anteriores
+```
+
+`--activate` también reactiva una clínica suspendida o cancelada. Qué pasa al vencer la prueba:
+[prueba gratis](../arquitectura/registro-de-clinicas.md#prueba-gratis).
+
+Para suspender una clínica hay que editar `public.tenants` directamente. No hay
 panel de administración de plataforma. `pnpm db:studio` abre el schema de tenant; para `public`:
 
 ```sh
@@ -84,6 +96,7 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `SIGNUP_ACCESS_CODE` | api | Si se define, registrar una clínica pide este código (piloto). Vacía = registro abierto |
 | `INTERNAL_API_KEY` | api, web | Clave compartida, la misma en ambos (texto largo al azar). Con ella la bitácora guarda la IP de la persona; sin ella, la del servidor web (la API avisa en el log). En producción es obligatoria |
 | `CLIENT_IP_SOURCE_HEADER` | web | Encabezado con la IP real que pone el proxy del proveedor, p. ej. `cf-connecting-ip`. Vacía = último valor de `x-forwarded-for` |
+| `SUPPORT_EMAIL` | web | Correo al que escribe una clínica para activar su plan. Vacía = Configuración → Plan no muestra el enlace |
 | `API_URL` | web | URL de la API para las llamadas server-side |
 | `PORT` | api | Default 3001 |
 | `REDIS_URL` | api | Redis para los límites de uso. Sin ella la API arranca sin límites (avisa en el log); en producción es obligatoria |

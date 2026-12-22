@@ -6,6 +6,7 @@ import {
 } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
+import { AllowedInReadOnly } from '../auth/read-only.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { EncountersService } from './encounters.service';
@@ -55,6 +56,7 @@ export class EncountersController {
   }
 
   @Patch('encounters/:id')
+  @AllowedInReadOnly()
   @Roles(...ENCOUNTER_WRITE_ROLES)
   @Audit({ action: 'encounter.update', entityType: 'Encounter' })
   update(
@@ -66,6 +68,7 @@ export class EncountersController {
   }
 
   @Post('encounters/:id/signature')
+  @AllowedInReadOnly()
   @Roles(...ENCOUNTER_WRITE_ROLES)
   @Audit({ action: 'encounter.sign', entityType: 'Encounter' })
   sign(@CurrentContext() { db, user }: RequestContext, @Param('id', uuid) id: string) {

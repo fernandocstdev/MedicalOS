@@ -22,6 +22,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
                 { href: '/configuracion/usuarios', label: 'Usuarios' },
                 { href: '/configuracion/etiquetas', label: 'Etiquetas' },
                 { href: '/configuracion/aviso-de-privacidad', label: 'Aviso de privacidad' },
+                { href: '/configuracion/plan', label: 'Plan' },
               ]
             : []),
           { href: '/configuracion/apariencia', label: 'Apariencia' },

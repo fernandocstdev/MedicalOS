@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createPatientSchema, updatePatientSchema } from '@medicalos/validations';
-import { ApiError, apiFetch, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiFetch, apiSend, blockedMessage } from '@/lib/api-client';
 import { canSearchPatients, type Patient, type PatientPage, type PatientSummary } from '@/lib/patients';
 
 export interface PatientFormState {
@@ -47,7 +47,8 @@ function firstErrorPerField(issues: { path: PropertyKey[]; message: string }[]) 
 /** Traduce errores de la API a mensajes del formulario. */
 function apiErrorState(error: unknown, values: Record<string, string>): PatientFormState {
   if (error instanceof ApiError) {
-    if (error.status === 429) return { values, formError: RATE_LIMITED_MESSAGE };
+    const blocked = blockedMessage(error);
+    if (blocked) return { values, formError: blocked };
     if (error.status === 409) {
       const { code, patients } = (error.body ?? {}) as { code?: string; patients?: PatientSummary[] };
       if (code === 'POSSIBLE_DUPLICATE' && patients) return { values, duplicates: patients };
@@ -115,7 +116,8 @@ export async function setPatientTags(id: string, tagIds: string[]): Promise<{ er
     await apiSend('PATCH', `/patients/${encodeURIComponent(id)}`, parsed.data);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.status === 429) return { error: RATE_LIMITED_MESSAGE };
+    const blocked = blockedMessage(error);
+    if (blocked) return { error: blocked };
     if (error.status === 409) return { error: 'Alguna etiqueta ya no existe. Recarga la página.' };
     if (error.status === 404) return { error: 'Este paciente ya no está disponible.' };
     throw error;
@@ -124,8 +126,15 @@ export async function setPatientTags(id: string, tagIds: string[]): Promise<{ er
   return {};
 }
 
-export async function deletePatient(id: string): Promise<void> {
-  await apiSend('DELETE', `/patients/${id}`);
+/** Da de baja y regresa a la lista; devuelve el motivo si no se pudo. */
+export async function deletePatient(id: string): Promise<{ error?: string }> {
+  try {
+    await apiSend('DELETE', `/patients/${id}`);
+  } catch (error) {
+    const blocked = blockedMessage(error);
+    if (blocked) return { error: blocked };
+    throw error;
+  }
   revalidatePath('/pacientes');
   redirect('/pacientes');
 }

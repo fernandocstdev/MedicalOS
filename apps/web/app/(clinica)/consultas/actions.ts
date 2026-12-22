@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createAddendumSchema, createVitalSignsSchema, updateEncounterSchema, VITAL_NAMES } from '@medicalos/validations';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import { REQUIRED_LABELS, type Diagnosis, type Encounter, type NoteFieldName } from '@/lib/encounters';
 
 const MESSAGES: Record<string, string> = {
@@ -18,7 +18,8 @@ const MESSAGES: Record<string, string> = {
 /** Mensaje para un error esperado de la API; relanza los demás. */
 function errorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) throw error;
-  if (error.status === 429) return RATE_LIMITED_MESSAGE;
+  const blocked = blockedMessage(error);
+  if (blocked) return blocked;
   const body = error.body as { code?: string; missing?: string[] } | undefined;
   if (body?.code === 'INCOMPLETE') return `Falta para firmar: ${(body.missing ?? []).map((field) => REQUIRED_LABELS[field] ?? field).join(', ')}.`;
   if (body?.code && MESSAGES[body.code]) return MESSAGES[body.code];

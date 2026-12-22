@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { cancelDocumentSchema, issueDocumentSchema } from '@medicalos/validations';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import type { ClinicalDocument, DocumentBody } from '@/lib/documents';
 
 const MESSAGES: Record<string, string> = {
@@ -15,7 +15,8 @@ const MESSAGES: Record<string, string> = {
 
 function errorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) throw error;
-  if (error.status === 429) return RATE_LIMITED_MESSAGE;
+  const blocked = blockedMessage(error);
+  if (blocked) return blocked;
   const code = (error.body as { code?: string } | undefined)?.code;
   if (code && MESSAGES[code]) return MESSAGES[code];
   if (error.status === 403) return 'Tu rol no puede hacer esto.';

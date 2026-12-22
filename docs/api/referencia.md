@@ -18,6 +18,7 @@ CORS solo acepta el origen `APP_URL`. En la práctica la API la llama el servido
 |---|---|---|
 | 400 | Falla la validación | `{ "message": "Validation failed", "errors": [{ "path": "phone", "message": "Teléfono de 10 dígitos" }] }` |
 | 401 | Sin token o token inválido | Formato estándar de Nest |
+| 402 | Cambios con la prueba vencida ([solo lectura](../arquitectura/registro-de-clinicas.md#prueba-gratis)) | `{ "statusCode": 402, "code": "TRIAL_ENDED", "message": "…" }` |
 | 403 | Clínica suspendida/cancelada, token de otra organización, usuario inactivo, rol insuficiente, límite del plan | `{ "message": "…" }` |
 | 404 | Clínica no indicada o inexistente; recurso inexistente o dado de baja | `{ "message": "…" }` |
 | 409 | CURP o cédula duplicada; usuario que ya es médico; conflictos de agenda (ver [Citas](#citas)) | `{ "message": "A patient with this CURP already exists" }` |
@@ -40,9 +41,12 @@ Usuario y clínica de la sesión.
 ```json
 {
   "user":   { "id": "…", "email": "ana@clinica.mx", "firstName": "Ana", "lastName": "Pérez", "role": "CLINIC_ADMIN", "providerId": null },
-  "tenant": { "slug": "clinicaabc", "name": "Clínica ABC", "status": "ACTIVE", "plan": "STARTER", "timezone": "America/Mexico_City" }
+  "tenant": { "slug": "clinicaabc", "name": "Clínica ABC", "status": "ACTIVE", "plan": "STARTER", "timezone": "America/Mexico_City", "trial": null, "readOnly": false }
 }
 ```
+
+`trial` es `{ "endsOn": "2027-01-05", "daysLeft": 14 }` durante la prueba (0 = termina hoy, negativo = venció) y
+`null` si no aplica. `readOnly` es `true` con la prueba vencida.
 
 ## Clínica
 

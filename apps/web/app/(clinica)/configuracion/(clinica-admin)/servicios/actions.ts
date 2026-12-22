@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createServiceSchema, updateServiceSchema } from '@medicalos/validations';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import { setupHref } from '@/lib/onboarding';
 import type { Service } from '@/lib/services';
 
@@ -31,7 +31,8 @@ function readForm(formData: FormData) {
 
 function errorState(error: unknown, values: Record<string, string>): ServiceFormState {
   if (!(error instanceof ApiError)) throw error;
-  if (error.status === 429) return { values, formError: RATE_LIMITED_MESSAGE };
+  const blocked = blockedMessage(error);
+  if (blocked) return { values, formError: blocked };
   if (error.status === 403) return { values, formError: 'Solo un administrador puede cambiar los servicios.' };
   if (error.status === 404) return { values, formError: 'El servicio ya no existe. Recarga la página.' };
   if (error.status === 409) return { values, fieldErrors: { name: 'Ya hay un servicio con ese nombre' } };

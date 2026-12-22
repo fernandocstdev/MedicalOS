@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { createAppointmentSchema, updateAppointmentStatusSchema } from '@medicalos/validations';
 import type { AppointmentStatusName } from '@medicalos/types';
 import type { Appointment, Availability } from '@/lib/agenda';
-import { ApiError, apiFetch, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiFetch, apiSend, blockedMessage } from '@/lib/api-client';
 
 /** Mensajes para los conflictos que devuelve la API al agendar o cambiar el estado. */
 const CONFLICT_MESSAGES: Record<string, string> = {
@@ -20,7 +20,8 @@ const CONFLICT_MESSAGES: Record<string, string> = {
 
 function conflictMessage(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null;
-  if (error.status === 429) return RATE_LIMITED_MESSAGE;
+  const blocked = blockedMessage(error);
+  if (blocked) return blocked;
   if (error.status === 409) {
     const code = (error.body as { code?: string } | undefined)?.code ?? '';
     return CONFLICT_MESSAGES[code] ?? 'No se pudo guardar. Revisa los datos e intenta de nuevo.';

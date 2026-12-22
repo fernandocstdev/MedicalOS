@@ -6,7 +6,7 @@ import {
   cancelChargeSchema, cashMovementSchema, closeCashSchema, createChargeSchema, createPaymentSchema, createRefundSchema, openCashSchema, updateDiscountSchema, type z,
 } from '@medicalos/validations';
 import type { ActionResult } from '@/components/action-form';
-import { ApiError, apiSend, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import type { CashSessionDetail, Charge } from '@/lib/billing';
 
 const MESSAGES: Record<string, string> = {
@@ -24,7 +24,8 @@ const codeOf = (error: unknown) => (error instanceof ApiError ? (error.body as {
 
 function errorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) throw error;
-  if (error.status === 429) return RATE_LIMITED_MESSAGE;
+  const blocked = blockedMessage(error);
+  if (blocked) return blocked;
   const code = codeOf(error);
   if (code && MESSAGES[code]) return MESSAGES[code];
   if (error.status === 403) return 'Tu rol no puede hacer esto.';

@@ -3,6 +3,7 @@ import { PROVIDER_ADMIN_ROLES, USER_ADMIN_ROLES } from '@medicalos/types';
 import { inviteUserSchema, updateUserSchema, type InviteUserInput, type UpdateUserInput } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
+import { AllowedInReadOnly } from '../auth/read-only.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { UsersService } from './users.service';
@@ -39,6 +40,7 @@ export class UsersController {
   }
 
   @Patch(':id')
+  @AllowedInReadOnly()
   @Audit({ action: 'user.update', entityType: 'User' })
   update(
     @CurrentContext() { db, user }: RequestContext,
@@ -56,6 +58,7 @@ export class UsersController {
   }
 
   @Delete(':id/invitation')
+  @AllowedInReadOnly()
   @HttpCode(204)
   @Audit({ action: 'user.invitation.cancel', entityType: 'User' })
   cancelInvitation(@CurrentContext() { db, tenant }: RequestContext, @Param('id', uuid) id: string) {

@@ -55,6 +55,9 @@ const REGISTRAR   = { href: '/pacientes/nuevo', label: 'Registrar paciente', ico
 const COBRAR      = { href: '/cobros/nuevo', label: 'Registrar pago', icon: BanknoteIcon };
 const EXPEDIENTES = { href: '/pacientes', label: 'Expedientes', icon: FolderOpenIcon };
 
+/** Lo que registra algo nuevo: no se ofrece con la prueba terminada. */
+const CREATES: Action[] = [AGENDAR, REGISTRAR, COBRAR];
+
 /** Días siguientes y cuántas de sus citas se adelantan en "Próximas citas". */
 const UPCOMING_DAYS  = 7;
 const UPCOMING_LIMIT = 4;
@@ -258,7 +261,7 @@ export default async function HomePage(props: PageProps<'/'>) {
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl leading-tight font-medium tracking-[-0.035em] text-balance wrap-anywhere sm:text-[28px]">¡Hola de nuevo, {user.firstName}!</h1>
-        <QuickMenu actions={ACTIONS[role].map(({ href, label, icon: Icon }) => ({ href, label, icon: <Icon aria-hidden strokeWidth={1.75} /> }))} />
+        <QuickMenu actions={ACTIONS[role].filter((action) => !tenant.readOnly || !CREATES.includes(action)).map(({ href, label, icon: Icon }) => ({ href, label, icon: <Icon aria-hidden strokeWidth={1.75} /> }))} />
       </div>
       {arco && (arco.overdue > 0 || arco.soon > 0) && (
         <Alert variant={arco.overdue > 0 ? 'destructive' : 'default'} className="mb-4">
@@ -276,7 +279,7 @@ export default async function HomePage(props: PageProps<'/'>) {
           </AlertDescription>
         </Alert>
       )}
-      {onboarding && <SetupPanel onboarding={onboarding} />}
+      {onboarding && !tenant.readOnly && <SetupPanel onboarding={onboarding} />}
 
       <div className={COLUMNS}>
         <div className={COLUMN}>

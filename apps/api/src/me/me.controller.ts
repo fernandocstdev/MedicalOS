@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { isReadOnly, trialOf } from '@medicalos/types';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
 
 /** Endpoint mínimo para que el web compruebe sesión, tenant y rol del usuario. */
@@ -9,7 +10,10 @@ export class MeController {
     const provider = await db.provider.findUnique({ where: { userId: user.id }, select: { id: true } });
     return {
       user:   { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, role: user.role, providerId: provider?.id ?? null },
-      tenant: { slug: tenant.slug, name: tenant.name, status: tenant.status, plan: tenant.plan, timezone: tenant.timezone },
+      tenant: {
+        slug: tenant.slug, name: tenant.name, status: tenant.status, plan: tenant.plan, timezone: tenant.timezone,
+        trial: trialOf(tenant), readOnly: isReadOnly(tenant),
+      },
     };
   }
 }

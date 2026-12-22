@@ -1,7 +1,7 @@
 'use client';
 
 import { Trash2Icon } from 'lucide-react';
-import { useActionState, useTransition } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
@@ -20,6 +20,7 @@ interface Props {
 export function Blocks({ providerId, blocks, timeZone, canManage }: Props) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(addBlock.bind(null, providerId), {});
   const [removing, startRemoving] = useTransition();
+  const [removeError, setRemoveError] = useState<string>();
   const error = (name: string) => state.fieldErrors?.[name];
   const control = (name: string) => ({
     id: `block-${name}`, name, defaultValue: state.values?.[name] ?? '',
@@ -41,7 +42,7 @@ export function Blocks({ providerId, blocks, timeZone, canManage }: Props) {
               </span>
               {canManage && (
                 <Button variant="ghost" size="icon" disabled={removing} aria-label="Quitar bloqueo"
-                  onClick={() => startRemoving(() => deleteBlock(providerId, block.id))}>
+                  onClick={() => startRemoving(async () => setRemoveError((await deleteBlock(providerId, block.id)).error))}>
                   <Trash2Icon />
                 </Button>
               )}
@@ -49,6 +50,7 @@ export function Blocks({ providerId, blocks, timeZone, canManage }: Props) {
           ))}
         </ul>
       )}
+      {removeError && <Alert variant="destructive"><AlertDescription>{removeError}</AlertDescription></Alert>}
 
       {canManage && (
         <form action={formAction} key={JSON.stringify(state.values ?? {}) + String(state.savedAt ?? '')} noValidate

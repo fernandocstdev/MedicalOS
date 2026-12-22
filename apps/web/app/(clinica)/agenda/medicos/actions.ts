@@ -11,7 +11,7 @@ import {
 import { doctorName, type Provider, type ScheduleInterval } from '@/lib/agenda';
 import { setupHref } from '@/lib/onboarding';
 import { getMe } from '@/lib/session';
-import { ApiError, apiFetch, apiSend, isRateLimited, RATE_LIMITED_MESSAGE } from '@/lib/api-client';
+import { ApiError, apiFetch, apiSend, blockedMessage } from '@/lib/api-client';
 
 export interface FormState {
   values?:      Record<string, string>;
@@ -42,7 +42,8 @@ const readValues = (formData: FormData, fields: readonly string[]) =>
 /** Traduce los errores de la API de médicos a mensajes del formulario. */
 function providerErrorState(error: unknown, values: Record<string, string>): FormState {
   if (error instanceof ApiError) {
-    if (error.status === 429) return { values, formError: RATE_LIMITED_MESSAGE };
+    const blocked = blockedMessage(error);
+    if (blocked) return { values, formError: blocked };
     if (error.status === 409) {
       const message = String((error.body as { message?: string } | undefined)?.message ?? '');
       return message.includes('license')
@@ -126,7 +127,8 @@ export async function saveSchedule(id: string, intervals: ScheduleInterval[]): P
   try {
     await apiSend('PUT', `/providers/${id}/schedule`, parsed.data);
   } catch (error) {
-    if (isRateLimited(error)) return { formError: RATE_LIMITED_MESSAGE };
+    const blocked = blockedMessage(error);
+    if (blocked) return { formError: blocked };
     if (error instanceof ApiError && error.status === 403) return { formError: 'No tienes permiso para editar este horario.' };
     if (error instanceof ApiError && error.status === 400) return { fieldErrors: firstErrorPerField(apiIssues(error), 2) };
     if (error instanceof ApiError && error.status === 409) return roomTakenState(error);
@@ -162,7 +164,8 @@ export async function addBlock(id: string, _prev: FormState, formData: FormData)
   try {
     await apiSend('POST', `/providers/${id}/blocks`, parsed.data);
   } catch (error) {
-    if (isRateLimited(error)) return { values, formError: RATE_LIMITED_MESSAGE };
+    const blocked = blockedMessage(error);
+    if (blocked) return { values, formError: blocked };
     if (error instanceof ApiError && error.status === 403) return { values, formError: 'No tienes permiso para bloquear esta agenda.' };
     if (error instanceof ApiError && error.status === 400) return { values, fieldErrors: firstErrorPerField(apiIssues(error)) };
     throw error;
@@ -171,7 +174,14 @@ export async function addBlock(id: string, _prev: FormState, formData: FormData)
   return { saved: true, savedAt: Date.now() };
 }
 
-export async function deleteBlock(id: string, blockId: string): Promise<void> {
-  await apiSend('DELETE', `/providers/${id}/blocks/${blockId}`);
+export async function deleteBlock(id: string, blockId: string): Promise<{ error?: string }> {
+  try {
+    await apiSend('DELETE', `/providers/${id}/blocks/${blockId}`);
+  } catch (error) {
+    const blocked = blockedMessage(error);
+    if (blocked) return { error: blocked };
+    throw error;
+  }
   revalidatePath('/agenda', 'layout');
+  return {};
 }
