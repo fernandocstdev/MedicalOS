@@ -35,7 +35,7 @@ export const DOCUMENT_CONTENT_SCHEMAS = {
   CERTIFICATE:  textContent,
   REST_NOTE: z.object({
     startDate: calendarDateSchema,
-    days:      z.number({ invalid_type_error: 'Escribe un número' }).int('Número entero').min(1, 'Entre 1 y 180 días').max(180, 'Entre 1 y 180 días'),
+    days:      z.number({ error: 'Escribe un número' }).int('Número entero').min(1, 'Entre 1 y 180 días').max(180, 'Entre 1 y 180 días'),
     body:      required(5000, 'Escribe el contenido'),
   }).strict(),
   ATTENDANCE: textContent,

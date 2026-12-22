@@ -2,6 +2,8 @@ export interface ApiConfig {
   clerkSecretKey:      string;
   /** URL del portal (`APP_URL`); el de cada clínica es su subdominio. Se usa en los enlaces de invitación. */
   appUrl:              string;
+  /** Clave compartida con el portal para creerle la IP de la persona. Sin ella, la bitácora guarda la del servidor web. */
+  internalApiKey?:     string;
   /** Si está definido, registrar una clínica exige este código (piloto); sin él, el registro es abierto */
   signupAccessCode?:   string;
   /**
@@ -84,6 +86,7 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   return {
     clerkSecretKey:    requireEnv(env, 'CLERK_SECRET_KEY'),
     appUrl,
+    internalApiKey:    env.INTERNAL_API_KEY?.trim() || undefined,
     signupAccessCode:  env.SIGNUP_ACCESS_CODE?.trim() || undefined,
     authorizedParties: (env.CLERK_AUTHORIZED_PARTIES?.trim() || appUrl)
       .split(',')

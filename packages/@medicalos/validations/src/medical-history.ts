@@ -3,12 +3,12 @@ import { optionalText } from './patient';
 
 const optionalEnum = <T extends [string, ...string[]]>(values: T) =>
   z.preprocess((value) => (value === '' ? null : value), z.enum(values, {
-    errorMap: () => ({ message: 'Selecciona una opción' }),
+    error: 'Selecciona una opción',
   }).nullable().optional());
 
 const count = (label: string, min: number, max: number) => z.preprocess(
   (value) => (value === '' ? null : value),
-  z.coerce.number({ invalid_type_error: `${label}: escribe un número` })
+  z.coerce.number({ error: `${label}: escribe un número` })
     .int(`${label}: número entero`).min(min, `${label}: mínimo ${min}`).max(max, `${label}: máximo ${max}`)
     .nullable().optional(),
 );
@@ -46,7 +46,7 @@ export const updateMedicalHistorySchema = z.object({
 
 export const createAllergySchema = z.object({
   substance: z.string().trim().min(1, 'Escribe a qué es alérgico').max(200, 'Máximo 200 caracteres'),
-  category:  z.enum(ALLERGY_CATEGORIES, { errorMap: () => ({ message: 'Selecciona el tipo' }) }),
+  category:  z.enum(ALLERGY_CATEGORIES, { error: 'Selecciona el tipo' }),
   reaction:  optionalText(300),
   severity:  optionalEnum([...ALLERGY_SEVERITIES]),
 }).strict();

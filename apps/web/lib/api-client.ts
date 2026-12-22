@@ -1,7 +1,8 @@
 import 'server-only';
 import { auth } from '@clerk/nextjs/server';
 import { headers } from 'next/headers';
-import { resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
+import { CLIENT_IP_HEADER, INTERNAL_KEY_HEADER, resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
+import { clientIp } from './client-ip';
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string, readonly body?: unknown) {
@@ -32,6 +33,13 @@ async function currentTenantSlug(): Promise<string | null> {
   const h    = await headers();
   const host = h.get('x-forwarded-host')?.split(',')[0]?.trim() || h.get('host') || undefined;
   return resolveTenantSlug(undefined, host, process.env.TENANT_BASE_DOMAIN ?? 'localhost');
+}
+
+/** La IP de la persona, para la bitácora: la API ve la conexión de este servidor, no la suya. */
+async function clientIpHeaders(): Promise<Record<string, string>> {
+  const key = process.env.INTERNAL_API_KEY?.trim();
+  const ip  = key ? clientIp(await headers()) : undefined;
+  return key && ip ? { [CLIENT_IP_HEADER]: ip, [INTERNAL_KEY_HEADER]: key } : {};
 }
 
 /** El portal se abrió sin subdominio de clínica (`localhost:3000`, `medicalos.mx`): la cuenta, no una clínica. */
@@ -70,6 +78,7 @@ async function authorizedFetch<T>(path: string, init: RequestInit, extraHeaders:
     headers: {
       ...init.headers,
       ...extraHeaders,
+      ...(await clientIpHeaders()),
       Authorization: `Bearer ${token}`,
     },
   });

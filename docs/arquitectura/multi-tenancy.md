@@ -68,7 +68,7 @@ pasan.
 ## Un PrismaClient por schema
 
 [`TenantClientRegistry`](../../packages/@medicalos/db/src/tenant-client.ts) mantiene un `PrismaClient`
-por schema, con la URL `?schema=tenant_x&connection_limit=3`, en una caché LRU de 20 clientes.
+por schema, con la URL `?schema=tenant_x&connection_limit=3`, en una caché LRU de 12 clientes.
 Cuando se excede, desconecta el menos usado. Ambos valores se ajustan con `TENANT_DB_MAX_CLIENTS` y
 `TENANT_DB_CONNECTION_LIMIT`; la API registra el tope resultante al arrancar.
 
@@ -77,11 +77,11 @@ No se usa `SET search_path`: el pool de Prisma reutiliza conexiones entre reques
 [ADR 0003](../adr/0003-cliente-prisma-por-schema.md).
 
 **Capacidad.** Con los valores por defecto, una instancia de la API abre como máximo
-20 × 3 = 60 conexiones, dentro del `max_connections` por defecto de Postgres (100). La cuenta a
-cuidar es:
+12 × 3 = 36 conexiones de clínicas y 3 de `public`. Al publicar una versión conviven la instancia vieja y la
+nueva (78), dentro del `max_connections` por defecto de Postgres (100). La cuenta a cuidar es:
 
 ```
-instancias de la API × TENANT_DB_MAX_CLIENTS × TENANT_DB_CONNECTION_LIMIT
+instancias de la API (el doble al publicar) × TENANT_DB_MAX_CLIENTS × TENANT_DB_CONNECTION_LIMIT
   + conexiones de public y migraciones  <  max_connections
 ```
 

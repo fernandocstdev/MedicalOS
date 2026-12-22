@@ -3,7 +3,7 @@ import { FILE_CONTENT_TYPES, MAX_FILE_BYTES, MAX_FILE_NAME, PATIENT_FILE_CATEGOR
 
 /** Pedir un enlace para subir un archivo. Lo declarado se comprueba contra el contenido al registrarlo. */
 export const fileUploadSchema = z.object({
-  contentType: z.enum(FILE_CONTENT_TYPES, { errorMap: () => ({ message: 'Solo se aceptan PDF, JPG, PNG o WebP' }) }),
+  contentType: z.enum(FILE_CONTENT_TYPES, { error: 'Solo se aceptan PDF, JPG, PNG o WebP' }),
   size:        z.number().int().min(1, 'El archivo está vacío').max(MAX_FILE_BYTES, `Máximo ${MAX_FILE_BYTES / 1024 / 1024} MB`),
 }).strict();
 
@@ -12,7 +12,7 @@ const uploadId = z.string().uuid();
 /** Registrar como adjunto un archivo ya subido. */
 export const patientFileSchema = z.object({
   uploadId,
-  category: z.enum(PATIENT_FILE_CATEGORIES, { errorMap: () => ({ message: 'Selecciona el tipo' }) }),
+  category: z.enum(PATIENT_FILE_CATEGORIES, { error: 'Selecciona el tipo' }),
   name:     z.string()
     // Sin caracteres de control: el nombre viaja en el encabezado de la descarga
     .transform((value) => value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim())

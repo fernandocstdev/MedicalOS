@@ -12,7 +12,7 @@ de la clínica. Responde a la NOM-024 (ver [normativa](../cumplimiento/normativa
 | `action` | `patient.read`, `patient.create`, `patient.update`, `patient.delete`, `patient.medical.read`, `patient.medical.update`, `patient.allergy.add`, `patient.changes.read`, `patient.payments.read`, `patient.files.read`, `patient.file.add`, `patient.file.remove`, `patient-file.read`, `patient.photo.set`, `patient.photo.remove`, `patient-tag.create`, `patient-tag.update`, `patient-tag.delete`, `patient.encounters.read`, `encounter.open`, `encounter.read`, `encounter.update`, `encounter.sign`, `encounter.vitals.add`, `encounter.vitals.remove`, `encounter.addendum.add`, `patient.documents.read`, `encounter.documents.read`, `document.issue`, `document.read`, `document.cancel`, `charge.read`, `charge.create`, `charge.pay`, `charge.refund`, `charge.discount`, `charge.cancel`, `cash.read`, `cash.open`, `cash.movement`, `cash.close`, `report.payments.export` |
 | `entity_type` / `entity_id` | Entidad afectada (`Patient`, `Encounter`…, UUID) |
 | `changes` | `{ "fields": ["firstName", "phone"] }`: **solo los nombres** de los campos enviados |
-| `ip_address` | IP del request |
+| `ip_address` | IP de la persona. El portal la reenvía a la API con una clave compartida (`INTERNAL_API_KEY`); sin ella queda la del servidor web |
 | `created_at` | Momento del registro |
 
 Nunca se guardan valores: la bitácora no debe convertirse en una segunda copia de datos clínicos.

@@ -30,7 +30,8 @@ están en [límites de uso](../arquitectura/limites-de-uso.md).
 
 ## `GET /health`
 
-Pública y sin límite de uso. Responde `{ "status": "ok" }`.
+Pública y sin límite de uso. Consulta la base (a lo más una vez cada 2 segundos): responde `{ "status": "ok" }`, o
+503 `DATABASE_UNAVAILABLE` si no contesta en 2 segundos.
 
 ## `GET /me`
 

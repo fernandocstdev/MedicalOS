@@ -13,7 +13,7 @@ export const localDateTimeSchema = z
 
 /** Duración de una consulta en minutos: de 5 en 5, hasta 4 horas. */
 export const durationSchema = z.coerce
-  .number({ invalid_type_error: 'Duración inválida' })
+  .number({ error: 'Duración inválida' })
   .int('Duración inválida')
   .min(5, 'Mínimo 5 minutos')
   .max(240, 'Máximo 240 minutos')

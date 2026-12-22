@@ -10,7 +10,7 @@ const money = (min: 0 | 0.01) => z.preprocess(
     const clean = value.replace(/[$,\s]/g, '');
     return clean === '' ? undefined : Number(clean);
   },
-  z.number({ required_error: 'Escribe el monto', invalid_type_error: 'Monto inválido' })
+  z.number({ error: (issue) => (issue.input === undefined ? 'Escribe el monto' : 'Monto inválido') })
     .min(min, min === 0 ? 'No puede ser negativo' : 'Debe ser mayor que cero')
     .max(MAX_AMOUNT, 'Monto demasiado alto')
     .refine((value) => Number.isFinite(value) && Math.abs(Math.round(value * 100) - value * 100) < 1e-6, 'Usa hasta 2 decimales'),
@@ -18,8 +18,9 @@ const money = (min: 0 | 0.01) => z.preprocess(
 
 const text = (max: number, message: string) => z.string().trim().min(1, message).max(max, `Máximo ${max} caracteres`);
 const reason = text(300, 'Escribe el motivo');
-export const paymentMethodSchema = z.enum(['CASH', 'CARD', 'TRANSFER'], { errorMap: () => ({ message: 'Elige la forma de pago' }) });
-const quantity = z.coerce.number({ invalid_type_error: 'Cantidad inválida' }).int('Número entero').min(1, 'Mínimo 1').max(100, 'Máximo 100');
+export const paymentMethodSchema = z.enum(['CASH', 'CARD', 'TRANSFER'], { error: 'Elige la forma de pago' });
+// `refine` y no `.int()`: este último corta la unión de abajo y el mensaje se perdería
+const quantity = z.coerce.number({ error: 'Cantidad inválida' }).min(1, 'Mínimo 1').max(100, 'Máximo 100').refine(Number.isInteger, 'Número entero');
 
 /** Del catálogo (nombre y precio los pone la API) o un concepto libre. */
 export const chargeItemSchema = z.union([

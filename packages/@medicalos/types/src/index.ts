@@ -81,6 +81,7 @@ export const PLAN_LIMITS: Record<PlanType, { maxDoctors: number; maxPatients: nu
   [PlanType.PRO]:     { maxDoctors: 10, maxPatients: Infinity, maxBranches: Infinity },
 };
 // Roles y permisos (compartidos por web y API)
+export * from './client-ip';
 export * from './roles';
 // Resolución del tenant (compartida por web y API)
 export * from './tenant-slug';

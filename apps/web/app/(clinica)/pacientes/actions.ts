@@ -35,7 +35,7 @@ function withOptOut(values: Record<string, string>) {
   return remindersOptOut === undefined ? rest : { ...rest, remindersOptOut: remindersOptOut === 'on' };
 }
 
-function firstErrorPerField(issues: { path: (string | number)[]; message: string }[]) {
+function firstErrorPerField(issues: { path: PropertyKey[]; message: string }[]) {
   const errors: Record<string, string> = {};
   for (const issue of issues) {
     const key = String(issue.path[0] ?? '_');
