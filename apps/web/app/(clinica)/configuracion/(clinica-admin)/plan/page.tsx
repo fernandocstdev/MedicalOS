@@ -20,7 +20,7 @@ async function readSubscription(): Promise<Subscription | null> {
   }
 }
 
-function summaryOf({ status, plan, timezone, trial, readOnly }: Me['tenant'], billing: Subscription | null): { title: string; detail: string } {
+function summaryOf({ status, plan, timezone, trial, paidPeriod, readOnly }: Me['tenant'], billing: Subscription | null): { title: string; detail: string } {
   const subscription = billing?.subscription;
   const day = (iso: string) => formatLongDate(localDateOf(iso, timezone));
   if (subscription) {
@@ -36,14 +36,25 @@ function summaryOf({ status, plan, timezone, trial, readOnly }: Me['tenant'], bi
   }
   if (readOnly) {
     return {
-      title:  trial ? `La prueba gratis terminó el ${formatLongDate(trial.endsOn)}` : 'La suscripción terminó',
-      detail: 'Tus expedientes siguen aquí y puedes consultarlos y descargarlos. Para volver a registrar pacientes, citas y cobros, contrata un plan.',
+      title:  trial ? `La prueba gratis terminó el ${formatLongDate(trial.endsOn)}`
+        : paidPeriod ? `Tu pago venció el ${formatLongDate(paidPeriod.paidUntil)}`
+        : 'La suscripción terminó',
+      detail: `Tus expedientes siguen aquí y puedes consultarlos y descargarlos. Para volver a registrar pacientes, citas y cobros, ${paidPeriod ? 'renueva tu plan' : 'contrata un plan'}.`,
     };
   }
   if (trial) {
     return {
       title:  trial.daysLeft === 0 ? 'Tu prueba gratis termina hoy' : trial.daysLeft === 1 ? 'Tu prueba gratis termina mañana' : `Te quedan ${trial.daysLeft} días de prueba gratis`,
       detail: `Estás probando el plan ${PLAN_LABELS[plan as PlanType]} hasta el ${formatLongDate(trial.endsOn)}. ${billing?.enabled ? 'Si contratas antes, no se te cobra hasta ese día. ' : ''}Si no contratas, no se borra nada: la clínica queda en solo lectura.`,
+    };
+  }
+  if (paidPeriod) {
+    const until = formatLongDate(paidPeriod.paidUntil);
+    return {
+      title:  `Plan ${PLAN_LABELS[plan as PlanType]}`,
+      detail: paidPeriod.daysLeft < 0
+        ? `Tu pago venció el ${until}. Renueva a más tardar el ${formatLongDate(paidPeriod.graceEndsOn)}; después, la clínica quedará en solo lectura.`
+        : `Pagado hasta el ${until}.`,
     };
   }
   return { title: `Plan ${PLAN_LABELS[plan as PlanType]}`, detail: status === 'TRIALING' ? 'Prueba sin fecha límite.' : 'Tu plan está activo.' };
@@ -57,8 +68,8 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const subscription = billing?.subscription ?? null;
   const { title, detail } = summaryOf(tenant, billing);
   const support = process.env.SUPPORT_EMAIL?.trim();
-  // Sin cobro en línea, contratar o cambiar de plan se pide a MedicalOS
-  const request = tenant.status === 'ACTIVE' ? 'cambiar de plan' : 'contratar';
+  // Sin cobro en línea, contratar, renovar o cambiar de plan se pide a MedicalOS
+  const request = tenant.paidPeriod ? 'renovar o cambiar de plan' : tenant.status === 'ACTIVE' ? 'cambiar de plan' : 'contratar';
   const subject = encodeURIComponent(`${tenant.name} (${tenant.slug}): ${request}`);
 
   return (

@@ -10,7 +10,7 @@ import type { ClinicService } from './clinic.service';
 const tenant = (overrides: Partial<Tenant> = {}): Tenant => ({
   id: '0b6f8a4e-6a55-4a8e-9a43-5d9e2f6f0c11', slug: 'clinicaabc', name: 'Clínica ABC',
   schemaName: 'tenant_clinicaabc', status: 'ACTIVE', plan: 'STARTER', timezone: 'America/Mexico_City',
-  trialEndsAt: null, clerkOrganizationId: 'org_1', stripeCustomerId: null, stripeSubscriptionId: null,
+  trialEndsAt: null, paidUntil: null, clerkOrganizationId: 'org_1', stripeCustomerId: null, stripeSubscriptionId: null,
   legalName: null, privacyAddress: null, privacyEmail: null, privacyPhone: null, privacyNoticeUpdatedAt: null,
   onboardingCompletedAt: null, setupListHiddenAt: null,
   createdByClerkUserId: null, createdAt: new Date(), updatedAt: new Date(), ...overrides,

@@ -19,7 +19,7 @@ Este documento explica el porqué de cada tabla; si algo no coincide, manda el s
 
 | Tabla | Para qué |
 |---|---|
-| `tenants` | Registro de clínicas: slug, nombre, schema, estado, plan, zona horaria, organización de Clerk, cliente/suscripción de Stripe y datos del responsable para el aviso de privacidad (`legal_name`, `privacy_address`, `privacy_email`, `privacy_phone`, `privacy_notice_updated_at`) y la cuenta de Clerk que la registró por autoservicio (`created_by_clerk_user_id`). También cuándo se cerró el asistente inicial y se ocultó "Primeros pasos" (`onboarding_completed_at`, `setup_list_hidden_at`) |
+| `tenants` | Registro de clínicas: slug, nombre, schema, estado, plan, zona horaria, organización de Clerk, cliente/suscripción de Stripe, hasta qué día está pagada si paga por fuera (`paid_until`) y datos del responsable para el aviso de privacidad (`legal_name`, `privacy_address`, `privacy_email`, `privacy_phone`, `privacy_notice_updated_at`) y la cuenta de Clerk que la registró por autoservicio (`created_by_clerk_user_id`). También cuándo se cerró el asistente inicial y se ocultó "Primeros pasos" (`onboarding_completed_at`, `setup_list_hidden_at`) |
 
 Estados (`TenantStatus`): `TRIALING`, `ACTIVE`, `PAST_DUE`, `SUSPENDED`, `CANCELLED`.
 Planes (`PlanType`): `STARTER`, `CLINICA`, `PRO`.

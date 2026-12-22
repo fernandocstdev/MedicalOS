@@ -41,12 +41,12 @@ Usuario y clínica de la sesión.
 ```json
 {
   "user":   { "id": "…", "email": "ana@clinica.mx", "firstName": "Ana", "lastName": "Pérez", "role": "CLINIC_ADMIN", "providerId": null },
-  "tenant": { "slug": "clinicaabc", "name": "Clínica ABC", "status": "ACTIVE", "plan": "STARTER", "timezone": "America/Mexico_City", "trial": null, "readOnly": false }
+  "tenant": { "slug": "clinicaabc", "name": "Clínica ABC", "status": "ACTIVE", "plan": "STARTER", "timezone": "America/Mexico_City", "trial": null, "paidPeriod": null, "readOnly": false }
 }
 ```
 
 `trial` es `{ "endsOn": "2027-01-05", "daysLeft": 14 }` durante la prueba (0 = termina hoy, negativo = venció) y
-`null` si no aplica. `readOnly` es `true` con la prueba vencida o la suscripción terminada.
+`null` si no aplica. `paidPeriod` es `{ paidUntil, daysLeft, graceEndsOn }` si la clínica paga por fuera y tiene fecha. `readOnly` es `true` con la prueba vencida o la suscripción terminada.
 
 ## Clínica
 

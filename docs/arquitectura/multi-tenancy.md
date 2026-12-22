@@ -63,7 +63,8 @@ La búsqueda en `public.tenants` tiene una caché en memoria de 30 s
 suspender una clínica tarda hasta 30 s en surtir efecto en cada instancia de la API.
 
 Solo `SUSPENDED` bloquea el acceso (403); se pone a mano. `CANCELLED` (terminó la suscripción) entra en
-[solo lectura](registro-de-clinicas.md#prueba-gratis), igual que `TRIALING` con la prueba vencida. `ACTIVE` y `PAST_DUE`
+[solo lectura](registro-de-clinicas.md#prueba-gratis), igual que `TRIALING` con la prueba vencida y
+`ACTIVE` con un [pago por fuera](suscripcion-y-cobro.md#pagos-por-fuera) vencido. `ACTIVE` y `PAST_DUE`
 (pago pendiente) trabajan normal. Quién los cambia: [suscripción y cobro](suscripcion-y-cobro.md).
 
 ## Un PrismaClient por schema
