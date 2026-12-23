@@ -198,7 +198,7 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                     title={[name, time, APPOINTMENT_STATUS_LABELS[appointment.status], detail].filter(Boolean).join(' · ')}
                     aria-label={`${name}, ${time}, ${APPOINTMENT_STATUS_LABELS[appointment.status]}`}
                     className={cn(
-                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg px-2.5 text-left transition-[filter] duration-150 outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-selected:ring-2 data-selected:ring-primary data-selected:ring-offset-2 data-selected:ring-offset-panel',
+                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg px-2.5 text-left transition-[filter] duration-150 outline-none hover:brightness-[0.97] dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-ring data-selected:ring-2 data-selected:ring-primary',
                       blockH >= 56 ? 'py-1.5' : 'justify-center',
                       block,
                     )}
@@ -208,9 +208,9 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                       <span className="min-w-0 flex-1 truncate">{name}</span>
                       {!showChip && <StatusIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />}
                     </span>
-                    {blockH >= 38 && <span className="shrink-0 truncate text-xs tabular-nums">{time}</span>}
-                    {detail && blockH >= 60 && <span className="shrink-0 truncate text-xs">{detail}</span>}
-                    {showChip && <AppointmentStatusChip status={appointment.status} className="-ml-2 shrink-0 self-start bg-transparent text-inherit" />}
+                    {blockH >= 38 && <span className="shrink-0 truncate text-xs text-muted-foreground tabular-nums">{time}</span>}
+                    {detail && blockH >= 60 && <span className="shrink-0 truncate text-xs text-muted-foreground">{detail}</span>}
+                    {showChip && <AppointmentStatusChip status={appointment.status} className="-ml-2 shrink-0 self-start bg-transparent" />}
                   </AppointmentLink>
                 );
               })}

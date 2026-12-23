@@ -2,15 +2,15 @@ import { CircleCheckBigIcon, CircleCheckIcon, CircleDashedIcon, CircleDotIcon, C
 import { APPOINTMENT_STATUS_LABELS, type AppointmentStatusName } from '@medicalos/types';
 import { cn } from '@/lib/utils';
 
-/** Color e ícono por estado (`chip`: etiqueta; `block`: la cita en el calendario, de color sólido), según docs/desarrollo/linea-de-diseno.md (Estados de cita). */
+/** Color e ícono por estado (`chip`: etiqueta; `block`: la cita en el calendario), según docs/desarrollo/linea-de-diseno.md (Estados de cita). */
 export const APPOINTMENT_STATUS_STYLES: Record<AppointmentStatusName, { icon: LucideIcon; chip: string; block: string }> = {
-  PENDING:     { icon: CircleDashedIcon,   chip: 'bg-muted text-muted-foreground',          block: 'bg-muted-foreground text-card' },
-  CONFIRMED:   { icon: CircleCheckIcon,    chip: 'bg-info-soft text-info',                  block: 'bg-primary text-primary-foreground' },
-  WAITING:     { icon: ClockIcon,          chip: 'bg-warning-soft text-warning',            block: 'bg-warning text-card' },
-  IN_PROGRESS: { icon: CircleDotIcon,      chip: 'bg-info-soft text-info',                  block: 'bg-secondary-foreground text-secondary' },
-  COMPLETED:   { icon: CircleCheckBigIcon, chip: 'bg-success-soft text-success',            block: 'bg-success text-card' },
-  CANCELLED:   { icon: CircleXIcon,        chip: 'bg-destructive-soft text-destructive',    block: 'bg-destructive text-card' },
-  NO_SHOW:     { icon: CircleXIcon,        chip: 'bg-destructive-soft text-destructive',    block: 'bg-destructive text-card' },
+  PENDING:     { icon: CircleDashedIcon,   chip: 'bg-muted text-muted-foreground',          block: 'bg-muted text-foreground' },
+  CONFIRMED:   { icon: CircleCheckIcon,    chip: 'bg-info-soft text-info',                  block: 'bg-info-soft/60 text-info' },
+  WAITING:     { icon: ClockIcon,          chip: 'bg-warning-soft text-warning',            block: 'bg-warning-soft text-warning' },
+  IN_PROGRESS: { icon: CircleDotIcon,      chip: 'bg-info-soft text-info',                  block: 'bg-info-soft text-info' },
+  COMPLETED:   { icon: CircleCheckBigIcon, chip: 'bg-success-soft text-success',            block: 'bg-success-soft/70 text-success' },
+  CANCELLED:   { icon: CircleXIcon,        chip: 'bg-destructive-soft text-destructive',    block: 'bg-destructive-soft/70 text-destructive' },
+  NO_SHOW:     { icon: CircleXIcon,        chip: 'bg-destructive-soft text-destructive',    block: 'bg-destructive-soft/70 text-destructive' },
 };
 
 /** Chip de estado de una cita: ícono + texto + color, nunca solo color. */

@@ -81,8 +81,7 @@ Resaltes suaves: chips informativos, elementos seleccionados, etiquetas, filtros
 ### 2.5 Colores de estado
 
 No son parte de la paleta de marca. Se usan solo para comunicar un estado, nunca como decoración ni para
-diferenciar tarjetas o módulos. Texto de estado sobre su fondo suave, con **ícono y texto** además del color. La
-excepción son las citas del calendario, que van en color sólido ([Agenda](#10-módulos-clínicos)).
+diferenciar tarjetas o módulos. Texto de estado sobre su fondo suave, con **ícono y texto** además del color.
 
 | Estado | Token | Claro (texto / fondo) | Se usa para |
 | --- | --- | --- | --- |
@@ -294,7 +293,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 | **Pacientes** | Listado limpio, búsqueda visible, filtros discretos, lo importante a la vista, perfil por secciones |
 | **Expediente** | Apartados y pestañas cuando convenga; jerarquía entre antecedentes, diagnósticos, tratamientos y notas; sin mostrar todo a la vez; identificación del paciente siempre visible |
 | **Consultas** | Campos agrupados por contexto, secciones diferenciadas, acciones principales visibles, estado de guardado claro |
-| **Agenda** | Calendario minimalista, divisiones suaves, eventos en el color sólido de su estado, `primary` para selección y acciones, citas legibles |
+| **Agenda** | Calendario minimalista, divisiones suaves, eventos con colores de estado discretos, `primary` para selección y acciones, citas legibles |
 
 **Agenda en detalle**
 
@@ -304,10 +303,8 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   pantalla que se ensancha más que las demás.
 - Junto al título va una hoja de calendario con la fecha (decorativa; no sale en móvil).
 - Abre en la semana. En pantallas angostas, el día de hoy queda a la vista.
-- **Cita:** color sólido, sin transparencia ni borde, con texto e ícono en contraste; la etiqueta completa aparece si
-  cabe. Programada en gris (`muted-foreground`), confirmada en `primary`, en espera en `warning`, en consulta en
-  `secondary-foreground`, completada en `success` y no asistió en `destructive`. Mientras su detalle está abierto lleva
-  anillo `primary` separado del bloque.
+- **Cita:** fondo suave y translúcido del estado, sin borde, con el nombre en el color del estado y su ícono; la etiqueta
+  completa aparece si cabe. Mientras su detalle está abierto lleva anillo `primary`.
 - **Detalle de la cita:** el clic lo abre en un panel a la derecha (en móvil, desde abajo), en cualquier vista: paciente,
   estado, horario, médico, motivo y teléfono. Abajo, una acción principal a todo el ancho y las demás en dos
   columnas con ícono; cancelar va en `destructive` y pide confirmación. La página completa queda en "Cita completa".
@@ -316,7 +313,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   `foreground` de lado a lado con la hora en su columna.
 - **Columna izquierda** (desde 1280 px, menos en mes), en dos tarjetas: el mes para saltar de fecha, con un punto en los días con citas, y las
   siguientes citas por atender.
-- **Mes:** hasta tres citas por día (cuatro si solo sobra una) y "+N más", con los mismos colores sólidos. El
+- **Mes:** hasta tres citas por día (cuatro si solo sobra una) y "+N más", sin fondo: el ícono lleva el color del estado. El
   resto de la celda lleva a ese día. En móvil queda solo cuántas hay.
 
 ## 11. Estados e interacción

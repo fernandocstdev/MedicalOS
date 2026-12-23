@@ -57,19 +57,19 @@ export function MonthGrid({ month, today, appointments, timeZone, dayHref }: Pro
                 )}
               </div>
               {shown.length > 0 && (
-                <ul className="flex flex-col gap-1 max-md:hidden">
+                <ul className="flex flex-col gap-0.5 max-md:hidden">
                   {shown.map((appointment) => {
-                    const { icon: Icon, block } = APPOINTMENT_STATUS_STYLES[appointment.status];
+                    const { icon: Icon, chip } = APPOINTMENT_STATUS_STYLES[appointment.status];
                     const name = `${appointment.patient.firstName} ${appointment.patient.lastName}`;
                     const time = formatTime(appointment.startsAt, timeZone);
                     const label = [name, time, APPOINTMENT_STATUS_LABELS[appointment.status], doctorName(appointment.provider)].join(' · ');
                     return (
                       <li key={appointment.id} className="relative z-10">
                         <AppointmentLink appointment={appointment} title={label} aria-label={label}
-                          className={cn('flex h-6 items-center gap-1.5 rounded-md px-1.5 text-xs transition-[filter] duration-150 outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-panel data-selected:ring-2 data-selected:ring-primary data-selected:ring-offset-1 data-selected:ring-offset-panel', block)}>
-                          <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
-                          <span className="shrink-0 tabular-nums max-lg:hidden">{time}</span>
-                          <span className="truncate font-medium">{name}</span>
+                          className="flex h-6 items-center gap-1.5 rounded-md px-1.5 text-xs transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-selected:bg-sidebar-accent">
+                          <Icon aria-hidden className={cn('size-3.5 shrink-0', chip, 'bg-transparent')} strokeWidth={2} />
+                          <span className="shrink-0 text-muted-foreground tabular-nums max-lg:hidden">{time}</span>
+                          <span className={cn('truncate', outside ? 'text-muted-foreground' : 'font-medium')}>{name}</span>
                         </AppointmentLink>
                       </li>
                     );
