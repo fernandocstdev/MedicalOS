@@ -1,4 +1,4 @@
-// API ficticia de la agenda: el subdominio de la clínica (x-tenant-slug) elige el juego de datos.
+// API ficticia de la agenda y la lista de pacientes: el subdominio de la clínica (x-tenant-slug) elige el juego de datos.
 // Arranca con `pnpm dev:agenda-fixture`. Escucha solo en 127.0.0.1; todos los datos son inventados.
 import http from 'node:http';
 
@@ -95,7 +95,18 @@ function build(slug) {
     }
     return { providerId: p.id, date, timeZone: TZ, durationMinutes: duration, schedule, blocks: day, slots };
   };
-  return { providers, branches, services, appts, availability, blocks, windows, me: {
+  // Etiquetas y lista de pacientes: en `mil` hay páginas de sobra; en `vacia`, ninguno
+  const tags = (worst ? ['Seguimiento posoperatorio prolongado (6 m)', 'VIP', 'Embarazo de alto riesgo', 'Convenio con aseguradora «GNP Seguros»', 'Adulto mayor'] : ['Diabetes', 'Primera vez', 'Seguimiento'])
+    .map((name, i) => ({ id: uid('a', i + 1), name, patients: 0 }));
+  const roster = worst ? people : [...people, ['Mateo', 'Hernández'], ['Valentina', 'Gómez'], ['Emiliano', 'Vargas'], ['Regina', 'Flores'], ['Santiago', 'Morales'], ['Camila', 'Ortega'], ['Leonardo', 'Castillo']];
+  const births = ['1990-05-17', '1948-11-02', shift(today, -9), '2019-03-30', shift(today, -200), '1975-08-21', '2001-12-01'];
+  const patients = Array.from({ length: slug === 'vacia' ? 0 : huge ? 1240 : slug === 'una' ? 1 : worst ? people.length : 34 }, (_, i) => {
+    const [firstName, lastName] = roster[i % roster.length];
+    return { id: uid(7, i + 1), recordNumber: worst ? 99990 + i : i + 1, firstName, lastName, dateOfBirth: births[i % births.length], sex: ['FEMALE', 'MALE', 'OTHER'][i % 7 === 6 ? 2 : i % 2],
+      phone: `55${String(12345678 + i * 1373)}`, createdAt: at(shift(today, -i * 11), '10:00'),
+      tags: tags.filter((_, t) => (worst ? i % 3 === 0 : (i + t) % 4 === 0)).map(({ id, name }) => ({ id, name })) };
+  }).sort((a, b) => a.lastName.localeCompare(b.lastName, 'es') || a.firstName.localeCompare(b.firstName, 'es'));
+  return { providers, branches, services, appts, availability, blocks, windows, tags, patients, me: {
     user: { id: uid(9, 1), email: 'recepcion@example.com', firstName: worst ? 'María Guadalupe de los Ángeles' : 'Ana', lastName: worst ? 'Fernández de Lizardi' : 'Soto', role: 'CLINIC_ADMIN', providerId: null },
     tenant: { slug, name: worst ? 'Centro Médico de Especialidades Pediátricas Nuestra Señora de Guadalupe' : 'Clínica Demo', status: 'ACTIVE', plan: 'PRO', timezone: TZ } } };
 }
@@ -114,7 +125,14 @@ http.createServer((req, res) => {
   if (parts[0] === 'services') return send(d.services);
   if (parts[0] === 'specialties') return send([{ name: 'Medicina general' }]);
   if (parts[0] === 'charges') return send([]);
-  if (parts[0] === 'patients') return send({ items: d.appts.slice(0, 5).map((a) => ({ ...a.patient, dateOfBirth: '1990-01-01', sex: 'FEMALE' })), total: 5, page: 1, pageSize: 20 });
+  if (parts[0] === 'patient-tags') return send(d.tags);
+  if (parts[0] === 'patients' && !parts[1]) {
+    const text = (q.get('q') ?? '').toLowerCase(), page = Number(q.get('page') ?? 1), pageSize = Number(q.get('pageSize') ?? 20);
+    const found = d.patients.filter((p) => `${p.firstName} ${p.lastName} ${p.phone} ${p.recordNumber}`.toLowerCase().includes(text)
+      && (!q.get('sex') || p.sex === q.get('sex')) && (!q.get('tagId') || p.tags.some((t) => t.id === q.get('tagId')))
+      && local(p.createdAt) >= (q.get('registeredFrom') ?? '') && local(p.createdAt) <= (q.get('registeredTo') ?? '9999'));
+    return send({ items: found.slice((page - 1) * pageSize, page * pageSize), total: found.length, page, pageSize });
+  }
   if (parts[0] === 'providers' && parts[1] === 'availability') {
     const days = []; for (let day = q.get('from'); day <= q.get('to'); day = shift(day, 1)) days.push(day);
     return send(d.providers.filter((p) => !q.get('providerId') || p.id === q.get('providerId'))
