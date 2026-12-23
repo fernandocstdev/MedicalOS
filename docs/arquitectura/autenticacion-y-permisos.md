@@ -36,6 +36,8 @@ los orígenes de redirección permitidos de Clerk.
 
 - [`proxy.ts`](../../apps/web/proxy.ts): `clerkMiddleware` protege todo excepto `/sign-in`, `/sign-up`
   y `/aviso-de-privacidad` (la consulta el paciente, sin cuenta).
+- Sin sesión, solo una carga de página se manda a `/sign-in`; las peticiones internas de Next reciben 401. El token dura
+  un minuto y puede vencer entre guardar y pedir la página siguiente: con el 401, Next carga la página completa, que lo renueva.
 - [`(clinica)/layout.tsx`](<../../apps/web/app/(clinica)/layout.tsx>): sin organización activa,
   redirige a [`/seleccionar-clinica`](../../apps/web/app/seleccionar-clinica/page.tsx) (componente
   `OrganizationList` de Clerk). Con organización, llama a `GET /me`.
