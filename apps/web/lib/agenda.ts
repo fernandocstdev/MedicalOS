@@ -62,6 +62,10 @@ export const WEEK_DAYS = [
   { dayOfWeek: 0, label: 'Domingo',   short: 'Dom' },
 ] as const;
 
+/** `Laura Méndez` → `LM` */
+export const initials = ({ firstName, lastName }: { firstName: string; lastName: string }) =>
+  `${[...firstName][0] ?? ''}${[...lastName][0] ?? ''}`.toUpperCase();
+
 export const doctorName = (provider: Pick<Provider, 'firstName' | 'lastName'>) =>
   `${provider.firstName} ${provider.lastName}`;
 

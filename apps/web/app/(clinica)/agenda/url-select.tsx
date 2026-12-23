@@ -21,7 +21,7 @@ export function UrlSelect({ param, label, options, value }: Props) {
     <NativeSelect
       aria-label={label}
       value={value}
-      className="w-full sm:w-64"
+      className="w-full sm:w-64 [&_select]:border-transparent [&_select]:bg-muted/60 dark:[&_select]:bg-muted"
       onChange={(event) => {
         const next = new URLSearchParams(params);
         next.set(param, event.target.value);

@@ -121,7 +121,8 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 
 - Hecho:
   - Vistas por día y mes, de un médico o de todos, y por semana, de un médico.
-  - En escritorio, un mes para saltar de fecha y el detalle de la cita elegida, con sus acciones, sin salir de la agenda.
+  - Al elegir una cita, su detalle y sus acciones se abren en un panel a la derecha, sin salir de la agenda.
+  - En escritorio, un mes para saltar de fecha y las siguientes citas por atender.
   - Horario semanal por médico (turnos partidos), bloqueos y días no disponibles.
   - Espacios libres según la duración de consulta del médico; agendar sin empalmes (también si dos
     personas agendan a la vez).

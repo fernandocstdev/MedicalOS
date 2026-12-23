@@ -5,7 +5,7 @@ import { APPOINTMENT_STATUS_STYLES, AppointmentStatusChip } from '@/components/a
 import { formatTime, minutesOf, minutesOfDay, type Appointment, type ScheduleBlock } from '@/lib/agenda';
 import { cn } from '@/lib/utils';
 import { NowLine } from './now-line';
-import { AppointmentLink } from './selection';
+import { AppointmentLink } from './appointment-sheet';
 
 /** Espacio libre con el médico que lo ofrece (en la vista por consultorio, una columna mezcla médicos). */
 export interface CalendarSlot {
@@ -84,7 +84,7 @@ function pxPerMinute(columns: CalendarColumn[]) {
 
 /**
  * Calendario por columnas (días de un médico, médicos de un día o consultorios de una sucursal) sobre una rejilla de horas.
- * Fuera de horario en gris; bloqueos rayados; espacios libres como enlaces para agendar;
+ * Sin divisiones verticales: solo las horas. Fuera de horario en gris; bloqueos rayados; espacios libres como enlaces para agendar;
  * citas con el color de su estado. Las canceladas no se dibujan (liberan el espacio).
  */
 export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
@@ -105,10 +105,10 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
     // Se desplaza por dentro para que los títulos de las columnas y las horas queden siempre a la vista
     <div data-calendar-scroll className="relative max-h-[85svh] min-w-0 scroll-pt-20 scroll-pl-14 overflow-auto">
       <div className="grid min-w-fit" style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(${columns[0]?.day ? '7rem' : '9rem'}, 1fr))` }}>
-        <div className="sticky top-0 left-0 z-40 border-b bg-card" style={{ gridArea: '1 / 1' }} />
+        <div className="sticky top-0 left-0 z-40 border-b border-border/70 bg-panel" style={{ gridArea: '1 / 1' }} />
         {columns.map((column, index) => (
           <div key={column.key} title={column.subtitle ? `${column.title} · ${column.subtitle}` : column.title} style={{ gridArea: `1 / ${index + 2}` }}
-            className={cn('sticky top-0 z-30 flex flex-col justify-center border-b border-l bg-card px-2 py-2.5 text-center', column.day && column.isToday && 'shadow-[inset_0_-2px_0_var(--foreground)]')}>
+            className={cn('sticky top-0 z-30 flex flex-col justify-center border-b border-border/70 bg-panel px-2 py-2.5 text-center', column.day && column.isToday && 'shadow-[inset_0_-2px_0_var(--foreground)]')}>
             {column.day ? (
               <Link href={column.day.href} aria-label={`Ver ${column.title}`} aria-current={column.isToday ? 'date' : undefined}
                 className={cn('mx-auto flex flex-col items-center rounded-lg px-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', !column.isToday && 'text-muted-foreground')}>
@@ -122,7 +122,7 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
           </div>
         ))}
 
-        <div className="sticky left-0 z-30 bg-card" style={{ height, gridArea: '2 / 1' }}>
+        <div className="sticky left-0 z-30 bg-panel" style={{ height, gridArea: '2 / 1' }}>
           {hours.map((minutes) => (
             <div key={minutes} className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums" style={{ top: rem(top(minutes)) }}>
               {minutes > range.start && `${String(minutes / 60).padStart(2, '0')}:00`}
@@ -134,14 +134,14 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
           const date = column.date;
           const active = column.appointments.filter((appointment) => appointment.status !== 'CANCELLED');
           return (
-            <div key={column.key} className="relative border-l bg-muted/60" style={{ height, gridArea: `2 / ${index + 2}` }}>
+            <div key={column.key} className="relative bg-muted/50" style={{ height, gridArea: `2 / ${index + 2}` }}>
               {column.schedule.map((window, index) => (
-                <div key={`${window.startTime}-${index}`} className="absolute inset-x-0 bg-card"
+                <div key={`${window.startTime}-${index}`} className="absolute inset-x-0 bg-panel"
                   style={{ top: rem(top(minutesOf(window.startTime))), height: rem(span(minutesOf(window.startTime), minutesOf(window.endTime))) }} />
               ))}
 
               {hours.slice(1).map((minutes) => (
-                <div key={minutes} aria-hidden className="absolute inset-x-0 border-t border-border/70" style={{ top: rem(top(minutes)) }} />
+                <div key={minutes} aria-hidden className="absolute inset-x-0 border-t border-border/60" style={{ top: rem(top(minutes)) }} />
               ))}
 
               {column.blocks.map((block) => {
@@ -153,7 +153,7 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                 return (
                   <div key={block.id} title={label}
                     className={cn(
-                      'absolute inset-x-1 overflow-hidden rounded-lg border bg-muted px-2 text-xs text-muted-foreground [background-image:repeating-linear-gradient(135deg,var(--border)_0_1px,transparent_1px_8px)]',
+                      'absolute inset-x-1 overflow-hidden rounded-lg bg-muted px-2 text-xs text-muted-foreground [background-image:repeating-linear-gradient(135deg,var(--border)_0_1px,transparent_1px_8px)]',
                       blockH >= 42 ? 'py-1 wrap-anywhere' : 'flex items-center',
                     )}
                     style={{ top: rem(top(start) + 1), height: rem(blockH) }}>
@@ -171,9 +171,9 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                   <Link key={`${slot.providerId}-${slot.startsAt}`} href={`/agenda/citas/nueva?${query}`}
                     aria-label={`Agendar a las ${time} con ${slot.providerName}`}
                     className={cn(
-                      'absolute inset-x-1 flex gap-1 overflow-hidden rounded-lg border border-dashed border-primary/40 bg-info-soft/60 px-2 text-xs text-info opacity-0 transition-opacity duration-150 outline-none hover:opacity-100 focus-visible:border-primary focus-visible:opacity-100',
+                      'absolute inset-x-1 flex gap-1 overflow-hidden rounded-lg bg-info-soft/60 px-2 text-xs text-info opacity-0 transition-opacity duration-150 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:opacity-100',
                       // Con el dedo no hay hover: se ven siempre, discretos
-                      'pointer-coarse:border-transparent pointer-coarse:bg-transparent pointer-coarse:text-subtle-foreground pointer-coarse:opacity-100',
+                      'pointer-coarse:bg-transparent pointer-coarse:text-subtle-foreground pointer-coarse:opacity-100',
                       slotH >= 26 ? 'items-start py-1' : 'items-center',
                     )}
                     style={{ top: rem(top(start) + 1), height: rem(slotH) }}>
@@ -193,11 +193,11 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                 const { icon: StatusIcon, block } = APPOINTMENT_STATUS_STYLES[appointment.status];
                 const showChip = blockH >= (detail ? 80 : 66);
                 return (
-                  <AppointmentLink key={appointment.id} id={appointment.id}
+                  <AppointmentLink key={appointment.id} appointment={appointment}
                     title={[name, time, APPOINTMENT_STATUS_LABELS[appointment.status], detail].filter(Boolean).join(' · ')}
                     aria-label={`${name}, ${time}, ${APPOINTMENT_STATUS_LABELS[appointment.status]}`}
                     className={cn(
-                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg border border-x-transparent px-2 text-left transition-shadow duration-150 outline-none hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring data-selected:ring-2 data-selected:ring-primary',
+                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg px-2.5 text-left transition-[filter] duration-150 outline-none hover:brightness-[0.97] dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-ring data-selected:ring-2 data-selected:ring-primary',
                       blockH >= 56 ? 'py-1.5' : 'justify-center',
                       block,
                     )}

@@ -2,7 +2,7 @@ import { ArrowUpRightIcon, ClockIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AppointmentStatusChip } from '@/components/appointment-status';
-import { capitalize, doctorName, formatShortDay, formatTime, localDateOf, shiftDate, type Appointment } from '@/lib/agenda';
+import { capitalize, doctorName, formatShortDay, formatTime, initials, localDateOf, shiftDate, type Appointment } from '@/lib/agenda';
 import type { ChargeSummary } from '@/lib/billing';
 import { formatPhone } from '@/lib/patients';
 import { formatPrice } from '@/lib/services';
@@ -129,7 +129,6 @@ export function nextToArrive(items: Appointment[], now = Date.now()): Appointmen
     ?? items.find(({ status }) => status === 'WAITING' || status === 'IN_PROGRESS') ?? items[items.length - 1];
 }
 
-const initials = ({ firstName, lastName }: Appointment['patient']) => `${[...firstName][0] ?? ''}${[...lastName][0] ?? ''}`.toUpperCase();
 const FOLLOWING = 3;
 
 interface NextPanelProps {

@@ -3,7 +3,7 @@ import { APPOINTMENT_STATUS_LABELS } from '@medicalos/types';
 import { APPOINTMENT_STATUS_STYLES } from '@/components/appointment-status';
 import { capitalize, doctorName, formatLongDate, formatTime, localDateOf, monthDays, WEEK_DAYS, type Appointment } from '@/lib/agenda';
 import { cn } from '@/lib/utils';
-import { AppointmentLink } from './selection';
+import { AppointmentLink } from './appointment-sheet';
 
 /** Citas que se leen en cada día; el resto se cuenta en "+N más". */
 const PER_DAY = 3;
@@ -30,10 +30,10 @@ export function MonthGrid({ month, today, appointments, timeZone, dayHref }: Pro
   }
   return (
     <div>
-      <div aria-hidden className="grid grid-cols-7 border-b text-center text-xs text-muted-foreground">
+      <div aria-hidden className="grid grid-cols-7 text-center text-xs text-muted-foreground">
         {WEEK_DAYS.map((day) => <span key={day.label} className="py-2.5"><span className="md:hidden">{day.short}</span><span className="max-md:hidden">{day.label}</span></span>)}
       </div>
-      <ol className="-mb-px -ml-px grid grid-cols-7">
+      <ol className="grid grid-cols-7">
         {monthDays(month).map((day) => {
           const list = byDay.get(day) ?? [];
           // Con una sola de más, se muestra en lugar de "+1 más"
@@ -41,7 +41,7 @@ export function MonthGrid({ month, today, appointments, timeZone, dayHref }: Pro
           const outside = day.slice(0, 7) !== month;
           const total = `${list.length} cita${list.length === 1 ? '' : 's'}`;
           return (
-            <li key={day} className={cn('relative flex min-h-16 min-w-0 flex-col gap-1 border-b border-l p-1 transition-colors duration-150 hover:bg-muted/50 md:min-h-32 md:p-1.5', outside && 'bg-muted/60')}>
+            <li key={day} className="relative flex min-h-16 min-w-0 flex-col gap-1 border-t border-border/70 p-1 transition-colors duration-150 hover:bg-muted/50 md:min-h-32 md:py-1.5">
               <div className="flex items-center justify-between gap-1 max-md:flex-col">
                 {/* El enlace del día cubre toda la celda; las citas van encima */}
                 <Link href={dayHref(day)} aria-label={`${capitalize(formatLongDate(day))}, ${list.length > 0 ? total : 'sin citas'}`} aria-current={day === today ? 'date' : undefined}
@@ -65,11 +65,11 @@ export function MonthGrid({ month, today, appointments, timeZone, dayHref }: Pro
                     const label = [name, time, APPOINTMENT_STATUS_LABELS[appointment.status], doctorName(appointment.provider)].join(' · ');
                     return (
                       <li key={appointment.id} className="relative z-10">
-                        <AppointmentLink id={appointment.id} title={label} aria-label={label}
-                          className={cn('flex h-6 items-center gap-1 rounded-md px-1.5 text-xs outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring dark:hover:brightness-125', chip)}>
-                          <Icon aria-hidden className="size-3 shrink-0" strokeWidth={2} />
-                          <span className="shrink-0 tabular-nums max-lg:hidden">{time}</span>
-                          <span className="truncate font-medium">{name}</span>
+                        <AppointmentLink appointment={appointment} title={label} aria-label={label}
+                          className="flex h-6 items-center gap-1.5 rounded-md px-1.5 text-xs transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-selected:bg-sidebar-accent">
+                          <Icon aria-hidden className={cn('size-3.5 shrink-0', chip, 'bg-transparent')} strokeWidth={2} />
+                          <span className="shrink-0 text-muted-foreground tabular-nums max-lg:hidden">{time}</span>
+                          <span className={cn('truncate', outside ? 'text-muted-foreground' : 'font-medium')}>{name}</span>
                         </AppointmentLink>
                       </li>
                     );
