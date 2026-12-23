@@ -146,3 +146,46 @@ export const formatAppointmentDate = (iso: string, timeZone: string) =>
 
 /** Primera letra en mayúscula: las fechas de `toLocale*` en español empiezan en minúscula. */
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Citas de un día (`GET /appointments/days`), sin contar las canceladas. */
+export interface DayCount { date: string; count: number }
+
+/** Días de las semanas completas (lunes a domingo) que cubren un mes `AAAA-MM`: de 28 a 42. */
+export function monthDays(month: string): string[] {
+  const days: string[] = [];
+  for (let day = weekStart(`${month}-01`); day.slice(0, 7) <= month || days.length % 7 !== 0; day = shiftDate(day, 1)) days.push(day);
+  return days;
+}
+
+/** Misma fecha en otro mes; el 31 pasa al último día si el mes es más corto. */
+export function shiftMonth(date: string, months: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month - 1 + months, Math.min(day, last))).toISOString().slice(0, 10);
+}
+
+/** `2026-12` → `diciembre de 2026` */
+export const formatMonth = (month: string) =>
+  new Date(`${month}-01T12:00:00Z`).toLocaleDateString('es-MX', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** `21 al 27 de diciembre de 2026`, o `28 de diciembre al 3 de enero de 2027` si cruza de mes. */
+export function formatWeek(from: string, to: string): string {
+  const format = (date: string, options: Intl.DateTimeFormatOptions) =>
+    new Date(`${date}T12:00:00Z`).toLocaleDateString('es-MX', { ...options, timeZone: 'UTC' });
+  const start = format(from, from.slice(0, 7) === to.slice(0, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'long' });
+  return `${start} al ${format(to, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+}
+
+/**
+ * Texto del botón con que quien ve la cita abre su consulta, o `null` si no le toca o aún no puede.
+ * El médico abre la suya (también si la cita ya se completó sin nota); Enfermería, para tomar signos vitales.
+ * Nunca antes del día de la cita: la pasaría a "en consulta".
+ */
+export function encounterAction(
+  { provider, encounter, status, startsAt }: Appointment, user: { role: UserRoleName; providerId: string | null }, today: string, timeZone: string,
+): string | null {
+  const own = user.providerId === provider.id;
+  if (encounter?.status === 'SIGNED' || status === 'CANCELLED' || status === 'NO_SHOW' || localDateOf(startsAt, timeZone) > today) return null;
+  if (!own) return user.role === 'NURSE' && status !== 'COMPLETED' ? 'Signos vitales' : null;
+  return encounter && status !== 'WAITING' ? 'Continuar consulta' : 'Iniciar consulta';
+}

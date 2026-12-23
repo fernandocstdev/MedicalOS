@@ -157,7 +157,8 @@ export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed,
 
       <div inert={menuOpen} className="flex min-h-svh min-w-0 flex-1 flex-col p-2 sm:p-3 md:pl-0 print:p-0">
         <div className="flex-1 rounded-3xl border bg-panel p-3 sm:p-6 print:border-0 print:bg-transparent print:p-0">
-          <div className="mx-auto w-full max-w-6xl">
+          {/* El calendario aprovecha las pantallas anchas */}
+          <div className={cn('mx-auto w-full', pathname === '/agenda' ? 'max-w-[100rem]' : 'max-w-6xl')}>
             <header className={cn('mb-6 flex items-center gap-2 print:hidden', ownSearch && 'mb-4')}>
               <button ref={menuButton} type="button" aria-label="Abrir menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}
                 className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-sidebar-accent md:hidden', FOCUS_RING)}>

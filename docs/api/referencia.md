@@ -563,6 +563,12 @@ la respuesta va en orden cronológico; incluye las canceladas. Con `patientId` e
 se responden las 100 más recientes primero. `providerId` filtra por médico y `branchId` por
 sucursal.
 
+### `GET /appointments/days?from=…&to=…&providerId=…&branchId=…`
+
+Cuántas citas hay cada día, con los mismos filtros y límites que la lista y sin contar las canceladas:
+`[{ "date": "2026-12-14", "count": 3 }]`. Solo vienen los días con citas, en hora local de la clínica. Marca los
+días en el mes pequeño de la agenda sin traer las citas.
+
 ### `GET /appointments/:id`
 
 Una cita. Auditado (`appointment.read`).
