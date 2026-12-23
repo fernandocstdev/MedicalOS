@@ -38,6 +38,9 @@ los orígenes de redirección permitidos de Clerk.
   y `/aviso-de-privacidad` (la consulta el paciente, sin cuenta).
 - Sin sesión, solo una carga de página se manda a `/sign-in`; las peticiones internas de Next reciben 401. El token dura
   un minuto y puede vencer entre guardar y pedir la página siguiente: con el 401, Next carga la página completa, que lo renueva.
+- [`instrumentation-client.ts`](../../apps/web/instrumentation-client.ts): si el token venció al guardar, lo renueva y repite
+  el envío una vez. No guarda doble: `proxy.ts` rechaza el primero antes de ejecutar la acción, también si al token le quedan
+  menos de 5 segundos.
 - [`(clinica)/layout.tsx`](<../../apps/web/app/(clinica)/layout.tsx>): sin organización activa,
   redirige a [`/seleccionar-clinica`](../../apps/web/app/seleccionar-clinica/page.tsx) (componente
   `OrganizationList` de Clerk). Con organización, llama a `GET /me`.
