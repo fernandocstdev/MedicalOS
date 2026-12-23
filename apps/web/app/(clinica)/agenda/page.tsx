@@ -5,7 +5,7 @@ import { calendarDateSchema } from '@medicalos/validations';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   capitalize, doctorName, formatLongDate, formatMonth, formatShortDay, formatTime, formatWeek, localDateOf, monthDays, shiftDate, shiftMonth, todayIn, weekStart,
   type Appointment, type Availability, type DayCount, type Provider,
@@ -14,15 +14,17 @@ import { apiFetch } from '@/lib/api-client';
 import { activeBranches, placeLabel, usesPlaces, type Branch, type Room } from '@/lib/branches';
 import { getMe } from '@/lib/session';
 import { cn } from '@/lib/utils';
+import { AgendaProvider, AppointmentLink } from './appointment-sheet';
 import { CalendarGrid, type CalendarColumn } from './calendar-grid';
 import { MiniCalendar } from './mini-calendar';
 import { MonthGrid } from './month-grid';
-import { SelectedAppointment, SelectionProvider } from './selection';
 import { UrlSelect } from './url-select';
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** Citas que se listan bajo el calendario antes de "Ver todas" */
 const LIST_LIMIT = 50;
+/** Citas en "Siguientes", bajo el mes pequeño */
+const UPCOMING = 4;
 type View = 'dia' | 'semana' | 'mes' | 'consultorios';
 const PERIOD_LABELS: Record<View, [previous: string, next: string]> = {
   dia: ['Día anterior', 'Día siguiente'], semana: ['Semana anterior', 'Semana siguiente'], mes: ['Mes anterior', 'Mes siguiente'], consultorios: ['Día anterior', 'Día siguiente'],
@@ -35,7 +37,8 @@ const VIEW_LABELS: Record<View, string> = { dia: 'Día', semana: 'Semana', mes: 
  * - Semana: un médico, una columna por día (sábado y domingo solo si consulta o tiene citas).
  * - Mes: un médico o todos; cada día con sus primeras citas y cuántas son.
  * - Consultorios: los consultorios de una sucursal en un día, con los médicos que consultan en cada uno.
- * En escritorio, junto al día y la semana van un mes para saltar de fecha (`mes`) y el detalle de la cita elegida.
+ * En escritorio, junto al día y la semana van un mes para saltar de fecha (`mes`) y quiénes siguen.
+ * Al elegir una cita, su detalle se abre en un panel a la derecha.
  * Con varias sucursales se puede filtrar por una (`sucursal`); la vista por consultorio siempre es de una.
  */
 export default async function CalendarPage(props: PageProps<'/agenda'>) {
@@ -129,8 +132,8 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
   // El mes trae también los días vecinos que completan sus semanas
   const active = appointments.filter((a) => a.status !== 'CANCELLED' && (view !== 'mes' || localDateOf(a.startsAt, timeZone).startsWith(date.slice(0, 7)))).length;
   const now  = new Date();
-  // La siguiente por atender: la primera que no ha terminado
-  const next = appointments.find((a) => Date.parse(a.endsAt) > now.getTime() && !['CANCELLED', 'COMPLETED', 'NO_SHOW'].includes(a.status));
+  // Quiénes siguen: las primeras que no han terminado
+  const upcoming = view === 'mes' ? [] : appointments.filter((a) => Date.parse(a.endsAt) > now.getTime() && !['CANCELLED', 'COMPLETED', 'NO_SHOW'].includes(a.status)).slice(0, UPCOMING);
   const listed = params.lista === 'todas' ? appointments : appointments.slice(0, LIST_LIMIT);
   const title  = view === 'semana' ? formatWeek(days[0], days.at(-1)!) : view === 'mes' ? formatMonth(date.slice(0, 7)) : formatLongDate(date);
   const scope = byRoom
@@ -140,7 +143,7 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
   const views: View[] = canRoomView ? ['dia', 'semana', 'mes', 'consultorios'] : ['dia', 'semana', 'mes'];
 
   return (
-    <SelectionProvider enabled={view !== 'mes'}>
+    <AgendaProvider value={{ timeZone, now: now.toISOString(), user: { role: me.user.role, providerId: me.user.providerId }, branches: showPlaces ? allBranches : null }}>
       <PageHeader
         media={<DateTile date={date} month={view === 'mes'} />}
         title={capitalize(title)}
@@ -148,20 +151,20 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
         actions={<Button asChild><Link href={newHref}><PlusIcon /> Agendar cita</Link></Button>}
       />
 
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="flex flex-wrap items-center gap-2 border-b p-3">
-          <div className="inline-flex h-10 items-center divide-x rounded-lg border">
-            <Button asChild variant="ghost" size="icon" aria-label={PERIOD_LABELS[view][0]} className="rounded-r-none">
+      <div>
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          <div className="inline-flex h-10 items-center rounded-lg bg-muted/60 dark:bg-muted">
+            <Button asChild variant="ghost" size="icon" aria-label={PERIOD_LABELS[view][0]}>
               <Link href={href({ fecha: shift(-1) })} scroll={false}><ChevronLeftIcon /></Link>
             </Button>
-            <Button asChild variant="ghost" className="rounded-none text-foreground">
+            <Button asChild variant="ghost" className="px-2 text-foreground">
               <Link href={href({ fecha: today })} scroll={false}>Hoy</Link>
             </Button>
-            <Button asChild variant="ghost" size="icon" aria-label={PERIOD_LABELS[view][1]} className="rounded-l-none">
+            <Button asChild variant="ghost" size="icon" aria-label={PERIOD_LABELS[view][1]}>
               <Link href={href({ fecha: shift(1) })} scroll={false}><ChevronRightIcon /></Link>
             </Button>
           </div>
-          <nav aria-label="Vista" className="inline-flex h-10 items-center gap-0.5 rounded-lg bg-muted p-1 text-sm">
+          <nav aria-label="Vista" className="inline-flex h-10 items-center gap-0.5 rounded-lg bg-muted/60 p-1 text-sm dark:bg-muted">
             {views.map((option) => (
               <Link key={option} href={href({ vista: option })} scroll={false} aria-current={view === option ? 'page' : undefined}
                 className={cn('flex h-8 items-center rounded-md px-3 text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
@@ -195,11 +198,30 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
         {view === 'mes' ? (
           <MonthGrid month={date.slice(0, 7)} today={today} appointments={appointments} timeZone={timeZone} dayHref={(day) => href({ vista: 'dia', fecha: day })} />
         ) : (
-          <div className="xl:grid xl:grid-cols-[17rem_minmax(0,1fr)]">
-            <aside className="hidden max-h-[85svh] divide-y overflow-y-auto border-r xl:block">
+          <div className="xl:grid xl:grid-cols-[15.5rem_minmax(0,1fr)] xl:gap-6">
+            <aside className="hidden max-h-[85svh] flex-col gap-8 overflow-y-auto xl:flex">
               <MiniCalendar month={miniMonth} today={today} visible={days} selected={date} hrefOf={href}
                 counts={new Map(dayCounts.map((item) => [item.date, item.count]))} />
-              <SelectedAppointment appointments={appointments} nextId={next?.id} timeZone={timeZone} now={now.toISOString()} user={me.user} branches={showPlaces ? allBranches : null} />
+              {upcoming.length > 0 && (
+                <section aria-labelledby="siguientes">
+                  <h2 id="siguientes" className="mb-2 px-2 text-sm font-medium">Siguientes</h2>
+                  <ul className="flex flex-col gap-0.5">
+                    {upcoming.map((appointment) => {
+                      const day = localDateOf(appointment.startsAt, timeZone);
+                      return (
+                        <li key={appointment.id}>
+                          <AppointmentLink appointment={appointment} className="flex flex-col rounded-lg px-2 py-1.5 text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-selected:bg-muted">
+                            <span className="truncate font-medium">{appointment.patient.firstName} {appointment.patient.lastName}</span>
+                            <span className="truncate text-xs text-muted-foreground tabular-nums">
+                              {day !== today && `${capitalize(formatShortDay(day))}, `}{formatTime(appointment.startsAt, timeZone)}{showAll && ` · ${doctorName(appointment.provider)}`}
+                            </span>
+                          </AppointmentLink>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
             </aside>
             {columns.length === 0
               ? <p className="px-4 py-16 text-center text-sm text-muted-foreground">{byRoom ? 'Sin consultorios activos en esta sucursal.' : 'Ningún médico consulta en esta sucursal ese día.'}</p>
@@ -209,44 +231,40 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
       </div>
 
       {view !== 'mes' && (
-        <Card className="mt-4">
-          <CardHeader><CardTitle>Citas {view === 'semana' ? 'de la semana' : 'del día'}</CardTitle></CardHeader>
-          <CardContent>
-            {appointments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Sin citas. Elige un espacio libre en el calendario para agendar.
-              </p>
-            ) : (
-              <>
-                <ul className="flex flex-col divide-y">
-                  {listed.map((appointment) => (
-                    <li key={appointment.id}>
-                      <Link href={`/agenda/citas/${appointment.id}`}
-                        className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm hover:bg-muted/50',
-                          appointment.status === 'CANCELLED' && 'text-muted-foreground')}>
-                        <span className="w-28 shrink-0 tabular-nums">
-                          {view === 'semana' && <span className="mr-1 text-muted-foreground">{formatShortDay(localDateOf(appointment.startsAt, timeZone))}</span>}
-                          {formatTime(appointment.startsAt, timeZone)}
-                        </span>
-                        <span className="min-w-40 flex-1 font-medium">{appointment.patient.firstName} {appointment.patient.lastName}</span>
-                        {showAll && <span className="text-muted-foreground">{doctorName(appointment.provider)}</span>}
-                        {showPlaces && <span className="text-muted-foreground">{where(appointment)}</span>}
-                        <AppointmentStatusChip status={appointment.status} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                {listed.length < appointments.length && (
-                  <Button asChild variant="outline" className="mt-3 w-full">
-                    <Link href={href({ lista: 'todas' })} scroll={false}>Ver las {appointments.length.toLocaleString('es-MX')} citas</Link>
-                  </Button>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
+        <section aria-labelledby="lista" className="mt-10">
+          <h2 id="lista" className="mb-2 text-base font-semibold">Citas {view === 'semana' ? 'de la semana' : 'del día'}</h2>
+          {appointments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Sin citas. Elige un espacio libre en el calendario para agendar.</p>
+          ) : (
+            <>
+              <ul className="-mx-2 flex flex-col">
+                {listed.map((appointment) => (
+                  <li key={appointment.id}>
+                    <AppointmentLink appointment={appointment}
+                      className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-2 py-2.5 text-sm transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-selected:bg-muted',
+                        appointment.status === 'CANCELLED' && 'text-muted-foreground')}>
+                      <span className="w-28 shrink-0 tabular-nums">
+                        {view === 'semana' && <span className="mr-1 text-muted-foreground">{formatShortDay(localDateOf(appointment.startsAt, timeZone))}</span>}
+                        {formatTime(appointment.startsAt, timeZone)}
+                      </span>
+                      <span className="min-w-40 flex-1 font-medium">{appointment.patient.firstName} {appointment.patient.lastName}</span>
+                      {showAll && <span className="text-muted-foreground">{doctorName(appointment.provider)}</span>}
+                      {showPlaces && <span className="text-muted-foreground">{where(appointment)}</span>}
+                      <AppointmentStatusChip status={appointment.status} />
+                    </AppointmentLink>
+                  </li>
+                ))}
+              </ul>
+              {listed.length < appointments.length && (
+                <Button asChild variant="outline" className="mt-3 w-full">
+                  <Link href={href({ lista: 'todas' })} scroll={false}>Ver las {appointments.length.toLocaleString('es-MX')} citas</Link>
+                </Button>
+              )}
+            </>
+          )}
+        </section>
       )}
-    </SelectionProvider>
+    </AgendaProvider>
   );
 }
 
@@ -254,7 +272,7 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
 function DateTile({ date, month }: { date: string; month: boolean }) {
   const short = new Date(`${date}T12:00:00Z`).toLocaleDateString('es-MX', { month: 'short', timeZone: 'UTC' }).replace('.', '');
   return (
-    <div aria-hidden className="w-14 shrink-0 overflow-hidden rounded-lg border bg-card text-center max-sm:hidden">
+    <div aria-hidden className="w-14 shrink-0 overflow-hidden rounded-lg bg-muted text-center max-sm:hidden">
       <div className="bg-foreground py-0.5 text-xs font-medium text-background">{month ? date.slice(0, 4) : capitalize(short)}</div>
       <div className={cn('leading-9 font-medium tracking-[-0.03em] tabular-nums', month ? 'text-lg' : 'text-[22px]')}>{month ? capitalize(short) : Number(date.slice(8))}</div>
     </div>

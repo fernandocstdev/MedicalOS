@@ -297,17 +297,23 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 
 **Agenda en detalle**
 
-- Un solo contenedor: arriba, el periodo, la vista (Día, Semana, Mes y, si hay, Consultorios) y los filtros; abajo, el
-  calendario. Es la única pantalla que se ensancha más que las demás.
+- **Sin marcos:** el calendario va directo sobre el panel, sin tarjeta. Solo hay líneas horizontales suaves (las horas o las
+  semanas); nada de divisiones verticales. Los controles se distinguen por su fondo `muted`, no por un borde.
+- Arriba, el periodo, la vista (Día, Semana, Mes y, si hay, Consultorios) y los filtros; abajo, el calendario. Es la única
+  pantalla que se ensancha más que las demás.
 - Junto al título va una hoja de calendario con la fecha (decorativa; no sale en móvil).
-- **Cita:** fondo suave del estado con bordes de color solo arriba y abajo, nombre en el color del estado y su ícono; la
-  etiqueta completa aparece si cabe. La elegida lleva anillo `primary`.
+- **Cita:** fondo suave del estado, sin borde, con el nombre en el color del estado y su ícono; la etiqueta completa
+  aparece si cabe. Mientras su detalle está abierto lleva anillo `primary`.
+- **Detalle de la cita:** el clic lo abre en un panel a la derecha (en móvil, desde abajo), en cualquier vista: paciente,
+  estado, horario, médico, motivo y teléfono. Abajo, una acción principal a todo el ancho y las demás en dos
+  columnas con ícono; cancelar va en `destructive` y pide confirmación. La página completa queda en "Cita completa".
 - **Espacio libre:** en blanco; se revela al pasar el cursor o con el teclado. Con el dedo se ve siempre, discreto.
 - **Hoy:** en semana, subrayado en `foreground`; en mes, el número en un círculo `primary`. La hora actual es una línea
   `foreground` de lado a lado con la hora en su columna.
-- **Panel lateral** (desde 1280 px, en día y semana): el mes para saltar de fecha, con un punto en los días con citas, y el detalle
-  de la cita elegida o, sin elegir, de la siguiente. En pantallas más chicas la cita abre su página.
-- **Mes:** hasta tres citas por día y "+N más"; toda la celda lleva a ese día. En móvil queda solo cuántas hay.
+- **Columna izquierda** (desde 1280 px, menos en mes): el mes para saltar de fecha, con un punto en los días con citas, y las
+  siguientes citas por atender.
+- **Mes:** hasta tres citas por día (cuatro si solo sobra una) y "+N más", sin fondo: el ícono lleva el color del estado. El
+  resto de la celda lleva a ese día. En móvil queda solo cuántas hay.
 
 ## 11. Estados e interacción
 
@@ -398,6 +404,7 @@ agrega nada solo para que una pantalla parezca más completa.
 | Gráfica de barras, curva de tendencia | [`bar-chart.tsx`](../../apps/web/components/bar-chart.tsx), [`trend-line.tsx`](../../apps/web/components/trend-line.tsx) |
 | Citas por día de la semana y hora | [`hour-heatmap.tsx`](../../apps/web/components/hour-heatmap.tsx) |
 | Estado de una cita | [`appointment-status.tsx`](../../apps/web/components/appointment-status.tsx) |
+| Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-sheet.tsx`](../../apps/web/app/(clinica)/agenda/appointment-sheet.tsx) |
 | Calendario por horas, mes, mes pequeño | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx), [`mini-calendar.tsx`](../../apps/web/app/(clinica)/agenda/mini-calendar.tsx) |
 | Error de carga | [`load-error.tsx`](../../apps/web/components/load-error.tsx) |
 | Botones, inputs, tarjetas, tablas, diálogos | [`components/ui`](../../apps/web/components/ui) |

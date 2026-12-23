@@ -1,15 +1,18 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { XCircleIcon } from 'lucide-react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { APPOINTMENT_TRANSITIONS, type AppointmentStatusName } from '@medicalos/types';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { APPOINTMENT_STATUS_STYLES } from '@/components/appointment-status';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 import { changeStatus } from '../actions';
 
 type Target = Exclude<AppointmentStatusName, 'PENDING'>;
@@ -33,7 +36,12 @@ interface Props {
   today:   boolean;
   /** Quien la ve es el médico de la cita: la consulta se inicia desde su propio botón, no desde aquí */
   ownEncounter: boolean;
+  /** Con más acciones (enlaces), todas van en dos columnas con ícono y la principal arriba, a todo el ancho */
+  children?: ReactNode;
 }
+
+/** Acción de la lista en dos columnas. */
+export const ACTION_ITEM = 'justify-start px-2 font-normal text-foreground pointer-coarse:h-11 [&_svg]:text-muted-foreground';
 
 /**
  * El botón principal es el siguiente paso más probable; el resto van de contorno. El día de la cita
@@ -44,7 +52,7 @@ const PRIMARY_ORDER: Record<'today' | 'other', Target[]> = {
   other: ['COMPLETED', 'CONFIRMED', 'IN_PROGRESS'],
 };
 
-export function StatusActions({ id, status, started, today, ownEncounter }: Props) {
+export function StatusActions({ id, status, started, today, ownEncounter, children }: Props) {
   const [pending, startTransition] = useTransition();
   const [running, setRunning] = useState<Target | null>(null);
   const [error, setError]     = useState<string>();
@@ -52,7 +60,8 @@ export function StatusActions({ id, status, started, today, ownEncounter }: Prop
 
   const targets = APPOINTMENT_TRANSITIONS[status].filter((target): target is Target =>
     target !== 'PENDING' && (target !== 'NO_SHOW' || started) && (target !== 'WAITING' || today) && (target !== 'IN_PROGRESS' || !ownEncounter));
-  if (targets.length === 0) return null;
+  const menu = Boolean(children);
+  if (targets.length === 0 && !menu) return null;
 
   const run = (target: Target, cancellationReason?: string) => {
     setError(undefined);
@@ -69,18 +78,25 @@ export function StatusActions({ id, status, started, today, ownEncounter }: Prop
   return (
     <div className="flex flex-col gap-3">
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-      <div className="flex flex-wrap gap-2">
-        {targets.filter((target) => target !== 'CANCELLED').map((target) => (
-          <Button key={target} variant={variantOf(target)} disabled={pending} onClick={() => run(target)}>
-            {running === target ? ACTIONS[target].pending : ACTIONS[target].label}
-          </Button>
-        ))}
+      <div className={menu ? 'grid grid-cols-2 gap-1' : 'flex flex-wrap gap-2'}>
+        {targets.filter((target) => target !== 'CANCELLED').map((target) => {
+          const item = menu && variantOf(target) !== 'default';
+          const Icon = APPOINTMENT_STATUS_STYLES[target].icon;
+          return (
+            <Button key={target} variant={item ? 'ghost' : variantOf(target)} disabled={pending} onClick={() => run(target)}
+              className={cn(item && ACTION_ITEM, menu && !item && 'order-first col-span-2 mb-2 h-10')}>
+              {item && <Icon />}{running === target ? ACTIONS[target].pending : ACTIONS[target].label}
+            </Button>
+          );
+        })}
+        {children}
 
         {targets.includes('CANCELLED') && (
           <AlertDialog onOpenChange={(open) => { if (!open) setReason(''); }}>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" disabled={pending}>
-                {running === 'CANCELLED' ? ACTIONS.CANCELLED.pending : ACTIONS.CANCELLED.label}
+              <Button variant={menu ? 'ghost' : 'destructive'} disabled={pending}
+                className={cn(menu && [ACTION_ITEM, 'text-destructive hover:bg-destructive-soft hover:text-destructive [&_svg]:text-destructive'])}>
+                {menu && <XCircleIcon />}{running === 'CANCELLED' ? ACTIONS.CANCELLED.pending : ACTIONS.CANCELLED.label}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>

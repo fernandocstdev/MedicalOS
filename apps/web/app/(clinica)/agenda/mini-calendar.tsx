@@ -23,7 +23,7 @@ export function MiniCalendar({ month, today, visible, selected, counts, hrefOf }
     </Button>
   );
   return (
-    <section aria-label="Elegir día" className="p-4">
+    <section aria-label="Elegir día">
       <div className="mb-2 flex items-center justify-between">
         {arrow(-1, 'Mes anterior', <ChevronLeftIcon />)}
         <h2 className="text-sm font-medium">{capitalize(formatMonth(month))}</h2>
