@@ -221,3 +221,18 @@ describe('AppointmentsService.list', () => {
     expect(args.take).toBe(100);
   });
 });
+
+describe('AppointmentsService.countByDay', () => {
+  it('cuenta por día local y deja fuera las canceladas', async () => {
+    const { db, appointment } = mockDb();
+    // 14 dic 23:30 en Ciudad de México ya es día 15 en UTC
+    appointment.findMany.mockResolvedValue([MONDAY_9, '2026-12-15T05:30:00Z', '2026-12-16T15:00:00Z'].map((iso) => ({ startsAt: new Date(iso) })));
+    await expect(service.countByDay(db, TZ, { from: '2026-12-14', to: '2026-12-20', providerId: PROVIDER }))
+      .resolves.toEqual([{ date: '2026-12-14', count: 2 }, { date: '2026-12-16', count: 1 }]);
+    expect(appointment.findMany.mock.calls[0][0].where).toEqual({
+      providerId: PROVIDER,
+      startsAt: { gte: new Date('2026-12-14T06:00:00Z'), lt: new Date('2026-12-21T06:00:00Z') },
+      status: { notIn: ['CANCELLED'] },
+    });
+  });
+});

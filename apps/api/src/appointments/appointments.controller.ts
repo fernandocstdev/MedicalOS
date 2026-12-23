@@ -30,6 +30,15 @@ export class AppointmentsController {
     return this.appointments.list(db, tenant.timezone, query);
   }
 
+  /** Antes de `:id`, que si no tomaría `days` como identificador */
+  @Get('days')
+  days(
+    @CurrentContext() { db, tenant }: RequestContext,
+    @Query(new ZodValidationPipe(listAppointmentsQuerySchema)) query: ListAppointmentsQuery,
+  ) {
+    return this.appointments.countByDay(db, tenant.timezone, query);
+  }
+
   @Get(':id')
   @Audit({ action: 'appointment.read', entityType: 'Appointment' })
   get(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string) {

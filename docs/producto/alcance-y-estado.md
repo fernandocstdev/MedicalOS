@@ -120,7 +120,8 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 ### 5. Agenda y gestión de citas — Parcial
 
 - Hecho:
-  - Vistas por día y semana, de un médico o de todos.
+  - Vistas por día y mes, de un médico o de todos, y por semana, de un médico.
+  - En escritorio, un mes para saltar de fecha y el detalle de la cita elegida, con sus acciones, sin salir de la agenda.
   - Horario semanal por médico (turnos partidos), bloqueos y días no disponibles.
   - Espacios libres según la duración de consulta del médico; agendar sin empalmes (también si dos
     personas agendan a la vez).
@@ -130,7 +131,6 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
     del día por consultorio; dos médicos no pueden ocupar el mismo consultorio a la misma hora.
   - Servicio opcional al agendar: la cita dura lo que dura el servicio.
 - Falta:
-  - Vista mensual.
   - Editar y reprogramar (idealmente arrastrando la cita).
   - Citas recurrentes y lista de espera.
   - Automatizaciones: recordatorios por WhatsApp y correo, confirmación automática, enlaces seguros

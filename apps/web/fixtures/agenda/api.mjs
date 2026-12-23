@@ -57,7 +57,13 @@ function build(slug) {
       patient: { id: uid(7, n % people.length + 1), firstName, lastName, phone: '5512345678' }, branch: { id: b.id, name: b.name }, room: r ? { id: r.id, name: r.name } : null,
       service: worst ? services[0] : null, encounter: null, ...extra });
   };
-  if (slug === 'demo') { add(0, today, '09:00', 30, 'CONFIRMED'); add(0, today, '10:30', 30, 'WAITING'); add(1, today, '09:30', 30, 'PENDING'); add(1, today, '12:00', 60, 'IN_PROGRESS'); add(0, shift(today, 1), '11:00', 30, 'PENDING'); }
+  if (slug === 'demo') { add(0, today, '09:00', 30, 'CONFIRMED'); add(0, today, '10:30', 30, 'WAITING'); add(1, today, '09:30', 30, 'PENDING'); add(1, today, '12:00', 60, 'IN_PROGRESS'); add(0, shift(today, 1), '11:00', 30, 'PENDING');
+    // Un mes con días llenos, ligeros y vacíos
+    for (let d = -24; d <= 24; d++) {
+      const day = shift(today, d); const n = Math.abs(d * 7) % 6;
+      if (d === 0 || d === 1 || !windows(providers[0], 0, day).length) continue;
+      for (let k = 0; k < n; k++) add(k % 2, day, hm(540 + k * 60), k === 3 ? 60 : 30, d < 0 ? ['COMPLETED', 'COMPLETED', 'NO_SHOW', 'CANCELLED'][k % 4] : ['CONFIRMED', 'PENDING'][k % 2]);
+    } }
   if (slug === 'una') add(0, today, '10:00', 30, 'PENDING');
   if (worst) {
     const S = ['PENDING', 'CONFIRMED', 'WAITING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
@@ -123,10 +129,16 @@ http.createServer((req, res) => {
     return send(provider && { ...provider, schedule: [1, 2, 3, 4, 5].flatMap((dayOfWeek) => d.windows(provider, i, '2026-12-09').map((w) => ({ dayOfWeek, ...w }))), blocks: d.blocks(i, today) });
   }
   if (parts[0] === 'providers') return send(d.providers);
-  if (parts[0] === 'appointments' && parts[1]) return send(d.appts.find((a) => a.id === parts[1]));
-  if (parts[0] === 'appointments') return send(d.appts.filter((a) => {
-    const day = local(a.startsAt);
-    return day >= q.get('from') && day <= q.get('to') && (!q.get('providerId') || a.provider.id === q.get('providerId')) && (!q.get('branchId') || a.branch.id === q.get('branchId'));
-  }).sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
+  if (parts[0] === 'appointments' && parts[1] !== 'days' && parts[1]) return send(d.appts.find((a) => a.id === parts[1]));
+  if (parts[0] === 'appointments') {
+    const found = d.appts.filter((a) => {
+      const day = local(a.startsAt);
+      return day >= q.get('from') && day <= q.get('to') && (!q.get('providerId') || a.provider.id === q.get('providerId')) && (!q.get('branchId') || a.branch.id === q.get('branchId'));
+    }).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    if (parts[1] !== 'days') return send(found);
+    const counts = {};
+    for (const a of found) if (a.status !== 'CANCELLED') counts[local(a.startsAt)] = (counts[local(a.startsAt)] ?? 0) + 1;
+    return send(Object.entries(counts).map(([date, count]) => ({ date, count })));
+  }
   send(undefined);
 }).listen(3191, '127.0.0.1', () => console.log('API ficticia en 127.0.0.1:3191'));

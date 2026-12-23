@@ -64,14 +64,7 @@ const PATIENT_HISTORY_LIMIT = 100;
 @Injectable()
 export class AppointmentsService {
   async list(db: PrismaClient, timeZone: string, query: ListAppointmentsQuery): Promise<AppointmentDto[]> {
-    const where: Prisma.AppointmentWhereInput = {
-      ...(query.providerId ? { providerId: query.providerId } : {}),
-      ...(query.patientId ? { patientId: query.patientId } : {}),
-      ...(query.branchId ? { branchId: query.branchId } : {}),
-    };
-    if (query.from && query.to) {
-      where.startsAt = { gte: zonedToUtc(query.from, '00:00', timeZone), lt: zonedToUtc(nextDate(query.to), '00:00', timeZone) };
-    }
+    const where = whereOf(timeZone, query);
     const byRange = Boolean(query.from);
     const rows = await db.appointment.findMany({
       where,
@@ -80,6 +73,21 @@ export class AppointmentsService {
       ...(byRange ? {} : { take: PATIENT_HISTORY_LIMIT }),
     });
     return rows.map(toDto);
+  }
+
+  /** Cuántas citas hay cada día (hora local), sin las canceladas. Solo los días con citas, en orden. */
+  async countByDay(db: PrismaClient, timeZone: string, query: ListAppointmentsQuery): Promise<{ date: string; count: number }[]> {
+    const rows = await db.appointment.findMany({
+      where: { ...whereOf(timeZone, query), ...ACTIVE },
+      select: { startsAt: true },
+      orderBy: { startsAt: 'asc' },
+    });
+    const counts = new Map<string, number>();
+    for (const { startsAt } of rows) {
+      const { date } = utcToZoned(startsAt, timeZone);
+      counts.set(date, (counts.get(date) ?? 0) + 1);
+    }
+    return [...counts].map(([date, count]) => ({ date, count }));
   }
 
   async get(db: PrismaClient, id: string): Promise<AppointmentDto> {
@@ -177,6 +185,17 @@ export class AppointmentsService {
     if (count === 0) throw conflict('INVALID_TRANSITION', 'Appointment changed meanwhile; reload and try again');
     return this.get(db, id);
   }
+}
+
+function whereOf(timeZone: string, query: ListAppointmentsQuery): Prisma.AppointmentWhereInput {
+  return {
+    ...(query.providerId ? { providerId: query.providerId } : {}),
+    ...(query.patientId ? { patientId: query.patientId } : {}),
+    ...(query.branchId ? { branchId: query.branchId } : {}),
+    ...(query.from && query.to
+      ? { startsAt: { gte: zonedToUtc(query.from, '00:00', timeZone), lt: zonedToUtc(nextDate(query.to), '00:00', timeZone) } }
+      : {}),
+  };
 }
 
 function toDto(appointment: AppointmentWithRelations): AppointmentDto {

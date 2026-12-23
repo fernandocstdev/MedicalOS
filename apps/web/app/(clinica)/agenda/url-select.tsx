@@ -25,7 +25,7 @@ export function UrlSelect({ param, label, options, value }: Props) {
       onChange={(event) => {
         const next = new URLSearchParams(params);
         next.set(param, event.target.value);
-        router.push(`${pathname}?${next}`);
+        router.push(`${pathname}?${next}`, { scroll: false });
       }}
     >
       {options.map((option) => (

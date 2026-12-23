@@ -4,12 +4,12 @@ import type { UserRoleName } from '@medicalos/types';
 import { RolesGuard } from '../auth/roles.guard';
 import { AppointmentsController } from './appointments.controller';
 
-type Handler = 'list' | 'get' | 'create' | 'updateStatus';
+type Handler = 'list' | 'days' | 'get' | 'create' | 'updateStatus';
 
 /** Toda la agenda es para el personal de atención; el contador no. Debe coincidir con docs/arquitectura/autenticacion-y-permisos.md. */
 const ALLOWED: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE'];
 const ALL_ROLES: UserRoleName[] = [...ALLOWED, 'ACCOUNTANT'];
-const HANDLERS: Handler[] = ['list', 'get', 'create', 'updateStatus'];
+const HANDLERS: Handler[] = ['list', 'days', 'get', 'create', 'updateStatus'];
 
 const guard = new RolesGuard(new Reflector());
 

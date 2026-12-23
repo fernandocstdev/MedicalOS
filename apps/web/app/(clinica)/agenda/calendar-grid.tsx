@@ -4,6 +4,8 @@ import { APPOINTMENT_STATUS_LABELS } from '@medicalos/types';
 import { APPOINTMENT_STATUS_STYLES, AppointmentStatusChip } from '@/components/appointment-status';
 import { formatTime, minutesOf, minutesOfDay, type Appointment, type ScheduleBlock } from '@/lib/agenda';
 import { cn } from '@/lib/utils';
+import { NowLine } from './now-line';
+import { AppointmentLink } from './selection';
 
 /** Espacio libre con el médico que lo ofrece (en la vista por consultorio, una columna mezcla médicos). */
 export interface CalendarSlot {
@@ -17,9 +19,11 @@ export interface CalendarColumn {
   key:          string;
   title:        string;
   subtitle?:    string;
-  /** Resalta el título de la columna */
+  /** Vista de semana: número del día, grande y con enlace a su vista */
+  day?:         { number: number; href: string };
+  /** Resalta el día en la vista de semana */
   isToday:      boolean;
-  /** Dibuja la línea de la hora actual */
+  /** Es de hoy: el calendario dibuja la línea de la hora actual */
   showNow:      boolean;
   /** Fecha local `AAAA-MM-DD` de la columna */
   date:         string;
@@ -91,31 +95,34 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
   const top    = (minutes: number) => (Math.max(minutes, range.start) - range.start) * scale;
   const span   = (start: number, end: number) =>
     (Math.min(end, range.end) - Math.max(start, range.start)) * scale;
-  const nowMinutes = minutesOfDay(now.toISOString(), timeZone);
 
   /** Minutos locales de un rango que puede empezar o terminar en otro día (bloqueos largos). */
   const clamp = (iso: string, date: string, fallback: number) =>
     new Date(iso).toLocaleDateString('en-CA', { timeZone }) === date ? minutesOfDay(iso, timeZone) : fallback;
 
+  // Todo lleva su celda explícita: la línea de la hora actual cruza la fila completa por encima
   return (
     // Se desplaza por dentro para que los títulos de las columnas y las horas queden siempre a la vista
-    <div className="max-h-[85svh] scroll-pt-20 scroll-pl-14 overflow-auto rounded-xl border bg-card">
-      <div className="grid min-w-fit" style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(9rem, 1fr))` }}>
-        <div className="sticky top-0 left-0 z-40 border-b bg-card" />
-        {columns.map((column) => (
-          <div key={column.key} title={column.subtitle ? `${column.title} · ${column.subtitle}` : column.title}
-            className="sticky top-0 z-30 border-b border-l bg-card px-2 py-2 text-center">
-            <div className={cn(
-              'mx-auto w-fit max-w-full rounded-md px-3 py-0.5 text-sm font-medium',
-              column.isToday && 'bg-foreground text-background',
-            )}>
-              <span className="line-clamp-2 wrap-anywhere">{column.title}</span>
-            </div>
+    <div data-calendar-scroll className="relative max-h-[85svh] min-w-0 scroll-pt-20 scroll-pl-14 overflow-auto">
+      <div className="grid min-w-fit" style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(${columns[0]?.day ? '7rem' : '9rem'}, 1fr))` }}>
+        <div className="sticky top-0 left-0 z-40 border-b bg-card" style={{ gridArea: '1 / 1' }} />
+        {columns.map((column, index) => (
+          <div key={column.key} title={column.subtitle ? `${column.title} · ${column.subtitle}` : column.title} style={{ gridArea: `1 / ${index + 2}` }}
+            className={cn('sticky top-0 z-30 flex flex-col justify-center border-b border-l bg-card px-2 py-2.5 text-center', column.day && column.isToday && 'shadow-[inset_0_-2px_0_var(--foreground)]')}>
+            {column.day ? (
+              <Link href={column.day.href} aria-label={`Ver ${column.title}`} aria-current={column.isToday ? 'date' : undefined}
+                className={cn('mx-auto flex flex-col items-center rounded-lg px-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', !column.isToday && 'text-muted-foreground')}>
+                <span className="text-[22px] leading-7 font-medium tracking-[-0.03em] tabular-nums">{column.day.number}</span>
+                <span className="text-xs">{column.title.split(' ')[0]}</span>
+              </Link>
+            ) : (
+              <span className="line-clamp-2 text-sm font-medium wrap-anywhere">{column.title}</span>
+            )}
             {column.subtitle && <div className="truncate text-xs text-muted-foreground">{column.subtitle}</div>}
           </div>
         ))}
 
-        <div className="sticky left-0 z-30 bg-card" style={{ height }}>
+        <div className="sticky left-0 z-30 bg-card" style={{ height, gridArea: '2 / 1' }}>
           {hours.map((minutes) => (
             <div key={minutes} className="absolute right-2 -translate-y-1/2 text-xs text-muted-foreground tabular-nums" style={{ top: rem(top(minutes)) }}>
               {minutes > range.start && `${String(minutes / 60).padStart(2, '0')}:00`}
@@ -123,11 +130,11 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
           ))}
         </div>
 
-        {columns.map((column) => {
+        {columns.map((column, index) => {
           const date = column.date;
           const active = column.appointments.filter((appointment) => appointment.status !== 'CANCELLED');
           return (
-            <div key={column.key} className="relative border-l bg-muted/60" style={{ height }}>
+            <div key={column.key} className="relative border-l bg-muted/60" style={{ height, gridArea: `2 / ${index + 2}` }}>
               {column.schedule.map((window, index) => (
                 <div key={`${window.startTime}-${index}`} className="absolute inset-x-0 bg-card"
                   style={{ top: rem(top(minutesOf(window.startTime))), height: rem(span(minutesOf(window.startTime), minutesOf(window.endTime))) }} />
@@ -164,7 +171,9 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                   <Link key={`${slot.providerId}-${slot.startsAt}`} href={`/agenda/citas/nueva?${query}`}
                     aria-label={`Agendar a las ${time} con ${slot.providerName}`}
                     className={cn(
-                      'group absolute inset-x-1 flex gap-1 overflow-hidden rounded-lg border border-dashed border-transparent px-2 text-xs text-subtle-foreground/70 transition-colors hover:border-primary/40 hover:bg-info-soft/60 hover:text-info focus-visible:border-primary focus-visible:outline-none',
+                      'absolute inset-x-1 flex gap-1 overflow-hidden rounded-lg border border-dashed border-primary/40 bg-info-soft/60 px-2 text-xs text-info opacity-0 transition-opacity duration-150 outline-none hover:opacity-100 focus-visible:border-primary focus-visible:opacity-100',
+                      // Con el dedo no hay hover: se ven siempre, discretos
+                      'pointer-coarse:border-transparent pointer-coarse:bg-transparent pointer-coarse:text-subtle-foreground pointer-coarse:opacity-100',
                       slotH >= 26 ? 'items-start py-1' : 'items-center',
                     )}
                     style={{ top: rem(top(start) + 1), height: rem(slotH) }}>
@@ -181,33 +190,38 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                 const time   = `${formatTime(appointment.startsAt, timeZone)}–${formatTime(appointment.endsAt, timeZone)}`;
                 const name   = `${appointment.patient.firstName} ${appointment.patient.lastName}`;
                 const detail = describe?.(appointment);
+                const { icon: StatusIcon, block } = APPOINTMENT_STATUS_STYLES[appointment.status];
+                const showChip = blockH >= (detail ? 80 : 66);
                 return (
-                  <Link key={appointment.id} href={`/agenda/citas/${appointment.id}`}
+                  <AppointmentLink key={appointment.id} id={appointment.id}
                     title={[name, time, APPOINTMENT_STATUS_LABELS[appointment.status], detail].filter(Boolean).join(' · ')}
                     aria-label={`${name}, ${time}, ${APPOINTMENT_STATUS_LABELS[appointment.status]}`}
                     className={cn(
-                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg border px-2 text-left transition-shadow hover:shadow-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none',
-                      blockH >= 56 ? 'py-1' : 'justify-center',
-                      APPOINTMENT_STATUS_STYLES[appointment.status].block,
+                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg border border-x-transparent px-2 text-left transition-shadow duration-150 outline-none hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring data-selected:ring-2 data-selected:ring-primary',
+                      blockH >= 56 ? 'py-1.5' : 'justify-center',
+                      block,
                     )}
                     style={{ top: rem(top(start) + 1), height: rem(blockH) }}>
                     {/* shrink-0: en un bloque bajo, flex encogería el renglón y cortaría el nombre */}
-                    <span className={cn('shrink-0 truncate font-medium', blockH >= 24 ? 'text-sm leading-[1.125rem]' : 'text-xs leading-4')}>{name}</span>
+                    <span className={cn('flex shrink-0 items-center gap-1 font-medium', blockH >= 24 ? 'text-sm leading-[1.125rem]' : 'text-xs leading-4')}>
+                      <span className="min-w-0 flex-1 truncate">{name}</span>
+                      {!showChip && <StatusIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />}
+                    </span>
                     {blockH >= 38 && <span className="shrink-0 truncate text-xs text-muted-foreground tabular-nums">{time}</span>}
                     {detail && blockH >= 60 && <span className="shrink-0 truncate text-xs text-muted-foreground">{detail}</span>}
-                    {blockH >= (detail ? 80 : 66) && <AppointmentStatusChip status={appointment.status} className="mt-1 shrink-0 self-start" />}
-                  </Link>
+                    {showChip && <AppointmentStatusChip status={appointment.status} className="-ml-2 shrink-0 self-start bg-transparent" />}
+                  </AppointmentLink>
                 );
               })}
-
-              {column.showNow && nowMinutes >= range.start && nowMinutes <= range.end && (
-                <div aria-hidden className="pointer-events-none absolute inset-x-0 z-20 h-px bg-foreground" style={{ top: rem(top(nowMinutes)) }}>
-                  <span className="absolute -top-1 -left-1 size-2 rounded-full bg-foreground" />
-                </div>
-              )}
             </div>
           );
         })}
+
+        {columns.some((column) => column.showNow) && (
+          <div className="pointer-events-none relative" style={{ gridRow: 2, gridColumn: '1 / -1' }}>
+            <NowLine now={now.toISOString()} timeZone={timeZone} start={range.start} end={range.end} pxPerMinute={scale} />
+          </div>
+        )}
       </div>
     </div>
   );

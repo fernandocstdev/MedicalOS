@@ -7,7 +7,7 @@ import { ChargeList } from '@/components/charge-list';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { capitalize, doctorName, formatAppointmentDate, formatDateTime, formatTime, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
+import { capitalize, doctorName, encounterAction, formatAppointmentDate, formatDateTime, formatTime, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import type { ChargeSummary } from '@/lib/billing';
 import { placeLabel, usesPlaces, type Branch } from '@/lib/branches';
@@ -35,10 +35,7 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
   const own = me.user.providerId === provider.id;
   const isNurse = me.user.role === 'NURSE';
   const day = localDateOf(appointment.startsAt, timeZone);
-  // El médico abre su consulta (también si la cita ya se completó sin nota); Enfermería, para tomar
-  // signos vitales. Nunca antes del día de la cita: la pasaría a "en consulta"
-  const opensEncounter = encounter?.status !== 'SIGNED' && appointment.status !== 'CANCELLED' && appointment.status !== 'NO_SHOW' && day <= todayIn(timeZone)
-    && (own || (isNurse && appointment.status !== 'COMPLETED'));
+  const opensEncounter = encounterAction(appointment, me.user, todayIn(timeZone), timeZone);
   const seesEncounter = encounter !== null && (isNurse || hasRole(me.user.role, ENCOUNTER_WRITE_ROLES));
 
   const charges = hasRole(me.user.role, BILLING_READ_ROLES)
@@ -81,8 +78,7 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
         {(opensEncounter || seesEncounter) && (
           <div className="flex flex-wrap gap-2">
             {opensEncounter ? (
-              <OpenEncounterButton target={{ appointmentId: appointment.id }}
-                label={!own ? 'Signos vitales' : encounter && appointment.status !== 'WAITING' ? 'Continuar consulta' : 'Iniciar consulta'} />
+              <OpenEncounterButton target={{ appointmentId: appointment.id }} label={opensEncounter} />
             ) : (
               <Button asChild variant="outline"><Link href={`/consultas/${encounter!.id}`}>Ver consulta</Link></Button>
             )}
