@@ -120,7 +120,7 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 ### 5. Agenda y gestión de citas — Parcial
 
 - Hecho:
-  - Vistas por día y mes, de un médico o de todos, y por semana, de un médico.
+  - Vistas por día y mes, de un médico o de todos, y por semana (la inicial), de un médico.
   - Al elegir una cita, su detalle y sus acciones se abren en un panel a la derecha, sin salir de la agenda.
   - En escritorio, un mes para saltar de fecha y las siguientes citas por atender.
   - Horario semanal por médico (turnos partidos), bloqueos y días no disponibles.

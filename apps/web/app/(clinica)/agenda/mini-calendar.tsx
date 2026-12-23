@@ -23,7 +23,7 @@ export function MiniCalendar({ month, today, visible, selected, counts, hrefOf }
     </Button>
   );
   return (
-    <section aria-label="Elegir día">
+    <section aria-label="Elegir día" className="rounded-2xl border bg-card p-4">
       <div className="mb-2 flex items-center justify-between">
         {arrow(-1, 'Mes anterior', <ChevronLeftIcon />)}
         <h2 className="text-sm font-medium">{capitalize(formatMonth(month))}</h2>
@@ -44,7 +44,7 @@ export function MiniCalendar({ month, today, visible, selected, counts, hrefOf }
               )}>
               <span className={cn(
                 'relative flex size-8 items-center justify-center rounded-full tabular-nums transition-colors duration-150 group-hover:bg-sidebar-accent group-focus-visible:ring-2 group-focus-visible:ring-ring',
-                day.slice(0, 7) !== month && 'text-subtle-foreground/70',
+                day.slice(0, 7) !== month && 'text-subtle-foreground',
                 day === today && 'font-semibold text-primary',
                 day === selected && 'bg-primary font-medium text-primary-foreground group-hover:bg-primary/85',
               )}>
