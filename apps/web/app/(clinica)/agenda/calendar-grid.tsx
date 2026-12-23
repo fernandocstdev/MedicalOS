@@ -107,7 +107,7 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
       <div className="grid min-w-fit" style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(${columns[0]?.day ? '7rem' : '9rem'}, 1fr))` }}>
         <div className="sticky top-0 left-0 z-40 border-b border-border/70 bg-panel" style={{ gridArea: '1 / 1' }} />
         {columns.map((column, index) => (
-          <div key={column.key} title={column.subtitle ? `${column.title} · ${column.subtitle}` : column.title} style={{ gridArea: `1 / ${index + 2}` }}
+          <div key={column.key} data-today={(column.day && column.isToday) || undefined} title={column.subtitle ? `${column.title} · ${column.subtitle}` : column.title} style={{ gridArea: `1 / ${index + 2}` }}
             className={cn('sticky top-0 z-30 flex flex-col justify-center border-b border-border/70 bg-panel px-2 py-2.5 text-center', column.day && column.isToday && 'shadow-[inset_0_-2px_0_var(--foreground)]')}>
             {column.day ? (
               <Link href={column.day.href} aria-label={`Ver ${column.title}`} aria-current={column.isToday ? 'date' : undefined}
@@ -135,13 +135,14 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
           const active = column.appointments.filter((appointment) => appointment.status !== 'CANCELLED');
           return (
             <div key={column.key} className="relative bg-muted/50" style={{ height, gridArea: `2 / ${index + 2}` }}>
+              {/* -left-px: tapa la rendija que deja el redondeo entre columnas */}
               {column.schedule.map((window, index) => (
-                <div key={`${window.startTime}-${index}`} className="absolute inset-x-0 bg-panel"
+                <div key={`${window.startTime}-${index}`} className="absolute right-0 -left-px bg-panel"
                   style={{ top: rem(top(minutesOf(window.startTime))), height: rem(span(minutesOf(window.startTime), minutesOf(window.endTime))) }} />
               ))}
 
               {hours.slice(1).map((minutes) => (
-                <div key={minutes} aria-hidden className="absolute inset-x-0 border-t border-border/60" style={{ top: rem(top(minutes)) }} />
+                <div key={minutes} aria-hidden className="absolute right-0 -left-px border-t border-border/60" style={{ top: rem(top(minutes)) }} />
               ))}
 
               {column.blocks.map((block) => {
@@ -197,7 +198,7 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                     title={[name, time, APPOINTMENT_STATUS_LABELS[appointment.status], detail].filter(Boolean).join(' · ')}
                     aria-label={`${name}, ${time}, ${APPOINTMENT_STATUS_LABELS[appointment.status]}`}
                     className={cn(
-                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg px-2.5 text-left transition-[filter] duration-150 outline-none hover:brightness-[0.97] dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-ring data-selected:ring-2 data-selected:ring-primary',
+                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg px-2.5 text-left transition-[filter] duration-150 outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel data-selected:ring-2 data-selected:ring-primary data-selected:ring-offset-2 data-selected:ring-offset-panel',
                       blockH >= 56 ? 'py-1.5' : 'justify-center',
                       block,
                     )}
@@ -207,9 +208,9 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                       <span className="min-w-0 flex-1 truncate">{name}</span>
                       {!showChip && <StatusIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />}
                     </span>
-                    {blockH >= 38 && <span className="shrink-0 truncate text-xs text-muted-foreground tabular-nums">{time}</span>}
-                    {detail && blockH >= 60 && <span className="shrink-0 truncate text-xs text-muted-foreground">{detail}</span>}
-                    {showChip && <AppointmentStatusChip status={appointment.status} className="-ml-2 shrink-0 self-start bg-transparent" />}
+                    {blockH >= 38 && <span className="shrink-0 truncate text-xs tabular-nums">{time}</span>}
+                    {detail && blockH >= 60 && <span className="shrink-0 truncate text-xs">{detail}</span>}
+                    {showChip && <AppointmentStatusChip status={appointment.status} className="-ml-2 shrink-0 self-start bg-transparent text-inherit" />}
                   </AppointmentLink>
                 );
               })}

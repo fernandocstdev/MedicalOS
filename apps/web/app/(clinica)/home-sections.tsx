@@ -205,7 +205,7 @@ export function AgendaPanel({ today, timeZone, ofToday, upcoming, featured, show
           ? <AppointmentList items={shown} timeZone={timeZone} showProvider={showProvider} startAs={startAs} />
           : <p className="py-1 text-muted-foreground">{featured ? 'No hay más citas por atender hoy.' : ofToday.length > 0 ? 'No quedan citas para hoy.' : 'No hay citas para hoy.'}</p>}
         {open.length > shown.length && (
-          <Link href="/agenda" className={cn('mt-1 inline-block rounded-sm py-1 font-medium text-primary hover:underline', FOCUS)}>Ver {(open.length - shown.length).toLocaleString('es-MX')} más de hoy</Link>
+          <Link href="/agenda?vista=dia" className={cn('mt-1 inline-block rounded-sm py-1 font-medium text-primary hover:underline', FOCUS)}>Ver {(open.length - shown.length).toLocaleString('es-MX')} más de hoy</Link>
         )}
         {finished.length > 0 && (
           <details className="mt-1">

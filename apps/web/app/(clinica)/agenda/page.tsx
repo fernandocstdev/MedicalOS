@@ -34,7 +34,7 @@ const VIEW_LABELS: Record<View, string> = { dia: 'Día', semana: 'Semana', mes: 
 /**
  * Calendario de recepción.
  * - Día: un médico o todos (una columna por médico).
- * - Semana: un médico, una columna por día (sábado y domingo solo si consulta o tiene citas).
+ * - Semana (la inicial): un médico, una columna por día (sábado y domingo solo si consulta o tiene citas).
  * - Mes: un médico o todos; cada día con sus primeras citas y cuántas son.
  * - Consultorios: los consultorios de una sucursal en un día, con los médicos que consultan en cada uno.
  * En escritorio, junto al día y la semana van un mes para saltar de fecha (`mes`) y quiénes siguen.
@@ -59,7 +59,7 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
 
   const today = todayIn(timeZone);
   const date  = calendarDateSchema.safeParse(params.fecha).data ?? today;
-  const view: View = params.vista === 'semana' || params.vista === 'mes' ? params.vista : params.vista === 'consultorios' && canRoomView ? 'consultorios' : 'dia';
+  const view: View = params.vista === 'dia' || params.vista === 'mes' ? params.vista : params.vista === 'consultorios' && canRoomView ? 'consultorios' : 'semana';
   const byRoom = view === 'consultorios';
   const filterBranch = byRoom ? roomBranch : branch;
 
@@ -198,14 +198,14 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
         {view === 'mes' ? (
           <MonthGrid month={date.slice(0, 7)} today={today} appointments={appointments} timeZone={timeZone} dayHref={(day) => href({ vista: 'dia', fecha: day })} />
         ) : (
-          <div className="xl:grid xl:grid-cols-[15.5rem_minmax(0,1fr)] xl:gap-6">
-            <aside className="hidden max-h-[85svh] flex-col gap-8 overflow-y-auto xl:flex">
+          <div className="xl:grid xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-6">
+            <aside className="hidden max-h-[85svh] flex-col gap-4 overflow-y-auto xl:flex">
               <MiniCalendar month={miniMonth} today={today} visible={days} selected={date} hrefOf={href}
                 counts={new Map(dayCounts.map((item) => [item.date, item.count]))} />
               {upcoming.length > 0 && (
-                <section aria-labelledby="siguientes">
-                  <h2 id="siguientes" className="mb-2 px-2 text-sm font-medium">Siguientes</h2>
-                  <ul className="flex flex-col gap-0.5">
+                <section aria-labelledby="siguientes" className="rounded-2xl border bg-card p-4">
+                  <h2 id="siguientes" className="mb-2 text-sm font-medium">Siguientes</h2>
+                  <ul className="-mx-2 flex flex-col gap-0.5">
                     {upcoming.map((appointment) => {
                       const day = localDateOf(appointment.startsAt, timeZone);
                       return (

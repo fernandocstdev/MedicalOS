@@ -13,7 +13,7 @@ interface Props {
   pxPerMinute: number;
 }
 
-/** Línea de la hora actual, de lado a lado, con la hora en su columna. Avanza sola; al abrir, se desplaza hasta ella. */
+/** Línea de la hora actual, de lado a lado, con la hora en su columna. Avanza sola; al abrir, se desplaza hasta ella y hasta el día de hoy. */
 export function NowLine({ now, timeZone, start, end, pxPerMinute }: Props) {
   const [iso, setIso] = useState(now);
   const line = useRef<HTMLDivElement>(null);
@@ -26,12 +26,16 @@ export function NowLine({ now, timeZone, start, end, pxPerMinute }: Props) {
   useEffect(() => {
     const scroller = line.current?.closest('[data-calendar-scroll]');
     if (!line.current || !scroller) return;
+    // En pantallas angostas no cabe la semana: hoy queda junto a las horas (la primera celda del título)
+    const today = scroller.querySelector<HTMLElement>('[data-today]');
+    const hours = scroller.firstElementChild?.firstElementChild;
+    if (today && hours) scroller.scrollLeft = today.offsetLeft - hours.clientWidth;
     const top = line.current.offsetTop;
     if (top > scroller.clientHeight * 0.6) scroller.scrollTop = top - scroller.clientHeight / 3;
   }, []);
 
   const minutes = minutesOfDay(iso, timeZone);
-  if (minutes < start || minutes > end) return null;
+  if (minutes < start || minutes > end) return <div ref={line} hidden />;
   return (
     <div ref={line} aria-hidden className="absolute inset-x-0 h-0" style={{ top: `${((minutes - start) * pxPerMinute) / 16}rem` }}>
       <div className="absolute inset-x-0 z-20 h-px bg-foreground" />
