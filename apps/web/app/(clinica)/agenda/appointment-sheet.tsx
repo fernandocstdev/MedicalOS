@@ -1,13 +1,13 @@
 'use client';
 
-import { ClockIcon, FileTextIcon, NotebookTextIcon, PhoneIcon, StethoscopeIcon, TagIcon, UserIcon, type LucideIcon } from 'lucide-react';
+import { CalendarClockIcon, ClockIcon, FileTextIcon, NotebookTextIcon, PhoneIcon, StethoscopeIcon, TagIcon, UserIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { createContext, useContext, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { UserRoleName } from '@medicalos/types';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { capitalize, doctorName, encounterAction, formatLongDate, formatTime, initials, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
+import { canEditAppointment, capitalize, doctorName, encounterAction, formatLongDate, formatTime, initials, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
 import { placeLabel, type Branch } from '@/lib/branches';
 import { formatPhone } from '@/lib/patients';
 import { formatDuration, formatPrice } from '@/lib/services';
@@ -103,6 +103,7 @@ function AppointmentDetail({ appointment }: { appointment: Appointment }) {
       <div className="flex flex-col gap-3 border-t p-4">
         {openLabel && <div className="flex flex-wrap gap-2 [&>button]:h-10 [&>button]:w-full"><OpenEncounterButton target={{ appointmentId: appointment.id }} label={openLabel} /></div>}
         <StatusActions id={appointment.id} status={appointment.status} started={now >= appointment.startsAt} today={day === today} ownEncounter={user.providerId === provider.id}>
+          {canEditAppointment(appointment) && <Button asChild variant="ghost" className={ACTION_ITEM}><Link href={`/agenda/citas/${appointment.id}/editar`}><CalendarClockIcon />Reprogramar</Link></Button>}
           <Button asChild variant="ghost" className={ACTION_ITEM}><Link href={`/pacientes/${patient.id}`}><UserIcon />Ficha del paciente</Link></Button>
           <Button asChild variant="ghost" className={ACTION_ITEM}><Link href={`/agenda/citas/${appointment.id}`}><FileTextIcon />Cita completa</Link></Button>
         </StatusActions>

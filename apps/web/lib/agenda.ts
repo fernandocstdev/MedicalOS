@@ -1,4 +1,4 @@
-import type { AppointmentStatusName, ProviderStatusName, UserRoleName } from '@medicalos/types';
+import { EDITABLE_APPOINTMENT_STATUSES, type AppointmentStatusName, type ProviderStatusName, type UserRoleName } from '@medicalos/types';
 
 export interface Provider {
   id:              string;
@@ -122,6 +122,10 @@ export interface Appointment {
   encounter:          { id: string; status: 'DRAFT' | 'SIGNED' } | null;
 }
 
+/** Se puede editar o reprogramar: el paciente no ha llegado y nadie abrió su consulta. */
+export const canEditAppointment = ({ status, encounter }: Pick<Appointment, 'status' | 'encounter'>) =>
+  EDITABLE_APPOINTMENT_STATUSES.includes(status) && !encounter;
+
 /** Fecha local (`AAAA-MM-DD`) de un instante en la zona de la clínica. */
 export const localDateOf = (iso: string, timeZone: string) => todayIn(timeZone, new Date(iso));
 
@@ -197,4 +201,13 @@ export function encounterAction(
   if (encounter?.status === 'SIGNED' || status === 'CANCELLED' || status === 'NO_SHOW' || localDateOf(startsAt, timeZone) > today) return null;
   if (!own) return user.role === 'NURSE' && status !== 'COMPLETED' ? 'Signos vitales' : null;
   return encounter && status !== 'WAITING' ? 'Continuar consulta' : 'Iniciar consulta';
+}
+
+export const appointmentMinutes = ({ startsAt, endsAt }: Pick<Appointment, 'startsAt' | 'endsAt'>) => (Date.parse(endsAt) - Date.parse(startsAt)) / 60_000;
+
+/** Agrega el horario actual de la cita en su día: puede no caer en los espacios regulares, o ya haber pasado. */
+export function withCurrentSlot(slots: Availability['slots'], appointment: Appointment, date: string, timeZone: string): Availability['slots'] {
+  const { startsAt, endsAt, branch, room } = appointment;
+  if (localDateOf(startsAt, timeZone) !== date || slots.some((slot) => slot.startsAt === startsAt)) return slots;
+  return [...slots, { startsAt, endsAt, branchId: branch.id, roomId: room?.id ?? null }].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }

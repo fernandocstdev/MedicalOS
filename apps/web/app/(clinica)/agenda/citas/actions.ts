@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createAppointmentSchema, updateAppointmentStatusSchema } from '@medicalos/validations';
+import { createAppointmentSchema, updateAppointmentSchema, updateAppointmentStatusSchema } from '@medicalos/validations';
 import type { AppointmentStatusName } from '@medicalos/types';
 import type { Appointment, Availability } from '@/lib/agenda';
 import { ApiError, apiFetch, apiSend, blockedMessage } from '@/lib/api-client';
@@ -70,19 +70,59 @@ export async function createAppointment(_prev: AppointmentFormState, formData: F
   redirect(`/agenda/citas/${appointment.id}`);
 }
 
+/** Lo que se puede cambiar de una cita, como texto. */
+export type AppointmentValues = Record<'providerId' | 'startsAt' | 'serviceId' | 'reason', string>;
+
+/** Envía solo lo que cambió respecto a `original`, para que la bitácora registre exactamente qué se modificó. */
+export async function updateAppointment(
+  id: string, original: AppointmentValues, _prev: AppointmentFormState, formData: FormData,
+): Promise<AppointmentFormState> {
+  const changed = Object.fromEntries((Object.keys(original) as (keyof AppointmentValues)[])
+    .map((name) => [name, String(formData.get(name) ?? '').trim()] as const)
+    .filter(([name, value]) => value !== original[name].trim()));
+  if (Object.keys(changed).length === 0) redirect(`/agenda/citas/${id}`);
+
+  const parsed = updateAppointmentSchema.safeParse(changed);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
+    return { fieldErrors };
+  }
+  try {
+    await apiSend<Appointment>('PATCH', `/appointments/${encodeURIComponent(id)}`, parsed.data);
+  } catch (error) {
+    const message = conflictMessage(error);
+    if (message) return { formError: message, staleSlots: error instanceof ApiError && error.status === 409 };
+    if (error instanceof ApiError && error.status === 400) {
+      return { fieldErrors: { serviceId: 'El médico ya no ofrece este servicio. Elige otro.' }, staleSlots: true };
+    }
+    throw error;
+  }
+  revalidatePath('/agenda', 'layout');
+  revalidatePath('/pacientes', 'layout');
+  redirect(`/agenda/citas/${id}`);
+}
+
 const UUID = /^[\da-f-]{36}$/i;
 
+/** Cita que se reprograma: su espacio cuenta como libre y, si no cambia médico ni servicio, conserva su duración. */
+export interface MovingAppointment { id: string; duration?: number }
+
 /** Espacios libres de un médico en una fecha (con la duración del servicio, si se eligió uno). */
-export async function loadSlots(providerId: string, date: string, serviceId = ''): Promise<Availability['slots']> {
+export async function loadSlots(providerId: string, date: string, serviceId = '', moving?: MovingAppointment): Promise<Availability['slots']> {
   if (!UUID.test(providerId) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || (serviceId && !UUID.test(serviceId))) return [];
   try {
     const availability = await apiFetch<Availability>(
-      `/providers/${providerId}/availability?${new URLSearchParams({ date, ...(serviceId ? { serviceId } : {}) })}`,
+      `/providers/${providerId}/availability?${new URLSearchParams({
+        date,
+        ...(moving?.duration ? { duration: String(moving.duration) } : serviceId ? { serviceId } : {}),
+        ...(moving ? { excludeAppointmentId: moving.id } : {}),
+      })}`,
     );
     return availability.slots;
   } catch (error) {
-    // Servicio que el médico ya no ofrece: sin espacios hasta que se elija otro
-    if (error instanceof ApiError && error.status === 400) return [];
+    // Servicio que el médico ya no ofrece, o médico que ya no está: sin espacios hasta que se elija otro
+    if (error instanceof ApiError && (error.status === 400 || error.status === 404)) return [];
     throw error;
   }
 }

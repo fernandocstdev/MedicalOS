@@ -102,6 +102,8 @@ export const availabilityQuerySchema = z.object({
   serviceId: z.string().uuid().optional(),
   /** Solo los turnos de esa sucursal */
   branchId:  z.string().uuid().optional(),
+  /** Cita que se está reprogramando: su propio espacio cuenta como libre */
+  excludeAppointmentId: z.string().uuid().optional(),
 }).refine((query) => !(query.duration && query.serviceId), {
   message: 'Indica la duración o el servicio, no ambos', path: ['serviceId'],
 });

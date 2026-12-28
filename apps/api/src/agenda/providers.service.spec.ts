@@ -246,6 +246,12 @@ describe('ProvidersService.availability', () => {
     ]);
   });
 
+  it('al reprogramar, el espacio de la propia cita cuenta como libre', async () => {
+    const { db, appointment } = mockDb();
+    await service.availability(db, TZ, PROVIDER_ID, { date: '2026-12-08', excludeAppointmentId: 'cita' });
+    expect(appointment.findMany.mock.calls[0][0].where.id).toEqual({ not: 'cita' });
+  });
+
   it('responde 404 si el médico no existe', async () => {
     const { db, provider } = mockDb();
     provider.findUnique.mockResolvedValue(null);

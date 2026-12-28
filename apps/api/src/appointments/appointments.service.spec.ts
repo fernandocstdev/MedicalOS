@@ -24,6 +24,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   branch:   { id: BRANCH, name: 'Principal' },
   room:     null,
   service:  null,
+  encounter: null,
   ...overrides,
 });
 
@@ -142,6 +143,59 @@ describe('AppointmentsService.create', () => {
     patient.findFirst.mockResolvedValueOnce(null);
     await expect(service.create(db, TZ, input, NOW)).rejects.toThrow(NotFoundException);
     expect(patient.findFirst.mock.calls[0][0].where.deletedAt).toBeNull();
+  });
+});
+
+describe('AppointmentsService.update', () => {
+  const TEN = '2026-12-14T16:00:00.000Z';
+
+  it('reprograma: conserva la duración, no choca consigo misma y vuelve a "Programada"', async () => {
+    const { db, appointment } = mockDb();
+    appointment.findUnique.mockResolvedValue(row({ status: 'CONFIRMED', endsAt: new Date('2026-12-14T16:00:00Z') }));
+    await service.update(db, TZ, ID, { startsAt: TEN }, NOW);
+    expect(appointment.findFirst.mock.calls[0][0].where.id).toEqual({ not: ID });
+    expect(appointment.updateMany.mock.calls[0][0]).toEqual({
+      where: { id: ID, updatedAt: NOW, encounter: { is: null } },
+      data:  { providerId: PROVIDER, serviceId: undefined, startsAt: new Date(TEN), endsAt: new Date('2026-12-14T17:00:00Z'), branchId: BRANCH, roomId: null, status: 'PENDING' },
+    });
+  });
+
+  it('cambiar solo el motivo no toca horario ni estado, aunque la hora ya haya pasado', async () => {
+    const { db, appointment, schedule } = mockDb();
+    await service.update(db, TZ, ID, { reason: 'Control' }, new Date('2026-12-20T00:00:00Z'));
+    expect(appointment.updateMany.mock.calls[0][0].data).toEqual({ reason: 'Control' });
+    expect(schedule.findMany).not.toHaveBeenCalled();
+  });
+
+  it('cambiar el servicio ajusta la duración y conserva la confirmación', async () => {
+    const { db, appointment } = mockDb();
+    await service.update(db, TZ, ID, { serviceId: SERVICE }, NOW);
+    const { data } = appointment.updateMany.mock.calls[0][0];
+    expect(data).toMatchObject({ serviceId: SERVICE, endsAt: new Date('2026-12-14T15:45:00Z') });
+    expect(data).not.toHaveProperty('status');
+  });
+
+  it.each(['WAITING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'])('no edita una cita en %s', async (status) => {
+    const { db, appointment } = mockDb();
+    appointment.findUnique.mockResolvedValue(row({ status }));
+    await expectConflict(service.update(db, TZ, ID, { startsAt: TEN }, NOW), 'INVALID_TRANSITION');
+  });
+
+  it('no edita con consulta abierta ni si alguien la cambió a la vez', async () => {
+    const { db, appointment } = mockDb();
+    appointment.findUnique.mockResolvedValueOnce(row({ encounter: { id: 'e1', status: 'DRAFT' } }));
+    await expectConflict(service.update(db, TZ, ID, { startsAt: TEN }, NOW), 'INVALID_TRANSITION');
+    appointment.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expectConflict(service.update(db, TZ, ID, { startsAt: TEN }, NOW), 'INVALID_TRANSITION');
+  });
+
+  it('rechaza horarios pasados u ocupados, también si se ocupan a la vez', async () => {
+    const { db, appointment } = mockDb();
+    await expectConflict(service.update(db, TZ, ID, { startsAt: TEN }, new Date('2026-12-15T00:00:00Z')), 'IN_PAST');
+    appointment.findFirst.mockResolvedValueOnce({ id: 'a1' });
+    await expectConflict(service.update(db, TZ, ID, { startsAt: TEN }, NOW), 'SLOT_TAKEN');
+    appointment.updateMany.mockRejectedValueOnce(new Error('violates exclusion constraint "appointments_no_overlap"'));
+    await expectConflict(service.update(db, TZ, ID, { startsAt: TEN }, NOW), 'SLOT_TAKEN');
   });
 });
 

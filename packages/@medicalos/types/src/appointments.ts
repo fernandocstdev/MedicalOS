@@ -31,6 +31,9 @@ export const APPOINTMENT_TRANSITIONS: Record<AppointmentStatusName, readonly App
 /** Estados que ya no ocupan el espacio en la agenda. */
 export const FREEING_APPOINTMENT_STATUSES = ['CANCELLED'] as const satisfies readonly AppointmentStatusName[];
 
+/** Mientras el paciente no llega se puede cambiar horario, médico, servicio y motivo. */
+export const EDITABLE_APPOINTMENT_STATUSES: readonly AppointmentStatusName[] = ['PENDING', 'CONFIRMED'];
+
 export function canTransition(from: AppointmentStatusName, to: AppointmentStatusName): boolean {
   return APPOINTMENT_TRANSITIONS[from].includes(to);
 }

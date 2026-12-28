@@ -164,7 +164,7 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `GET /providers`, `GET /providers/:id`, `GET /providers/availability`, `GET /providers/:id/availability` | ✓ | ✓ | ✓ | ✓ | — |
 | `POST /providers`, `PATCH /providers/:id` | ✓ | — | — | — | — |
 | `PUT /providers/:id/schedule`, `POST`/`DELETE /providers/:id/blocks` | ✓ | Solo el suyo | ✓ | — | — |
-| `GET /appointments`, `GET /appointments/:id`, `POST /appointments`, `PATCH /appointments/:id/status` | ✓ | ✓ | ✓ | ✓ | — |
+| `GET /appointments`, `GET /appointments/:id`, `POST /appointments`, `PATCH /appointments/:id`, `PATCH /appointments/:id/status` | ✓ | ✓ | ✓ | ✓ | — |
 | `GET /branches` | ✓ | ✓ | ✓ | ✓ | — |
 | `GET /services` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `POST /services`, `PATCH /services/:id` | ✓ | — | — | — | — |
