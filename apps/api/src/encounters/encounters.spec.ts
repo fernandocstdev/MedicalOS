@@ -1,9 +1,11 @@
-import { ConflictException, ForbiddenException, NotFoundException, type ExecutionContext } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Prisma, type PrismaClient } from '@medicalos/db';
 import type { UserRoleName } from '@medicalos/types';
+import { BASE_FORMS } from '@medicalos/validations';
 import { RolesGuard } from '../auth/roles.guard';
 import { encounterAccess } from './encounter-access';
+import { attachForm } from './encounter-forms';
 import { exportEncounters } from './encounter-export';
 import { EncountersController } from './encounters.controller';
 import { EncountersService } from './encounters.service';
@@ -27,7 +29,7 @@ function row(overrides: object = {}) {
     vitalSigns: [{ id: 'v1', weightKg: new Prisma.Decimal('70.50'), heightCm: null, systolic: 120, diastolic: 80, heartRate: null, respiratoryRate: null,
       temperatureC: null, spo2: null, glucose: null, measuredAt: NOW, recordedBy: ana }],
     diagnoses: [{ cie10Code: 'J06.9', description: 'Rinofaringitis', isPrimary: true }],
-    addenda: [],
+    addenda: [], form: null,
     ...overrides,
   };
 }
@@ -70,6 +72,9 @@ function mockDb(options: { encounter?: object | null; appointment?: object | nul
     },
     encounterDiagnosis: { deleteMany: jest.fn(), createMany: jest.fn() },
     encounterAddendum:  { create: jest.fn() },
+    formTemplate:        { findMany: jest.fn().mockResolvedValue([]), create: jest.fn().mockResolvedValue({ versions: [{ id: 'fv1' }] }) },
+    formTemplateVersion: { create: jest.fn().mockResolvedValue({ id: 'fv2' }) },
+    formResponse:        { create: jest.fn(), update: jest.fn(), findUniqueOrThrow: jest.fn() },
     vitalSigns: { create: jest.fn(), deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
     $transaction: jest.fn(),
   };
@@ -142,7 +147,7 @@ describe('EncountersService.open', () => {
       created = true;
       return Promise.reject(new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' }));
     });
-    db.encounter.findFirst.mockImplementation(({ include }) => Promise.resolve(include ? row() : created ? { id: 'e1' } : null));
+    db.encounter.findFirst.mockImplementation(({ include, where }) => Promise.resolve(include ? row() : created && !where.form ? { id: 'e1' } : null));
     await expect(service.open(client, DOCTOR, { appointmentId: 'a1' }, NOW)).resolves.toMatchObject({ id: 'e1' });
   });
 
@@ -258,6 +263,80 @@ describe('EncountersService: nota y firma', () => {
     db.vitalSigns.deleteMany.mockResolvedValue({ count: 0 });
     await expect(service.removeVitalSigns(client, NURSE, 'e1', 'v9')).rejects.toBeInstanceOf(NotFoundException);
     expect(db.vitalSigns.deleteMany).toHaveBeenCalledWith({ where: { id: 'v9', encounterId: 'e1' } });
+  });
+});
+
+describe('formularios por especialidad', () => {
+  const FORM = { data: { waist_cm: 80, water_l: 2 }, version: { version: 1, definition: BASE_FORMS.nutricion.definition } };
+  /** Consulta en borrador a la que le falta su formulario */
+  const attachTo = (searchName: string, templates: object[] = []) => {
+    const { db, client } = mockDb();
+    db.encounter.findFirst.mockResolvedValue({ specialtyRecord: { specialty: { id: 'sp', searchName } } });
+    db.formTemplate.findMany.mockResolvedValue(templates);
+    return { db, run: () => attachForm(client, 'e1') };
+  };
+  const template = (version: object, isActive = true) => ({ id: 't1', isActive, versions: [{ id: 'fv0', version: 3, baseVersion: 1, ...version }] });
+
+  it('la primera vez copia el de fábrica y lo liga a la consulta', async () => {
+    const { db, run } = attachTo('nutricion');
+    await run();
+    expect(db.formTemplate.create.mock.calls[0][0].data).toMatchObject({ specialtyId: 'sp', versions: { create: { version: 1, baseVersion: 1 } } });
+    expect(db.formResponse.create).toHaveBeenCalledWith({ data: { encounterId: 'e1', formVersionId: 'fv1' } });
+  });
+
+  it.each([
+    ['usa la vigente', template({}), 'fv0'],
+    ['publica la nueva de fábrica si la clínica no la modificó', template({ baseVersion: 0 }), 'fv2'],
+    ['respeta la que modificó la clínica', template({ baseVersion: null }), 'fv0'],
+    ['no retrocede si otra instancia ya tiene una más nueva', template({ baseVersion: 9 }), 'fv0'],
+    ['no pone nada si la clínica lo desactivó', template({}, false), null],
+  ])('%s', async (_, existing, expected) => {
+    const { db, run } = attachTo('nutricion', [existing]);
+    await run();
+    if (expected) expect(db.formResponse.create).toHaveBeenCalledWith({ data: { encounterId: 'e1', formVersionId: expected } });
+    else expect(db.formResponse.create).not.toHaveBeenCalled();
+    expect(db.formTemplateVersion.create).toHaveBeenCalledTimes(expected === 'fv2' ? 1 : 0);
+  });
+
+  it('al abrir la consulta se pone, aunque la abra enfermería', async () => {
+    const { db, client } = mockDb();
+    db.encounter.findFirst.mockImplementation(({ include, where }) => Promise.resolve(include ? row()
+      : where.form ? { specialtyRecord: { specialty: { id: GENERAL.id, searchName: 'medicina general' } } } : null));
+    await service.open(client, NURSE, { appointmentId: 'a1' }, NOW);
+    expect(db.formResponse.create).toHaveBeenCalledWith({ data: { encounterId: 'e1', formVersionId: 'fv1' } });
+  });
+
+  it('una especialidad sin formulario se atiende igual', async () => {
+    const { db, run } = attachTo('dermatologia');
+    await run();
+    expect(db.formResponse.create).not.toHaveBeenCalled();
+  });
+
+  it('guarda solo lo que cambió y quita lo borrado', async () => {
+    const { db, client } = mockDb({ encounter: row({ form: FORM }) });
+    db.formResponse.findUniqueOrThrow.mockResolvedValue({ data: FORM.data });
+    await service.update(client, DOCTOR, 'e1', { form: { waist_cm: '', hip_cm: '95,5' } });
+    expect(db.formResponse.update).toHaveBeenCalledWith({ where: { encounterId: 'e1' }, data: { data: { water_l: 2, hip_cm: 95.5 } } });
+    // La nota no recibe un campo "form"
+    expect(db.encounter.updateMany.mock.calls[0][0].data).toEqual({ startedAt: NOW });
+  });
+
+  it('rechaza valores inválidos y campos que no son de su versión, sin guardar', async () => {
+    const { db, client } = mockDb({ encounter: row({ form: FORM }) });
+    const error = await service.update(client, DOCTOR, 'e1', { form: { waist_cm: '5', otra: 1 } }).catch((e: BadRequestException) => e);
+    expect((error as BadRequestException).getResponse()).toMatchObject({
+      errors: expect.arrayContaining([{ path: 'form.waist_cm', message: 'Entre 20 y 250 cm' }]),
+    });
+    await expect(service.update(mockDb().client, DOCTOR, 'e1', { form: { waist_cm: 80 } })).rejects.toBeInstanceOf(BadRequestException);
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('enfermería y quien no lee la especialidad no reciben las respuestas', async () => {
+    await expect(service.get(mockDb({ encounter: row({ form: FORM }) }).client, DOCTOR, 'e1')).resolves.toMatchObject({ form: { version: 1, data: FORM.data } });
+    await expect(service.get(mockDb({ encounter: row({ form: FORM }) }).client, NURSE, 'e1')).resolves.toMatchObject({ form: null });
+    const psico = row({ form: FORM, providerId: 'otro', specialtyRecord: { ...row().specialtyRecord, specialty: PSICO } });
+    const { client } = mockDb({ encounter: psico });
+    expect(JSON.stringify([await service.listByPatient(client, ADMIN, 'p1'), await exportEncounters(client, 'p1', ADMIN)])).not.toContain('waist_cm');
   });
 });
 

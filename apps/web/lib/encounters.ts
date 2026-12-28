@@ -1,5 +1,6 @@
 import type { VitalName } from '@medicalos/validations';
 import type { DocumentBody } from './documents';
+import type { EncounterForm } from './specialty-form';
 
 export type EncounterStatus = 'DRAFT' | 'SIGNED';
 /** `FULL`: la nota; `VITALS`: solo signos vitales; `NONE`: confidencial, solo se sabe que existe. */
@@ -54,6 +55,8 @@ export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'
   licenseNumber: string;
   vitalSigns:    VitalSigns[];
   note:          EncounterNote | null;
+  /** `null` si no puede leer la nota o si la especialidad no tiene formulario */
+  form:          EncounterForm | null;
   signedAt:      string | null;
   signedBy:      PersonName | null;
   addenda:       Addendum[];
@@ -62,7 +65,7 @@ export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'
 
 /** Consulta en la copia ARCO; `detail` es `null` si es confidencial para quien la genera. */
 export interface EncounterExport extends Pick<EncounterSummary, 'date' | 'status' | 'specialty' | 'provider'> {
-  detail: (Pick<Encounter, 'note' | 'vitalSigns' | 'addenda' | 'signedAt'> & {
+  detail: (Pick<Encounter, 'note' | 'form' | 'vitalSigns' | 'addenda' | 'signedAt'> & {
     documents: (DocumentBody & { folio: number; cancelledAt: string | null })[];
   }) | null;
 }

@@ -62,7 +62,9 @@ export class AuditInterceptor implements NestInterceptor {
 
     const body = request.body;
     const changedFields = body && typeof body === 'object' && !Array.isArray(body)
-      ? Object.keys(body)
+      ? Object.entries(body).flatMap(([key, value]) => (options.nested?.includes(key) && value && typeof value === 'object'
+          ? Object.keys(value).map((child) => `${key}.${child}`)
+          : [key]))
       : undefined;
 
     await this.audit.record(ctx.db, {

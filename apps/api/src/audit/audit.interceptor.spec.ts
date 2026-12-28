@@ -15,6 +15,9 @@ class Handlers {
   @Audit({ action: 'patient.create', entityType: 'Patient', entityId: 'response.id' })
   create() {}
 
+  @Audit({ action: 'encounter.update', entityType: 'Encounter', nested: ['form'] })
+  update() {}
+
   plain() {}
 }
 
@@ -55,6 +58,16 @@ describe('AuditInterceptor', () => {
     expect(data.entityId).toBe(PATIENT_ID);
     expect(data.changes).toEqual({ fields: ['curp', 'firstName', 'lastName'] });
     expect(JSON.stringify(data)).not.toContain('Pérez');
+  });
+
+  it('de un formulario registra qué campos cambiaron, nunca lo que se contestó', async () => {
+    const { interceptor, context, create } = setup('update', {
+      params: { id: PATIENT_ID }, body: { plan: 'Reposo', form: { mood: ['Triste'], sleep: null } },
+    });
+    await lastValueFrom(interceptor.intercept(context, respond({ id: PATIENT_ID })));
+    const { data } = create.mock.calls[0][0];
+    expect(data.changes).toEqual({ fields: ['form.mood', 'form.sleep', 'plan'] });
+    expect(JSON.stringify(data)).not.toMatch(/Triste|Reposo/);
   });
 
   it('no hace nada en endpoints sin @Audit', async () => {

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createAddendumSchema, createVitalSignsSchema, updateEncounterSchema, VITAL_NAMES } from '@medicalos/validations';
 import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
+import type { FormChanges } from '@/lib/specialty-form';
 import { REQUIRED_LABELS, type Diagnosis, type Encounter, type NoteFieldName } from '@/lib/encounters';
 
 const MESSAGES: Record<string, string> = {
@@ -49,12 +50,12 @@ export async function openEncounter(input: { appointmentId: string } | { patient
   redirect(`/consultas/${encounter.id}`);
 }
 
-export type NoteChanges = Partial<Record<NoteFieldName, string>> & { diagnoses?: Diagnosis[] };
+export type NoteChanges = Partial<Record<NoteFieldName, string>> & { diagnoses?: Diagnosis[]; form?: FormChanges };
 
 export interface NoteResult {
   ok:           boolean;
   error?:       string;
-  /** Por campo: `plan`, `diagnoses.0.cie10Code` */
+  /** Por campo: `plan`, `diagnoses.0.cie10Code`, `form.waist_cm` */
   fieldErrors?: Record<string, string>;
 }
 
@@ -70,6 +71,9 @@ export async function saveNote(id: string, changes: NoteChanges): Promise<NoteRe
   try {
     refresh(await apiSend<Encounter>('PATCH', path(id), parsed.data));
   } catch (error) {
+    // El formulario de la especialidad lo valida la API, con la versión de la consulta
+    const errors = error instanceof ApiError && error.status === 400 ? (error.body as { errors?: { path: string; message: string }[] } | undefined)?.errors : undefined;
+    if (errors?.length) return { ok: false, fieldErrors: Object.fromEntries(errors.map((item) => [item.path, item.message])), error: 'Revisa los campos marcados.' };
     return { ok: false, error: errorMessage(error) };
   }
   return { ok: true };

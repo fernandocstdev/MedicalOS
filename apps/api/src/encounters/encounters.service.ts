@@ -1,9 +1,13 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient, type User } from '@medicalos/db';
-import type { CreateAddendumInput, CreateVitalSignsInput, OpenEncounterInput, UpdateEncounterInput } from '@medicalos/validations';
+import type { CreateAddendumInput, CreateVitalSignsInput, FormAnswers, OpenEncounterInput, UpdateEncounterInput } from '@medicalos/validations';
 import { resolveSpecialtyId } from '../agenda/specialties';
 import { encounterAccess, viewerOf, type Viewer } from './encounter-access';
-import { accessTo, canAmend, ENCOUNTER_INCLUDE, toDetail, toSummary, type EncounterDto, type EncounterRow, type SpecialtyRecordDto } from './encounter-dto';
+import {
+  accessTo, canAmend, ENCOUNTER_DETAIL_INCLUDE, ENCOUNTER_INCLUDE, toDetail, toForm, toSummary,
+  type EncounterDetailRow, type EncounterDto, type SpecialtyRecordDto,
+} from './encounter-dto';
+import { applyFormChanges, attachForm, parseFormChanges } from './encounter-forms';
 
 /**
  * Por qué no se pudo, para que el web muestre un mensaje claro.
@@ -109,6 +113,7 @@ export class EncountersService {
     const id = 'appointmentId' in input
       ? await this.openForAppointment(db, viewer, input.appointmentId, now)
       : await this.openWalkIn(db, viewer, input.patientId, now);
+    await attachForm(db, id);
     return this.get(db, user, id);
   }
 
@@ -192,7 +197,8 @@ export class EncountersService {
   /** Guarda la nota; solo quien atiende y mientras no esté firmada. */
   async update(db: PrismaClient, user: Actor, id: string, input: UpdateEncounterInput, now = new Date()): Promise<EncounterDto> {
     const { row } = await this.loadEditable(db, user, id);
-    const { diagnoses, ...fields } = input;
+    const { diagnoses, form, ...fields } = input;
+    const formChanges = form && parseFormChanges(toForm(row.form)?.definition ?? null, form);
     await db.$transaction(async (tx) => {
       const { count } = await tx.encounter.updateMany({
         where: { id, status: 'DRAFT' }, data: { ...fields, startedAt: row.startedAt ?? now },
@@ -205,6 +211,11 @@ export class EncountersService {
             encounterId: id, position, description: item.description, cie10Code: item.cie10Code ?? null, isPrimary: item.isPrimary,
           })),
         });
+      }
+      if (formChanges && Object.keys(formChanges).length > 0) {
+        // Se lee dentro de la transacción: actualizar la consulta ya la bloqueó, así dos guardados no se pisan
+        const { data } = await tx.formResponse.findUniqueOrThrow({ where: { encounterId: id }, select: { data: true } });
+        await tx.formResponse.update({ where: { encounterId: id }, data: { data: applyFormChanges(data as FormAnswers, formChanges) } });
       }
     });
     return this.get(db, user, id);
@@ -254,10 +265,10 @@ export class EncountersService {
   }
 
   /** La consulta, si quien pregunta puede ver al menos una parte. */
-  async load(db: PrismaClient, user: Actor, id: string): Promise<{ viewer: Viewer; row: EncounterRow }> {
+  async load(db: PrismaClient, user: Actor, id: string): Promise<{ viewer: Viewer; row: EncounterDetailRow }> {
     const [viewer, row] = await Promise.all([
       viewerOf(db, user),
-      db.encounter.findFirst({ where: { id, specialtyRecord: { patient: { deletedAt: null } } }, include: ENCOUNTER_INCLUDE }),
+      db.encounter.findFirst({ where: { id, specialtyRecord: { patient: { deletedAt: null } } }, include: ENCOUNTER_DETAIL_INCLUDE }),
     ]);
     if (!row) throw new NotFoundException('Encounter not found');
     if (accessTo(viewer, row) === 'NONE') throw forbidden('CONFIDENTIAL', 'Confidential specialty');

@@ -81,6 +81,8 @@ export const updateEncounterSchema = z.object({
   plan:           optionalText(5000),
   diagnoses:      z.array(diagnosisSchema).max(20, 'Máximo 20 diagnósticos')
     .refine((items) => items.filter((item) => item.isPrimary).length <= 1, 'Solo un diagnóstico principal').optional(),
+  /** Campos del formulario de la especialidad que cambiaron. La API los valida con su versión (`formChangesSchema`) */
+  form:           z.record(z.string().max(50), z.unknown()).optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, 'Sin cambios');
 
 export const createAddendumSchema = z.object({
