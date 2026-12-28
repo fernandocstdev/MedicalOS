@@ -70,6 +70,9 @@ Mientras dura, quien tenga el enlace puede abrir el archivo sin sesión: por eso
 El portal recorta la fotografía a 512 × 512 px y la convierte a JPG antes de subirla, lo que también elimina los datos
 ocultos de la imagen, como la ubicación.
 
+Al registrar a un paciente la fotografía es opcional. Se sube después de crear la ficha, porque el enlace necesita al
+paciente; si falla, el registro se conserva y se avisa para agregarla desde la ficha.
+
 ## Código
 
 | Pieza | Dónde |
