@@ -38,7 +38,7 @@ Principios de producto:
 | Multiusuario | Hecho | Usuarios en Clerk, vinculados a `users` del schema de cada clínica |
 | Multirol | Hecho | Administrador, Médico, Recepción, Asistente y Contador. Falta Enfermero |
 | Seguridad por roles y permisos | Parcial | `@Roles()` por endpoint. Sin permisos por sucursal o expediente ni pantalla para gestionarlos |
-| Multiespecialidad | Pendiente | `providers.specialty` es texto libre; no hay formularios por especialidad |
+| Multiespecialidad | Parcial | Formularios de medicina general, nutrición y psicología; faltan las demás y el editor por clínica |
 | Sucursales y consultorios | Hecho | Configuración, turnos por sucursal y consultorio, filtro y vista por consultorio en la agenda |
 | Módulos activables por plan | Parcial | `PLAN_LIMITS` limita médicos y sucursales; no activa ni desactiva módulos |
 | Trazabilidad de cambios | Hecho | Bitácora append-only. Ver [auditoría](../arquitectura/auditoria.md) |
@@ -306,7 +306,7 @@ documentos y cobre.
 | 6 | Agenda y citas | Indispensable | Parcial (lo principal hecho) |
 | 7 | Documentos y recetas | Indispensable | Hecho; faltan plantillas y logotipo |
 | 8 | Servicios y pagos | Indispensable | Hecho; falta facturación (CFDI), paquetes y promociones |
-| 9 | Formularios por especialidad | Diferenciador | Pendiente |
+| 9 | Formularios por especialidad | Diferenciador | Parcial: medicina general, nutrición y psicología |
 | 10 | Dashboard y reportes básicos | Indispensable | Hecho |
 
 ## Fases
@@ -318,7 +318,7 @@ documentos y cobre.
 | 3 | Consultas y agenda | Agenda casi lista; consultas pendiente |
 | 4 | Documentos y recetas | Hecho |
 | 5 | Pagos y servicios | Hecho |
-| 6 | Formularios personalizados | Pendiente |
+| 6 | Formularios personalizados | Los de fábrica de tres especialidades; falta el editor por clínica |
 | 7 | Reportes y estadísticas | Básicos hechos |
 | 8 | Portal del paciente y WhatsApp | Pendiente |
 | 9 | Inventario, IA y telemedicina | Pendiente |
@@ -338,8 +338,8 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 7. ~~**Ficha ampliada**~~: hecho. Datos personales, contacto de emergencia, antecedentes, alergias y
    medicamentos actuales, fotografía y archivos adjuntos.
 8. ~~**Consultas y expediente general**~~: hecho. Notas, signos vitales, diagnósticos, firma y adendas,
-   con lectura reservada en psicología. Quedan para después los formularios por especialidad, el
-   odontograma y el catálogo CIE-10.
+   con lectura reservada en psicología. Formularios de medicina general, nutrición y
+   psicología. Quedan para después los de otras especialidades, su editor por clínica, el odontograma y el catálogo CIE-10.
 9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas y el logotipo.
 10. ~~**Cobros y caja**~~: hecho. Quedan para después el CFDI, los paquetes, las promociones y las tarifas
     por profesional.

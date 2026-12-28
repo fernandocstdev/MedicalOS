@@ -1,4 +1,5 @@
 import { Prisma } from '@medicalos/db';
+import type { FormAnswers, FormDefinition } from '@medicalos/validations';
 import { encounterAccess, type EncounterAccess, type Viewer } from './encounter-access';
 
 const NAME = { select: { firstName: true, lastName: true } } as const;
@@ -19,6 +20,13 @@ export const ENCOUNTER_INCLUDE = {
   addenda:     { include: { author: NAME }, orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.EncounterInclude;
 export type EncounterRow = Prisma.EncounterGetPayload<{ include: typeof ENCOUNTER_INCLUDE }>;
+
+/** Con el formulario: solo para el detalle, su definición pesa y las listas no la usan. */
+export const ENCOUNTER_DETAIL_INCLUDE = {
+  ...ENCOUNTER_INCLUDE,
+  form: { select: { data: true, version: { select: { version: true, definition: true } } } },
+} satisfies Prisma.EncounterInclude;
+export type EncounterDetailRow = Prisma.EncounterGetPayload<{ include: typeof ENCOUNTER_DETAIL_INCLUDE }>;
 
 export interface DiagnosisDto { cie10Code: string | null; description: string; isPrimary: boolean }
 
@@ -72,6 +80,9 @@ export interface EncounterNoteDto {
   diagnoses:      DiagnosisDto[];
 }
 
+/** Formulario de la especialidad, con la versión con que se capturó */
+export interface EncounterFormDto { version: number; definition: FormDefinition; data: FormAnswers }
+
 export interface AddendumDto { id: string; reason: string; content: string; createdAt: string; author: PersonName }
 
 export interface EncounterDto extends Omit<EncounterSummaryDto, 'reason' | 'diagnoses'> {
@@ -81,6 +92,8 @@ export interface EncounterDto extends Omit<EncounterSummaryDto, 'reason' | 'diag
   vitalSigns:  VitalSignsDto[];
   /** `null` si quien consulta solo puede ver los signos vitales */
   note:        EncounterNoteDto | null;
+  /** `null` si solo ve los signos vitales o si la especialidad no tiene formulario */
+  form:        EncounterFormDto | null;
   signedAt:    string | null;
   signedBy:    PersonName | null;
   addenda:     AddendumDto[];
@@ -119,8 +132,14 @@ export function toVitalSigns(row: EncounterRow['vitalSigns'][number]): VitalSign
   };
 }
 
+export const toForm = (form: EncounterDetailRow['form']): EncounterFormDto | null => form && {
+  version:    form.version.version,
+  definition: form.version.definition as unknown as FormDefinition,
+  data:       form.data as FormAnswers,
+};
+
 /** Detalle de la consulta. Solo con acceso (`FULL` o `VITALS`): quien llama ya rechazó `NONE`. */
-export function toDetail(viewer: Viewer, row: EncounterRow): EncounterDto {
+export function toDetail(viewer: Viewer, row: EncounterDetailRow): EncounterDto {
   const { reason, diagnoses, ...summary } = toSummary(viewer, row);
   const full   = summary.access === 'FULL';
   const draft  = row.status === 'DRAFT';
@@ -135,6 +154,7 @@ export function toDetail(viewer: Viewer, row: EncounterRow): EncounterDto {
     note: full
       ? { reason, currentIllness: row.currentIllness, physicalExam: row.physicalExam, prognosis: row.prognosis, plan: row.plan, diagnoses }
       : null,
+    form:     full ? toForm(row.form) : null,
     signedAt: row.signedAt?.toISOString() ?? null,
     signedBy: row.signedBy,
     addenda:  full

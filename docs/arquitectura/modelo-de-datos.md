@@ -68,6 +68,10 @@ erDiagram
   encounters ||--o{ encounter_diagnoses : "diagnostica"
   encounters ||--o{ encounter_addenda : "se corrige con"
   encounters ||--o{ clinical_documents : "emite"
+  specialties ||--o{ form_templates : "se captura con"
+  form_templates ||--o{ form_template_versions : "versiones"
+  encounters ||--o| form_responses : "responde"
+  form_template_versions ||--o{ form_responses : "con la versión"
 
   users { uuid id string clerk_id string email enum role bool is_active }
   providers { uuid id uuid user_id string specialty string license_number int default_duration }
@@ -98,6 +102,9 @@ erDiagram
   encounter_diagnoses { uuid id uuid encounter_id string cie10_code string description bool is_primary }
   encounter_addenda { uuid id uuid encounter_id uuid author_id string reason string content }
   clinical_documents { uuid id uuid encounter_id enum type int folio json content json letterhead timestamptz cancelled_at }
+  form_templates { uuid id uuid specialty_id string name bool is_active }
+  form_template_versions { uuid id uuid template_id int version int base_version json definition timestamptz published_at }
+  form_responses { uuid id uuid encounter_id uuid form_version_id json data }
 ```
 
 ### `users`
@@ -248,7 +255,7 @@ el texto no está en el catálogo, la agrega. Psicología y psiquiatría nacen `
 
 ### `encounters`, `vital_signs`, `encounter_diagnoses`, `encounter_addenda`
 La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especialidad.md)). Estados `DRAFT` y
-`SIGNED`. Los formularios por especialidad y el odontograma del ADR aún no existen.
+`SIGNED`. El odontograma del ADR aún no existe.
 
 - `appointment_id` es único y opcional (paciente sin cita). `started_at` vacío: Enfermería la abrió para
   tomar signos vitales y el médico aún no empieza.
@@ -260,6 +267,20 @@ La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especiali
   forma del código; el catálogo oficial no está cargado.
 - Índice parcial `encounters_open_walk_in_key`: un profesional tiene una sola consulta abierta sin cita
   por apartado.
+
+### `form_templates`, `form_template_versions`, `form_responses`
+El formulario propio de cada especialidad ([ADR 0007](../adr/0007-formularios-por-especialidad.md)). Hoy lo tienen
+medicina general, nutrición y psicología; las demás atienden solo con la nota.
+
+- Los de fábrica viven en código
+  ([`base-forms.ts`](../../packages/@medicalos/validations/src/base-forms.ts)). La API los copia a la clínica la
+  primera vez que se abre una consulta de esa especialidad, y publica una versión nueva cuando el de fábrica avanza.
+  `base_version` dice de cuál es copia; vacía, la clínica la modificó y ya no se actualiza sola.
+- **Una versión publicada no cambia ni se borra** (trigger). Cada respuesta apunta a la suya: una consulta anterior
+  siempre se lee con las etiquetas y opciones con que se capturó.
+- La consulta recibe la versión vigente al abrirse y la conserva mientras es borrador. Firmada, el mismo trigger de
+  los signos vitales congela la respuesta.
+- `data` guarda solo lo contestado, por clave. La base no conoce su forma: la valida la API con `formChangesSchema`.
 
 ### `clinical_documents`
 Recetas, órdenes de estudios, indicaciones, certificados y constancias, siempre de una consulta.
@@ -307,7 +328,7 @@ Bitácora append-only. Ver [auditoría](auditoria.md).
 
 ## Fuera del modelo por ahora
 
-Formularios por especialidad, odontograma, archivos por consulta y facturas.
+Editor de formularios por clínica, odontograma, archivos por consulta y facturas.
 
 ## Tipos duplicados
 

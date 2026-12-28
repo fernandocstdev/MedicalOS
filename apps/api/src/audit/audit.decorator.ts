@@ -11,6 +11,8 @@ export interface AuditOptions {
    * (útil en `create`). Por defecto `params.id`.
    */
   entityId?:  'params.id' | 'response.id';
+  /** Campos del cuerpo que son un objeto y se registran por clave: `form` → `form.waist_cm` */
+  nested?:    string[];
 }
 
 /**

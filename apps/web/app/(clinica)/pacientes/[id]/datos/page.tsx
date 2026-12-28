@@ -16,6 +16,7 @@ import {
 import { documentText, formatFolio, type DocumentBody } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, vitalRows } from '@/lib/encounters';
 import { fileHref, formatBytes } from '@/lib/files';
+import { formSections } from '@/lib/specialty-form';
 import { formatPrice } from '@/lib/services';
 import { formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
 
@@ -140,6 +141,9 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
                       {[
                         ...NOTE_FIELDS.map(({ name, label }) => [label, detail.note?.[name]] as const),
                         ['Diagnósticos', detail.note?.diagnoses.map(diagnosisText).join('; ')] as const,
+                        ...(detail.form ? formSections(detail.form) : []).map(({ title, rows }) => [
+                          title, rows.map(([label, text]) => `${label}: ${text}`).join('\n'),
+                        ] as const),
                         ...detail.vitalSigns.map((vitals) => [
                           `Signos vitales (${dateTime(vitals.measuredAt)})`, vitalRows(vitals).map((row) => row.join(': ')).join(' · '),
                         ] as const),

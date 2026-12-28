@@ -13,14 +13,17 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { NOTE_FIELDS, type Diagnosis, type EncounterNote, type NoteFieldName } from '@/lib/encounters';
+import { formChangesBetween, toFormInputs, type EncounterForm, type FormInputs } from '@/lib/specialty-form';
 import { saveNote, signNote, type NoteChanges, type NoteResult } from '../actions';
+import { SpecialtyFields } from './specialty-fields';
 
 type Values = Record<NoteFieldName, string>;
-interface Draft { values: Values; diagnoses: Diagnosis[] }
+interface Draft { values: Values; diagnoses: Diagnosis[]; form: FormInputs }
 
-const toDraft = (note: EncounterNote): Draft => ({
+const toDraft = (note: EncounterNote, form: EncounterForm | null): Draft => ({
   values:    Object.fromEntries(NOTE_FIELDS.map(({ name }) => [name, note[name] ?? ''])) as Values,
   diagnoses: note.diagnoses,
+  form:      form ? toFormInputs(form) : {},
 });
 
 /** Lo que cambió entre lo guardado y lo capturado. Un renglón de diagnóstico vacío no cuenta. */
@@ -31,12 +34,14 @@ function changesBetween(saved: Draft, current: Draft): NoteChanges {
   }
   const diagnoses = current.diagnoses.filter((item) => item.description.trim() || item.cie10Code?.trim());
   if (JSON.stringify(diagnoses) !== JSON.stringify(saved.diagnoses)) changes.diagnoses = diagnoses;
+  const form = formChangesBetween(saved.form, current.form);
+  if (Object.keys(form).length > 0) changes.form = form;
   return changes;
 }
 
 /** Nota de la consulta en borrador: se guarda las veces que haga falta y se firma al terminar. */
-export function NoteForm({ encounterId, note }: { encounterId: string; note: EncounterNote }) {
-  const [saved, setSaved]     = useState(() => toDraft(note));
+export function NoteForm({ encounterId, note, form, specialty }: { encounterId: string; note: EncounterNote; form: EncounterForm | null; specialty: string }) {
+  const [saved, setSaved]     = useState(() => toDraft(note, form));
   const [current, setCurrent] = useState(saved);
   const [result, setResult]   = useState<NoteResult | null>(null);
   const [task, setTask]       = useState<'save' | 'sign' | null>(null);
@@ -107,6 +112,11 @@ export function NoteForm({ encounterId, note }: { encounterId: string; note: Enc
       <CardContent className="flex flex-col gap-5">
         {NOTE_FIELDS.slice(0, planIndex).map(textField)}
 
+        {form && (
+          <SpecialtyFields title={specialty} definition={form.definition} values={current.form} disabled={pending} error={(key) => error(`form.${key}`)}
+            onChange={(key, value) => edit({ form: { ...current.form, [key]: value } })} />
+        )}
+
         <fieldset className="flex flex-col gap-3" disabled={pending}>
           <legend className="mb-2 text-sm font-medium">Diagnósticos</legend>
           {current.diagnoses.map((item, index) => {
@@ -160,7 +170,7 @@ export function NoteForm({ encounterId, note }: { encounterId: string; note: Enc
             <AlertDialogHeader>
               <AlertDialogTitle>¿Firmar esta consulta?</AlertDialogTitle>
               <AlertDialogDescription>
-                La nota, los diagnósticos y los signos vitales ya no se podrán cambiar. Las correcciones se agregan como adenda.
+                La nota, el formulario, los diagnósticos y los signos vitales ya no se podrán cambiar. Las correcciones se agregan como adenda.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

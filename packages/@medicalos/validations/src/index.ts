@@ -10,6 +10,8 @@ export * from './user';
 export * from './signup';
 export * from './subscription';
 export * from './medical-history';
+export * from './form';
+export * from './base-forms';
 export * from './encounter';
 export * from './document';
 export * from './file';

@@ -646,12 +646,17 @@ completa, salvo la lista.
 |---|---|---|
 | `GET /patients/:id/encounters` | — Las 100 más recientes, resumidas; las que no puede leer, con `access: "NONE"` y sin contenido | `patient.encounters.read` |
 | `POST /encounters` | `appointmentId` o `patientId` (sin cita). Devuelve la que ya exista. El médico la inicia y la cita pasa a `IN_PROGRESS`; Enfermería solo la abre | `encounter.open` |
-| `GET /encounters/:id` | — `note` es `null` para Enfermería | `encounter.read` |
-| `PATCH /encounters/:id` | `reason` (500), `currentIllness`, `physicalExam`, `plan` (5000), `prognosis` (1000), `diagnoses` (reemplaza la lista: `description`, `cie10Code` opcional, `isPrimary`) | `encounter.update` |
+| `GET /encounters/:id` | — `note` y `form` son `null` para Enfermería | `encounter.read` |
+| `PATCH /encounters/:id` | `reason` (500), `currentIllness`, `physicalExam`, `plan` (5000), `prognosis` (1000), `diagnoses` (reemplaza la lista: `description`, `cie10Code` opcional, `isPrimary`), `form` (solo las claves que cambiaron; vacío o `null` borra) | `encounter.update` |
 | `POST /encounters/:id/signature` | — Exige motivo, padecimiento, plan y un diagnóstico. Completa la cita si estaba en consulta | `encounter.sign` |
 | `POST /encounters/:id/vital-signs` | `weightKg`, `heightCm`, `systolic` y `diastolic` (juntas), `heartRate`, `respiratoryRate`, `temperatureC`, `spo2`, `glucose`; al menos uno | `encounter.vitals.add` |
 | `DELETE /encounters/:id/vital-signs/:vitalSignsId` | — Antes de firmar | `encounter.vitals.remove` |
 | `POST /encounters/:id/addenda` | `reason` (300), `content` (5000). Solo firmadas | `encounter.addendum.add` |
+
+`form` es el formulario de la especialidad, `{ version, definition, data }`, o `null` si no tiene. `definition` trae las
+secciones y campos de la versión con que se abrió la consulta
+([`form.ts`](../../packages/@medicalos/validations/src/form.ts)) y `data`, las respuestas por clave. Un valor inválido
+o una clave que no es de esa versión da 400 con `path: "form.<clave>"`. Todos los campos son opcionales.
 
 Errores con `code`: 409 `APPOINTMENT_CLOSED`, `SIGNED`, `NOT_SIGNED`, `INCOMPLETE` (con `missing`); 403
 `NO_PROVIDER_PROFILE`, `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.

@@ -255,8 +255,59 @@ model Specialty {
 
   providers Provider[]
   records   PatientSpecialtyRecord[]
+  forms     FormTemplate[]
 
   @@map("specialties")
+}
+
+/// Formulario de una especialidad (ADR 0007)
+model FormTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  specialtyId String   @map("specialty_id") @db.Uuid
+  name        String   @db.VarChar(100)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  specialty Specialty             @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  versions  FormTemplateVersion[]
+
+  @@unique([specialtyId, name])
+  @@map("form_templates")
+}
+
+/// Versión publicada de un formulario. Append-only: un trigger impide cambiarla o borrarla.
+model FormTemplateVersion {
+  id          String   @id @default(uuid()) @db.Uuid
+  templateId  String   @map("template_id") @db.Uuid
+  version     Int
+  /// Versión de fábrica de la que es copia (`BASE_FORMS`); vacía si la modificó la clínica
+  baseVersion Int?     @map("base_version")
+  /// `formDefinitionSchema` de @medicalos/validations
+  definition  Json
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(3)
+
+  template  FormTemplate   @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  responses FormResponse[]
+
+  @@unique([templateId, version])
+  @@map("form_template_versions")
+}
+
+/// Respuestas del formulario de una consulta, con la versión con que se capturaron
+model FormResponse {
+  id            String   @id @default(uuid()) @db.Uuid
+  encounterId   String   @unique @map("encounter_id") @db.Uuid
+  formVersionId String   @map("form_version_id") @db.Uuid
+  /// Clave del campo → valor; solo lo contestado. Lo valida la API, no la base
+  data          Json     @default("{}")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  encounter Encounter           @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+  version   FormTemplateVersion @relation(fields: [formVersionId], references: [id], onDelete: Restrict)
+
+  @@index([formVersionId])
+  @@map("form_responses")
 }
 
 /// Servicio o tipo de consulta del catálogo: define duración y precio de la cita.
@@ -634,6 +685,7 @@ model Encounter {
   diagnoses       EncounterDiagnosis[]
   addenda         EncounterAddendum[]
   documents       ClinicalDocument[]
+  form            FormResponse?
 
   @@index([specialtyRecordId, createdAt])
   @@index([providerId, createdAt])

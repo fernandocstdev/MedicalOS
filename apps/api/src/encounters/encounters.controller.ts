@@ -58,7 +58,7 @@ export class EncountersController {
   @Patch('encounters/:id')
   @AllowedInReadOnly()
   @Roles(...ENCOUNTER_WRITE_ROLES)
-  @Audit({ action: 'encounter.update', entityType: 'Encounter' })
+  @Audit({ action: 'encounter.update', entityType: 'Encounter', nested: ['form'] })
   update(
     @CurrentContext() { db, user }: RequestContext,
     @Param('id', uuid) id: string,

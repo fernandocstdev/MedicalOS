@@ -2,6 +2,13 @@
 
 - Estado: Aceptada
 - Fecha: 2026-12-08
+- Actualización 2026-12-28, al construir los formularios:
+  - Las plantillas de fábrica se copian la primera vez que se abre una consulta de la especialidad, no al dar de alta la
+    clínica, y la API publica sola sus versiones nuevas. Así no hace falta un script por schema. `base_version` distingue
+    las que modificó la clínica, que no se actualizan.
+  - La versión vigente es la de número más alto; no hay `current_version_id`.
+  - Quedan para cuando se usen: el tipo `date`, el tipo `component`, quién publicó la versión y el rechazo de claves
+    reutilizadas, que llega con el editor (en las de fábrica lo cuida quien las escribe).
 
 ## Contexto
 

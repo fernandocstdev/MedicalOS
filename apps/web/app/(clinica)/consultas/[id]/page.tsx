@@ -13,6 +13,7 @@ import { ApiError, apiFetch } from '@/lib/api-client';
 import type { DocumentSummary } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote } from '@/lib/encounters';
 import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
+import { formSections, type EncounterForm } from '@/lib/specialty-form';
 import { ageText, SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { AddendumForm } from './addendum-form';
@@ -68,7 +69,8 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
         <PatientContext medical={medical} />
         <VitalsCard encounterId={encounter.id} vitalSigns={encounter.vitalSigns} canRecord={can.recordVitals} timeZone={timeZone} />
 
-        {note && (can.edit ? <NoteForm encounterId={encounter.id} note={note} /> : <ReadOnlyNote note={note} />)}
+        {note && (can.edit ? <NoteForm encounterId={encounter.id} note={note} form={encounter.form} specialty={specialty.name} />
+          : <ReadOnlyNote note={note} form={encounter.form} specialty={specialty.name} />)}
         {!note && <p className="text-sm text-muted-foreground">La nota de la consulta solo la ven el médico y el administrador.</p>}
 
         {encounter.signedAt && encounter.signedBy && (
@@ -148,7 +150,8 @@ function PatientContext({ medical }: { medical: MedicalRecord }) {
   );
 }
 
-function ReadOnlyNote({ note }: { note: EncounterNote }) {
+function ReadOnlyNote({ note, form, specialty }: { note: EncounterNote; form: EncounterForm | null; specialty: string }) {
+  const sections = form ? formSections(form) : [];
   return (
     <Card>
       <CardHeader><CardTitle>Nota de la consulta</CardTitle></CardHeader>
@@ -169,6 +172,24 @@ function ReadOnlyNote({ note }: { note: EncounterNote }) {
             </div>
           )}
         </dl>
+        {sections.length > 0 && (
+          <section aria-labelledby="specialty-form" className="mt-5 flex flex-col gap-5 border-t pt-5">
+            <h3 id="specialty-form" className="font-medium">{specialty}</h3>
+            {sections.map(({ title, rows }) => (
+              <div key={title}>
+                <h4 className="mb-2 text-sm font-medium text-muted-foreground">{title}</h4>
+                <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+                  {rows.map(([label, text]) => (
+                    <div key={label} className={text.length > 60 ? 'sm:col-span-full' : undefined}>
+                      <dt className="text-sm text-muted-foreground">{label}</dt>
+                      <dd className="break-words whitespace-pre-line tabular-nums">{text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </section>
+        )}
       </CardContent>
     </Card>
   );
