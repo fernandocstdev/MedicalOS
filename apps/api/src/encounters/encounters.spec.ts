@@ -60,7 +60,14 @@ function mockDb(options: { encounter?: object | null; appointment?: object | nul
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     specialty: { findUniqueOrThrow: jest.fn(), upsert: jest.fn() },
-    patientSpecialtyRecord: { upsert: jest.fn().mockResolvedValue({ id: 'r1' }) },
+    patientSpecialtyRecord: {
+      upsert:   jest.fn().mockResolvedValue({ id: 'r1' }),
+      findMany: jest.fn().mockImplementation(async () => {
+        const encounters = [options.encounter ?? row()] as ReturnType<typeof row>[];
+        return [{ id: 'r1', specialty: encounters[0].specialtyRecord.specialty, primaryProvider: { id: 'prov-doc', user: ana },
+          openedAt: NOW, encounters, _count: { encounters: 120 } }];
+      }),
+    },
     encounterDiagnosis: { deleteMany: jest.fn(), createMany: jest.fn() },
     encounterAddendum:  { create: jest.fn() },
     vitalSigns: { create: jest.fn(), deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
@@ -165,12 +172,21 @@ describe('EncountersService: lectura', () => {
   it('una consulta confidencial se lista sin contenido y no se abre', async () => {
     const encounter = row({ providerId: 'otro', specialtyRecord: { ...row().specialtyRecord, specialty: PSICO } });
     const { client } = mockDb({ encounter });
-    const [summary] = await service.listByPatient(client, ADMIN, 'p1');
+    const [{ encounters: [summary] }] = await service.listByPatient(client, ADMIN, 'p1');
     expect(summary).toMatchObject({ access: 'NONE', reason: null, diagnoses: [], specialty: { name: 'Psicología' } });
     expect(await codeOf(service.get(client, ADMIN, 'e1'))).toBe('CONFIDENTIAL');
     const [exported] = await exportEncounters(client, 'p1', ADMIN);
     expect(exported.detail).toBeNull();
     expect(JSON.stringify([summary, exported])).not.toMatch(/Tos|Reposo|Rinofaringitis/);
+  });
+
+  it('agrupa por especialidad, con responsable, apertura y total de consultas', async () => {
+    const { db, client } = mockDb();
+    await expect(service.listByPatient(client, DOCTOR, 'p1')).resolves.toEqual([{
+      id: 'r1', specialty: GENERAL, primaryProvider: { id: 'prov-doc', ...ana }, openedAt: NOW.toISOString(), encounterCount: 120,
+      encounters: [expect.objectContaining({ id: 'e1', access: 'FULL', reason: 'Tos' })],
+    }]);
+    expect(db.patientSpecialtyRecord.findMany.mock.calls[0][0].where).toEqual({ patientId: 'p1', encounters: { some: {} } });
   });
 
   it('otro médico la lee pero no la edita', async () => {

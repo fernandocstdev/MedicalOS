@@ -8,7 +8,7 @@ type PersonName = { firstName: string; lastName: string };
 
 export interface Diagnosis { cie10Code: string | null; description: string; isPrimary: boolean }
 
-/** Cada elemento de `GET /patients/:id/encounters`. */
+/** Una consulta en la lista de su apartado. */
 export interface EncounterSummary {
   id:        string;
   status:    EncounterStatus;
@@ -20,6 +20,18 @@ export interface EncounterSummary {
   access:    EncounterAccess;
   reason:    string | null;
   diagnoses: Diagnosis[];
+}
+
+/** Cada elemento de `GET /patients/:id/encounters`: el apartado de una especialidad en el expediente. */
+export interface SpecialtyRecord {
+  id:              string;
+  specialty:       EncounterSummary['specialty'];
+  /** Profesional responsable: quien abrió el apartado */
+  primaryProvider: EncounterSummary['provider'];
+  openedAt:        string;
+  /** Total de consultas; `encounters` trae solo las más recientes */
+  encounterCount:  number;
+  encounters:      EncounterSummary[];
 }
 
 export type VitalSigns = Record<VitalName, number | null> & { id: string; measuredAt: string; recordedBy: PersonName };
