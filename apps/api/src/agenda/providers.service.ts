@@ -11,7 +11,9 @@ import {
   FREEING_APPOINTMENT_STATUSES,
   hasRole,
   PROVIDER_ELIGIBLE_ROLES,
+  providerStatusOf,
   type PlanType,
+  type ProviderStatusName,
 } from '@medicalos/types';
 import type {
   AvailabilityQuery,
@@ -37,6 +39,9 @@ export interface ProviderDto {
   degreeInstitution: string | null;
   defaultDuration: number;
 }
+
+/** Renglón de la lista. */
+export type ProviderListItemDto = ProviderDto & { status: ProviderStatusName };
 
 export interface ScheduleIntervalDto {
   dayOfWeek: number;
@@ -76,13 +81,21 @@ type ProviderWithUser = Prisma.ProviderGetPayload<{ include: typeof WITH_USER }>
 
 @Injectable()
 export class ProvidersService {
-  async list(db: PrismaClient): Promise<ProviderDto[]> {
+  async list(db: PrismaClient, now = new Date()): Promise<ProviderListItemDto[]> {
     const providers = await db.provider.findMany({
       where:   { user: { isActive: true } },
-      include: WITH_USER,
+      include: {
+        ...WITH_USER,
+        // Basta uno de cada uno para saber si tiene horario y si está bloqueado en este momento
+        schedules:      { where: { isActive: true }, select: { id: true }, take: 1 },
+        scheduleBlocks: { where: { startsAt: { lte: now }, endsAt: { gt: now } }, select: { id: true }, take: 1 },
+      },
       orderBy: PROVIDER_ORDER,
     });
-    return providers.map(toDto);
+    return providers.map((provider) => ({
+      ...toDto(provider),
+      status: providerStatusOf({ hasSchedule: provider.schedules.length > 0, isBlocked: provider.scheduleBlocks.length > 0 }),
+    }));
   }
 
   async get(db: PrismaClient, id: string, now = new Date()): Promise<ProviderDetailDto> {

@@ -4,16 +4,16 @@ import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
 interface Props {
-  /** Enlace temporal; null = no tiene */
-  photoUrl: string | null;
+  /** Enlace temporal; sin él se ven las iniciales */
+  photoUrl?: string | null;
   /** Lo que se ve sin fotografía, o si no carga (el enlace dura unos minutos) */
   initials: string;
-  /** Tamaño del círculo y del texto */
+  /** Tamaño del círculo y del texto; también cambia los colores de las iniciales */
   className?: string;
 }
 
-/** Fotografía redonda del paciente, o sus iniciales. Decorativa: el nombre va siempre al lado. */
-export function PatientAvatar({ photoUrl, initials, className }: Props) {
+/** Fotografía redonda de una persona, o sus iniciales. Decorativa: el nombre va siempre al lado. */
+export function PersonAvatar({ photoUrl, initials, className }: Props) {
   const [broken, setBroken] = useState<string>();
   const shape = cn('shrink-0 rounded-full', className);
 
@@ -24,6 +24,6 @@ export function PatientAvatar({ photoUrl, initials, className }: Props) {
       // Si falló antes de que React tomara la página, onError ya no llega
       ref={(image) => { if (image?.complete && image.naturalWidth === 0) setBroken(photoUrl); }} />
   ) : (
-    <span aria-hidden className={cn('flex items-center justify-center bg-secondary font-medium text-accent-foreground uppercase', shape)}>{initials}</span>
+    <span aria-hidden className={cn('flex items-center justify-center bg-muted font-medium text-muted-foreground uppercase', shape)}>{initials}</span>
   );
 }

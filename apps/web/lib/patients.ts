@@ -95,10 +95,6 @@ export function ageText(dateOfBirth: string, today = new Date()): string {
 /** Dos letras o más; un número de expediente vale desde una cifra. */
 export const canSearchPatients = (query: string) => query.trim().length >= 2 || /^\d$/.test(query.trim());
 
-/** Letra del círculo sin fotografía: la primera del apellido, con la que empieza el renglón. */
-export const patientInitial = ({ firstName, lastName }: Pick<PatientSummary, 'firstName' | 'lastName'>) =>
-  /\p{L}/u.exec(`${lastName} ${firstName}`)?.[0] ?? '?';
-
 /** `12` → `Exp. 00012` */
 export const formatRecordNumber = (recordNumber: number) => `Exp. ${String(recordNumber).padStart(5, '0')}`;
 

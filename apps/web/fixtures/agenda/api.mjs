@@ -1,4 +1,4 @@
-// API ficticia de la agenda y la lista de pacientes: el subdominio de la clínica (x-tenant-slug) elige el juego de datos.
+// API ficticia de la agenda y las listas de médicos y pacientes: el subdominio de la clínica (x-tenant-slug) elige el juego de datos.
 // Arranca con `pnpm dev:agenda-fixture`. Escucha solo en 127.0.0.1; todos los datos son inventados.
 import http from 'node:http';
 
@@ -22,7 +22,8 @@ function build(slug) {
   ] : huge ? Array.from({ length: 24 }, (_, i) => [`Médico ${i + 1}`, 'García López', 'Medicina general', 15])
     : [['Laura', 'Méndez', 'Pediatría', 30], ['Carlos', 'Ruiz', 'Medicina general', 30]];
   const providers = slug === 'vacia' ? [] : doctors.map(([firstName, lastName, specialty, defaultDuration], i) => ({
-    id: uid(1, i + 1), userId: uid(2, i + 1), firstName, lastName, specialty, licenseNumber: String(10000000 + i), degreeInstitution: null, defaultDuration }));
+    id: uid(1, i + 1), userId: uid(2, i + 1), firstName, lastName, specialty, licenseNumber: String(10000000 + i), degreeInstitution: null, defaultDuration,
+    status: worst || huge ? ['ACTIVE', 'NO_SCHEDULE', 'ABSENT'][i % 3] : 'ACTIVE' }));
   const branch = (n, name, rooms) => ({ id: uid(3, n), name, address: null, phone: null, isActive: true, rooms: rooms.map((r, i) => ({ id: uid(4, n * 10 + i), name: r, isActive: true })) });
   const branches = worst
     ? [branch(1, 'Centro Médico de Especialidades Pediátricas «Nuestra Señora de Guadalupe» — Torre B, Naucalpan de Juárez', ['Consultorio de Exploración y Procedimientos Menores 2, piso 14', 'Consultorio 2']), branch(2, 'Sur', ['1'])]

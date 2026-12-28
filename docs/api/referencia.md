@@ -394,7 +394,12 @@ en ISO 8601 UTC.
 
 ### `GET /providers`
 
-Médicos con usuario activo, ordenados por apellido.
+Médicos con usuario activo, ordenados por apellido. Cada uno es un `Provider` más `status`, que se calcula al consultar
+(`providerStatusOf` en [`providers.ts`](../../packages/@medicalos/types/src/providers.ts)):
+
+- `NO_SCHEDULE`: no tiene turnos en su horario semanal, así que no se le pueden agendar citas.
+- `ABSENT`: tiene un bloqueo en curso en este momento.
+- `ACTIVE`: los demás.
 
 ### `GET /providers/:id`
 

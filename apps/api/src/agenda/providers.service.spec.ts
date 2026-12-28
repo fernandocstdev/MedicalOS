@@ -50,6 +50,26 @@ function mockDb() {
 const service = new ProvidersService();
 const input = { userId: DOCTOR_USER, specialty: 'Pediatría', licenseNumber: '1234567', defaultDuration: 30 };
 
+describe('ProvidersService.list', () => {
+  it('da el estatus según el horario y el bloqueo en curso', async () => {
+    const { db, provider } = mockDb();
+    const one = [{ id: 'x' }];
+    provider.findMany.mockResolvedValue([
+      { ...providerRow, id: 'p1', schedules: one, scheduleBlocks: [] },
+      { ...providerRow, id: 'p2', schedules: one, scheduleBlocks: one },
+      { ...providerRow, id: 'p3', schedules: [],  scheduleBlocks: one },
+    ]);
+    const now  = new Date('2026-12-28T18:00:00Z');
+    const list = await service.list(db, now);
+    expect(list.map(({ id, status }) => [id, status])).toEqual([['p1', 'ACTIVE'], ['p2', 'ABSENT'], ['p3', 'NO_SCHEDULE']]);
+    expect(list[0]).not.toHaveProperty('schedules');
+    expect(provider.findMany.mock.calls[0][0]).toMatchObject({
+      where: { user: { isActive: true } },
+      include: { schedules: { where: { isActive: true } }, scheduleBlocks: { where: { startsAt: { lte: now }, endsAt: { gt: now } } } },
+    });
+  });
+});
+
 describe('ProvidersService.create', () => {
   it('registra a un usuario médico', async () => {
     const { db, provider, specialty } = mockDb();
