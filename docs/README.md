@@ -15,7 +15,7 @@ rápido; aquí está el detalle.
 | | [Suscripción y cobro](arquitectura/suscripcion-y-cobro.md) | Planes, contratación con Stripe, avisos y puesta en marcha |
 | | [Auditoría](arquitectura/auditoria.md) | Bitácora append-only y cómo auditar un endpoint nuevo |
 | | [Límites de uso](arquitectura/limites-de-uso.md) | Rate limiting con Redis: qué se cuenta, respuestas 429 y qué pasa si Redis falla |
-| | [Archivos de pacientes](arquitectura/archivos.md) | Fotografía y adjuntos: cómo se suben, quién los ve y qué pasa al quitarlos |
+| | [Archivos de pacientes](arquitectura/archivos.md) | Fotografía, adjuntos y logotipo: cómo se suben, quién los ve y qué pasa al quitarlos |
 | | [Recordatorios de citas](arquitectura/recordatorios.md) | A quién se le envían, cuándo y cómo se evitan duplicados |
 | | [Modelo de datos](arquitectura/modelo-de-datos.md) | Tablas de `public` y del schema de tenant |
 | | [Decisiones (ADR)](adr/README.md) | Por qué se eligió cada pieza importante |

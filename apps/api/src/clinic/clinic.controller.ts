@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, NotFoundException, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, NotFoundException, Patch, Post, Put } from '@nestjs/common';
 import { CLINIC_SETTINGS_ROLES, resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
 import {
-  clinicSettingsSchema, privacyNoticeSettingsSchema, reminderSettingsSchema,
-  type ClinicSettingsInput, type PrivacyNoticeSettingsInput, type ReminderSettingsInput,
+  clinicLogoSchema, clinicSettingsSchema, fileUploadSchema, privacyNoticeSettingsSchema, reminderSettingsSchema,
+  type ClinicLogoInput, type ClinicSettingsInput, type FileUploadInput, type PrivacyNoticeSettingsInput, type ReminderSettingsInput,
 } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { Public } from '../auth/public.decorator';
@@ -78,6 +78,34 @@ export class ClinicController {
     @Body(new ZodValidationPipe(reminderSettingsSchema)) input: ReminderSettingsInput,
   ) {
     return this.clinic.updateReminders(tenant, input);
+  }
+
+  /** Logotipo de los documentos impresos. */
+  @Get('logo')
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  logo(@CurrentContext() { tenant }: RequestContext) {
+    return this.clinic.logo(tenant);
+  }
+
+  /** Primer paso para cambiarlo: el enlace con el que el navegador sube la imagen. Todavía no cambia nada. */
+  @Post('logo/uploads')
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  createLogoUpload(@CurrentContext() { tenant }: RequestContext, @Body(new ZodValidationPipe(fileUploadSchema)) input: FileUploadInput) {
+    return this.clinic.createLogoUpload(tenant, input);
+  }
+
+  @Put('logo')
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  @Audit({ action: 'clinic.logo.set', entityType: 'Tenant', entityId: 'response.id' })
+  setLogo(@CurrentContext() { tenant }: RequestContext, @Body(new ZodValidationPipe(clinicLogoSchema)) { uploadId }: ClinicLogoInput) {
+    return this.clinic.setLogo(tenant, uploadId);
+  }
+
+  @Delete('logo')
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  @Audit({ action: 'clinic.logo.remove', entityType: 'Tenant', entityId: 'response.id' })
+  removeLogo(@CurrentContext() { tenant }: RequestContext) {
+    return this.clinic.removeLogo(tenant);
   }
 
   /** Qué falta por configurar: lo usan el asistente inicial y la lista "Primeros pasos". */

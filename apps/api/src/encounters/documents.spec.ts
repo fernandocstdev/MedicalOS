@@ -4,6 +4,7 @@ import type { PrismaClient } from '@medicalos/db';
 import type { UserRoleName } from '@medicalos/types';
 import type { IssueDocumentInput } from '@medicalos/validations';
 import { RolesGuard } from '../auth/roles.guard';
+import type { StorageService } from '../storage/storage.service';
 import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
 import { EncountersService } from './encounters.service';
@@ -19,7 +20,9 @@ const error = async (promise: Promise<unknown>) => {
   return e.getResponse().code;
 };
 
-function setup({ confidential = false, branchId = 'b1' as string | null, branches = [BRANCH], cancelled = false } = {}) {
+const STORED = { clinicName: 'Clínica', logoKey: 'clinics/t/logo/1' };
+
+function setup({ confidential = false, letterhead = STORED as object, branchId = 'b1' as string | null, branches = [BRANCH], cancelled = false } = {}) {
   const encounter = {
     id: 'e1', providerId: 'prov-doc', branchId,
     specialtyRecord: {
@@ -29,7 +32,7 @@ function setup({ confidential = false, branchId = 'b1' as string | null, branche
     provider: { id: 'prov-doc', specialtyId: 'sp', user: ana },
   };
   const doc = {
-    id: 'd1', encounterId: 'e1', type: 'CERTIFICATE', folio: 7, content: { body: 'Sano' }, letterhead: {}, issuedAt: NOW,
+    id: 'd1', encounterId: 'e1', type: 'CERTIFICATE', folio: 7, content: { body: 'Sano' }, letterhead, issuedAt: NOW,
     cancelledAt: cancelled ? NOW : null, cancelReason: null, cancelledBy: null, encounter,
   };
   const db = {
@@ -48,8 +51,9 @@ function setup({ confidential = false, branchId = 'b1' as string | null, branche
   return { db, client: db as unknown as PrismaClient };
 }
 
-const service = new DocumentsService(new EncountersService());
-const tenant = { name: 'Clínica' };
+const storage = { enabled: true, downloadUrl: (key: string) => Promise.resolve(`https://ver/${key}`) } as unknown as StorageService;
+const service = new DocumentsService(new EncountersService(), storage);
+const tenant = { name: 'Clínica', logoKey: 'clinics/t/logo/1' };
 
 describe('DocumentsService', () => {
   it('emite con los datos impresos copiados', async () => {
@@ -58,10 +62,19 @@ describe('DocumentsService', () => {
     expect(db.clinicalDocument.create.mock.calls[0][0].data).toMatchObject({
       type: 'CERTIFICATE', issuedById: 'u-doc',
       letterhead: {
-        clinicName: 'Clínica', branch: { address: 'Calle 1' }, provider: { licenseNumber: '123456', degreeInstitution: 'UNAM' },
+        clinicName: 'Clínica', logoKey: 'clinics/t/logo/1', branch: { address: 'Calle 1' }, provider: { licenseNumber: '123456', degreeInstitution: 'UNAM' },
         patient: { dateOfBirth: '1990-01-02' },
       },
     });
+  });
+
+  it('da el enlace al logotipo con que se emitió, no su ubicación', async () => {
+    const { letterhead } = await service.get(setup().client, DOCTOR, 'd1');
+    expect(letterhead).toEqual({ clinicName: 'Clínica', logoUrl: 'https://ver/clinics/t/logo/1' });
+    const old = await service.get(setup({ letterhead: { clinicName: 'Clínica' } }).client, DOCTOR, 'd1');
+    expect(old.letterhead.logoUrl).toBeNull();
+    const disabled = new DocumentsService(new EncountersService(), { enabled: false } as StorageService);
+    expect((await disabled.get(setup().client, DOCTOR, 'd1')).letterhead.logoUrl).toBeNull();
   });
 
   it('solo emite quien atiende', async () => {

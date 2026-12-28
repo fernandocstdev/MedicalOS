@@ -22,6 +22,9 @@ export const patientFileSchema = z.object({
 /** Usar como fotografía una imagen ya subida. */
 export const patientPhotoSchema = z.object({ uploadId }).strict();
 
+/** Usar como logotipo de la clínica una imagen ya subida. */
+export const clinicLogoSchema = z.object({ uploadId }).strict();
+
 export const fileLinkQuerySchema = z.object({
   /** `1` para descargar en vez de abrir en el navegador */
   download: z.enum(['0', '1']).default('0').transform((value) => value === '1'),
@@ -30,4 +33,5 @@ export const fileLinkQuerySchema = z.object({
 export type FileUploadInput   = z.infer<typeof fileUploadSchema>;
 export type PatientFileInput  = z.infer<typeof patientFileSchema>;
 export type PatientPhotoInput = z.infer<typeof patientPhotoSchema>;
+export type ClinicLogoInput   = z.infer<typeof clinicLogoSchema>;
 export type FileLinkQuery     = z.infer<typeof fileLinkQuerySchema>;

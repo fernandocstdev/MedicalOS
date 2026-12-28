@@ -1,7 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { publicPrisma, type PrismaClient, type Tenant } from '@medicalos/db';
-import type { ClinicSettingsInput, PrivacyNoticeSettingsInput, ReminderSettingsInput } from '@medicalos/validations';
+import { MAX_PHOTO_BYTES, PHOTO_CONTENT_TYPES } from '@medicalos/types';
+import type { ClinicSettingsInput, FileUploadInput, PrivacyNoticeSettingsInput, ReminderSettingsInput } from '@medicalos/validations';
 import { API_CONFIG, type ApiConfig } from '../config/api-config';
+import { acceptUpload, orDiscard } from '../storage/accept-upload';
+import { StorageService } from '../storage/storage.service';
 import { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 
 /** Datos públicos con los que el web arma el aviso de privacidad de la clínica. */
@@ -58,11 +62,22 @@ export interface ReminderSettingsDto {
   available:   boolean;
 }
 
+/** Logotipo de los documentos impresos. */
+export interface ClinicLogoDto {
+  /** Enlace temporal */
+  logoUrl:   string | null;
+  /** El servidor tiene configurado el almacenamiento de archivos */
+  available: boolean;
+}
+
+const logoUploadKey = (tenant: Tenant, uploadId: string) => `uploads/${tenant.id}/logo/${uploadId}`;
+
 @Injectable()
 export class ClinicService {
   constructor(
     private readonly tenantDirectory: TenantDirectoryService,
     @Inject(API_CONFIG) private readonly config: ApiConfig,
+    private readonly storage: StorageService,
   ) {}
 
   async updatePrivacyNotice(tenant: Tenant, input: PrivacyNoticeSettingsInput): Promise<PrivacyNoticeDto & { id: string }> {
@@ -108,6 +123,37 @@ export class ClinicService {
     return {
       id: updated.id, enabled: updated.remindersEnabled, hoursBefore: updated.reminderHoursBefore, available: Boolean(this.config.email),
     };
+  }
+
+  async logo({ id }: Tenant): Promise<ClinicLogoDto> {
+    const { logoKey } = await publicPrisma.tenant.findUniqueOrThrow({ where: { id } });
+    return this.toLogo(logoKey);
+  }
+
+  async createLogoUpload(tenant: Tenant, input: FileUploadInput): Promise<{ uploadId: string; url: string }> {
+    const uploadId = randomUUID();
+    return { uploadId, url: await this.storage.uploadUrl(logoUploadKey(tenant, uploadId), input) };
+  }
+
+  /** El logotipo anterior no se borra: los documentos ya emitidos se siguen imprimiendo con él. */
+  async setLogo(tenant: Tenant, uploadId: string): Promise<ClinicLogoDto & { id: string }> {
+    const logoKey = `clinics/${tenant.id}/logo/${randomUUID()}`;
+    await acceptUpload(this.storage, logoUploadKey(tenant, uploadId), logoKey, MAX_PHOTO_BYTES, PHOTO_CONTENT_TYPES);
+    return orDiscard(this.storage, logoKey, () => this.saveLogo(tenant, logoKey));
+  }
+
+  removeLogo(tenant: Tenant): Promise<ClinicLogoDto & { id: string }> {
+    return this.saveLogo(tenant, null);
+  }
+
+  private async saveLogo(tenant: Tenant, logoKey: string | null) {
+    await publicPrisma.tenant.update({ where: { id: tenant.id }, data: { logoKey } });
+    this.tenantDirectory.invalidate(tenant.slug);
+    return { id: tenant.id, ...await this.toLogo(logoKey) };
+  }
+
+  private async toLogo(key: string | null): Promise<ClinicLogoDto> {
+    return { logoUrl: key && this.storage.enabled ? await this.storage.downloadUrl(key) : null, available: this.storage.enabled };
   }
 
   async onboarding(db: PrismaClient, { id }: Tenant): Promise<OnboardingDto> {

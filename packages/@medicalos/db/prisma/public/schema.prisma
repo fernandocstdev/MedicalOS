@@ -45,6 +45,9 @@ model Tenant {
   stripeCustomerId     String?      @unique @map("stripe_customer_id")
   stripeSubscriptionId String?      @unique @map("stripe_subscription_id")
 
+  /// Logotipo de los documentos impresos: su ubicación en el almacenamiento de archivos
+  logoKey              String?      @map("logo_key") @db.VarChar(200)
+
   // Aviso de privacidad: la clínica es la responsable del tratamiento (LFPDPPP).
   // El aviso se publica cuando los tres datos obligatorios están completos.
   /// Razón social o nombre del responsable
