@@ -122,6 +122,12 @@ export interface Appointment {
   encounter:          { id: string; status: 'DRAFT' | 'SIGNED' } | null;
 }
 
+/** `GET /appointments/:id` */
+export interface AppointmentDetail extends Appointment {
+  /** Cuándo se le recordó al paciente el horario actual */
+  reminderSentAt: string | null;
+}
+
 /** Se puede editar o reprogramar: el paciente no ha llegado y nadie abrió su consulta. */
 export const canEditAppointment = ({ status, encounter }: Pick<Appointment, 'status' | 'encounter'>) =>
   EDITABLE_APPOINTMENT_STATUSES.includes(status) && !encounter;

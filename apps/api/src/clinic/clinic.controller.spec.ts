@@ -12,7 +12,7 @@ const tenant = (overrides: Partial<Tenant> = {}): Tenant => ({
   schemaName: 'tenant_clinicaabc', status: 'ACTIVE', plan: 'STARTER', timezone: 'America/Mexico_City',
   trialEndsAt: null, paidUntil: null, clerkOrganizationId: 'org_1', stripeCustomerId: null, stripeSubscriptionId: null,
   legalName: null, privacyAddress: null, privacyEmail: null, privacyPhone: null, privacyNoticeUpdatedAt: null,
-  onboardingCompletedAt: null, setupListHiddenAt: null,
+  onboardingCompletedAt: null, setupListHiddenAt: null, remindersEnabled: false, reminderHoursBefore: 24,
   createdByClerkUserId: null, createdAt: new Date(), updatedAt: new Date(), ...overrides,
 });
 
@@ -62,7 +62,7 @@ describe('ClinicController.privacyNotice (público)', () => {
 describe('ClinicController: permisos por rol', () => {
   const guard = new RolesGuard(new Reflector());
 
-  const HANDLERS = ['updatePrivacyNotice', 'updateSettings', 'onboarding', 'completeOnboarding', 'hideSetupList'] as const;
+  const HANDLERS = ['updatePrivacyNotice', 'updateSettings', 'reminders', 'updateReminders', 'onboarding', 'completeOnboarding', 'hideSetupList'] as const;
 
   const contextFor = (handler: (typeof HANDLERS)[number], role: string) => ({
     getHandler:   () => ClinicController.prototype[handler],

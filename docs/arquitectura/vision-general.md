@@ -14,8 +14,8 @@
 | Monorepo | Turborepo + pnpm 10, Node 22 |
 | CI | GitHub Actions |
 
-El cobro de la suscripción usa Stripe ([detalle](suscripcion-y-cobro.md)). Reservados en `.env.example` pero sin código
-todavía: Resend (correo) y Twilio (SMS/WhatsApp).
+El cobro de la suscripción usa Stripe ([detalle](suscripcion-y-cobro.md)) y los recordatorios de citas,
+Resend ([detalle](recordatorios.md)). Reservado en `.env.example` pero sin código todavía: Twilio (SMS/WhatsApp).
 
 ## Monorepo
 

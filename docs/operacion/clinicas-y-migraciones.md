@@ -111,7 +111,8 @@ El orden completo de un release está en [Deploy](deploy.md).
 | `RATE_LIMIT_PUBLIC_PER_MINUTE` | api | Peticiones sin sesión por clínica por minuto. Default 120 |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | api | Almacenamiento de [archivos](../arquitectura/archivos.md). El navegador usa `S3_ENDPOINT` directo: debe ser público. Van todas o ninguna; sin ellas la API arranca con los archivos desactivados (avisa en el log). `S3_REGION` es opcional, default `auto` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | api | [Cobro de la suscripción](../arquitectura/suscripcion-y-cobro.md). Van las dos o ninguna; sin ellas los planes se activan a mano |
-| `RESEND_API_KEY`, `TWILIO_*` | — | Reservadas para correo y SMS |
+| `RESEND_API_KEY`, `EMAIL_FROM` | api | [Recordatorios de citas](../arquitectura/recordatorios.md) por correo. `EMAIL_FROM` es solo la dirección, de un dominio verificado en Resend. Van las dos o ninguna; sin ellas no se envían (avisa en el log) |
+| `TWILIO_*` | — | Reservadas para WhatsApp y SMS |
 
 Las variables que afectan el build están en `globalEnv` de [`turbo.json`](../../turbo.json); si
 agregas una que cambie la salida del build, agrégala ahí para que la caché de Turbo la considere.

@@ -1,4 +1,4 @@
-import { CLINIC_TIME_ZONES, type ClinicTimeZone } from '@medicalos/types';
+import { CLINIC_TIME_ZONES, REMINDER_HOURS_OPTIONS, type ClinicTimeZone } from '@medicalos/types';
 import { z } from 'zod';
 import { phoneSchema } from './patient';
 
@@ -22,3 +22,11 @@ export const clinicSettingsSchema = z.object({
 }).strict();
 
 export type ClinicSettingsInput = z.infer<typeof clinicSettingsSchema>;
+
+/** Recordatorios de citas por correo. */
+export const reminderSettingsSchema = z.object({
+  enabled:     z.boolean(),
+  hoursBefore: z.union(REMINDER_HOURS_OPTIONS.map((hours) => z.literal(hours)), { error: 'Selecciona la anticipación' }),
+}).strict();
+
+export type ReminderSettingsInput = z.infer<typeof reminderSettingsSchema>;

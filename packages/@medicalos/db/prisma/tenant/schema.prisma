@@ -545,12 +545,42 @@ model Appointment {
   service   Service?   @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   charges   Charge[]
   encounter Encounter?
+  reminders AppointmentReminder[]
 
+  @@index([startsAt])
   @@index([providerId, startsAt])
   @@index([branchId, startsAt])
   @@index([patientId, startsAt])
   @@index([status])
   @@map("appointments")
+}
+
+enum ReminderStatus {
+  /// Reservado por la API que lo está enviando
+  SENDING
+  /// El servicio de correo no respondió; se vuelve a intentar
+  RETRY
+  SENT
+  /// Correo rechazado (p. ej. dirección inválida); no se reintenta
+  FAILED
+}
+
+/// Recordatorio de una cita. Uno por horario: si la cita se reprograma, el nuevo horario lleva el suyo.
+model AppointmentReminder {
+  id            String         @id @default(uuid()) @db.Uuid
+  appointmentId String         @map("appointment_id") @db.Uuid
+  /// Horario que se le recordó al paciente
+  startsAt      DateTime       @map("starts_at") @db.Timestamptz(3)
+  status        ReminderStatus @default(SENDING)
+  attempts      Int            @default(1)
+  sentAt        DateTime?      @map("sent_at") @db.Timestamptz(3)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+
+  @@unique([appointmentId, startsAt])
+  @@map("appointment_reminders")
 }
 
 /// Apartado del expediente de un paciente en una especialidad. Se abre con su primera consulta.

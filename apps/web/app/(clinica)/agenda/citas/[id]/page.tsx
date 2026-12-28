@@ -51,6 +51,7 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
     ['Motivo', appointment.reason ?? '—'],
     ['Agendada', formatDateTime(appointment.createdAt, timeZone)],
   ];
+  if (appointment.reminderSentAt) details.push(['Recordatorio', `Enviado el ${formatDateTime(appointment.reminderSentAt, timeZone)}`]);
   if (appointment.arrivedAt) details.push(['Llegó', formatDateTime(appointment.arrivedAt, timeZone)]);
   if (appointment.status === 'CANCELLED') {
     details.push(['Cancelada', `${appointment.cancelledAt ? formatDateTime(appointment.cancelledAt, timeZone) : ''}${appointment.cancellationReason ? ` · ${appointment.cancellationReason}` : ''}`]);

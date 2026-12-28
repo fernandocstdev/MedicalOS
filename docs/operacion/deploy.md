@@ -61,6 +61,7 @@ Ver la tabla completa en [Clínicas y migraciones](clinicas-y-migraciones.md#var
 | `TENANT_DB_MAX_CLIENTS`, `TENANT_DB_CONNECTION_LIMIT` | | ✓ | |
 | `REDIS_URL`, `RATE_LIMIT_*` | | ✓ | |
 | `S3_*` | | ✓ | |
+| `RESEND_API_KEY`, `EMAIL_FROM` | | ✓ | |
 
 Los secretos van en el gestor del proveedor, nunca en el repo ni en la imagen. `NEXT_PUBLIC_*` se
 incrustan en el build del web: cambiarlas requiere reconstruir.
@@ -121,5 +122,7 @@ código anterior (agregar antes de quitar).
 - [ ] Bucket privado con CORS, ciclo de vida de `uploads/`, cifrado y respaldo.
 - [ ] `INTERNAL_API_KEY` en web y API, y comprobar en `audit_logs` que la IP es la de la persona. Elegir en
       `CLIENT_IP_SOURCE_HEADER` un encabezado que el proveedor sobrescriba siempre: si no, se puede falsificar.
+- [ ] Dominio de envío verificado en Resend (SPF y DKIM) y acuerdo de tratamiento de datos aceptado, antes de activar
+      los recordatorios.
 - [ ] Monitoreo del health check y alertas de errores.
 - [ ] Aviso de privacidad de cada clínica completo antes de registrar pacientes reales.

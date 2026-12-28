@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, NotFoundException, Patch, Post } from '@nestjs/common';
 import { CLINIC_SETTINGS_ROLES, resolveTenantSlug, TENANT_SLUG_HEADER } from '@medicalos/types';
 import {
-  clinicSettingsSchema, privacyNoticeSettingsSchema, type ClinicSettingsInput, type PrivacyNoticeSettingsInput,
+  clinicSettingsSchema, privacyNoticeSettingsSchema, reminderSettingsSchema,
+  type ClinicSettingsInput, type PrivacyNoticeSettingsInput, type ReminderSettingsInput,
 } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { Public } from '../auth/public.decorator';
@@ -59,6 +60,24 @@ export class ClinicController {
     @Body(new ZodValidationPipe(clinicSettingsSchema)) input: ClinicSettingsInput,
   ) {
     return this.clinic.updateSettings(db, tenant, input);
+  }
+
+  /** Recordatorios de citas por correo. */
+  @Get('reminders')
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  reminders(@CurrentContext() { tenant }: RequestContext) {
+    return this.clinic.reminders(tenant);
+  }
+
+  /** 409 `EMAIL_NOT_CONFIGURED` si se activan y el servidor no puede enviar correos. */
+  @Patch('reminders')
+  @Roles(...CLINIC_SETTINGS_ROLES)
+  @Audit({ action: 'clinic.reminders.update', entityType: 'Tenant', entityId: 'response.id' })
+  updateReminders(
+    @CurrentContext() { tenant }: RequestContext,
+    @Body(new ZodValidationPipe(reminderSettingsSchema)) input: ReminderSettingsInput,
+  ) {
+    return this.clinic.updateReminders(tenant, input);
   }
 
   /** Qué falta por configurar: lo usan el asistente inicial y la lista "Primeros pasos". */

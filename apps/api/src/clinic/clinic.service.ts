@@ -1,6 +1,7 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { publicPrisma, type PrismaClient, type Tenant } from '@medicalos/db';
-import type { ClinicSettingsInput, PrivacyNoticeSettingsInput } from '@medicalos/validations';
+import type { ClinicSettingsInput, PrivacyNoticeSettingsInput, ReminderSettingsInput } from '@medicalos/validations';
+import { API_CONFIG, type ApiConfig } from '../config/api-config';
 import { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 
 /** Datos públicos con los que el web arma el aviso de privacidad de la clínica. */
@@ -49,9 +50,20 @@ export interface OnboardingDto {
   hasTeam: boolean;
 }
 
+/** Recordatorios de citas por correo. */
+export interface ReminderSettingsDto {
+  enabled:     boolean;
+  hoursBefore: number;
+  /** El servidor tiene configurado el envío de correos */
+  available:   boolean;
+}
+
 @Injectable()
 export class ClinicService {
-  constructor(private readonly tenantDirectory: TenantDirectoryService) {}
+  constructor(
+    private readonly tenantDirectory: TenantDirectoryService,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
+  ) {}
 
   async updatePrivacyNotice(tenant: Tenant, input: PrivacyNoticeSettingsInput): Promise<PrivacyNoticeDto & { id: string }> {
     const updated = await publicPrisma.tenant.update({
@@ -77,6 +89,25 @@ export class ClinicService {
     const updated = await publicPrisma.tenant.update({ where: { id: tenant.id }, data: { timezone } });
     this.tenantDirectory.invalidate(tenant.slug);
     return { id: updated.id, timezone: updated.timezone };
+  }
+
+  async reminders({ id }: Tenant): Promise<ReminderSettingsDto> {
+    // Directo de la base: la caché puede tener hasta 30 s de atraso en otra instancia
+    const tenant = await publicPrisma.tenant.findUniqueOrThrow({ where: { id } });
+    return { enabled: tenant.remindersEnabled, hoursBefore: tenant.reminderHoursBefore, available: Boolean(this.config.email) };
+  }
+
+  async updateReminders(tenant: Tenant, input: ReminderSettingsInput): Promise<ReminderSettingsDto & { id: string }> {
+    if (input.enabled && !this.config.email) {
+      throw new ConflictException({ code: 'EMAIL_NOT_CONFIGURED', message: 'Email delivery is not configured on this server' });
+    }
+    const updated = await publicPrisma.tenant.update({
+      where: { id: tenant.id }, data: { remindersEnabled: input.enabled, reminderHoursBefore: input.hoursBefore },
+    });
+    this.tenantDirectory.invalidate(tenant.slug);
+    return {
+      id: updated.id, enabled: updated.remindersEnabled, hoursBefore: updated.reminderHoursBefore, available: Boolean(this.config.email),
+    };
   }
 
   async onboarding(db: PrismaClient, { id }: Tenant): Promise<OnboardingDto> {

@@ -34,6 +34,9 @@ export const FREEING_APPOINTMENT_STATUSES = ['CANCELLED'] as const satisfies rea
 /** Mientras el paciente no llega se puede cambiar horario, médico, servicio y motivo. */
 export const EDITABLE_APPOINTMENT_STATUSES: readonly AppointmentStatusName[] = ['PENDING', 'CONFIRMED'];
 
+/** Con cuántas horas de anticipación se puede enviar el recordatorio de una cita. */
+export const REMINDER_HOURS_OPTIONS = [24, 48] as const;
+
 export function canTransition(from: AppointmentStatusName, to: AppointmentStatusName): boolean {
   return APPOINTMENT_TRANSITIONS[from].includes(to);
 }
