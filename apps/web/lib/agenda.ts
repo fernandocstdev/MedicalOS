@@ -1,4 +1,4 @@
-import type { AppointmentStatusName, UserRoleName } from '@medicalos/types';
+import type { AppointmentStatusName, ProviderStatusName, UserRoleName } from '@medicalos/types';
 
 export interface Provider {
   id:              string;
@@ -10,6 +10,11 @@ export interface Provider {
   /** Institución que expidió el título */
   degreeInstitution: string | null;
   defaultDuration: number;
+}
+
+/** Renglón de `GET /providers`. */
+export interface ProviderListItem extends Provider {
+  status: ProviderStatusName;
 }
 
 /** Turno semanal: la sucursal y el consultorio donde consulta el médico en ese horario. */

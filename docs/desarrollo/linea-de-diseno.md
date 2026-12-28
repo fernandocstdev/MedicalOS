@@ -241,7 +241,7 @@ Radio de 10 px, peso 500, 36–40 px de alto. Nunca más de un primario en la mi
 
 - Encabezado con fondo `card` o `panel`, nunca de color. Texto de 13–14 px.
 - Separadores horizontales discretos, sin bordes verticales. Filas cómodas, hover en `muted`. Una lista que es toda la
-  pantalla va sin tarjeta ([Pacientes](#10-módulos-clínicos)).
+  pantalla va sin tarjeta ([Pacientes y Médicos](#10-módulos-clínicos)).
 - Acciones al final de cada fila y paginación minimalista.
 
 ### 7.5 Badges y estados
@@ -296,7 +296,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 | **Consultas** | Campos agrupados por contexto, secciones diferenciadas, acciones principales visibles, estado de guardado claro |
 | **Agenda** | Calendario minimalista, divisiones suaves, eventos con colores de estado discretos, `primary` para selección y acciones, citas legibles |
 
-**Lista de pacientes en detalle**
+**Lista de pacientes en detalle** (la de médicos sigue las mismas reglas; abajo, sus diferencias)
 
 - **Sin marcos:** la tabla va directo sobre el panel, sin tarjeta; una línea muy tenue separa las filas. Bajo el título,
   cuántos pacientes o resultados hay.
@@ -311,6 +311,15 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   `CircleX`). Se calcula, no se captura ([regla](../api/referencia.md#get-patients)).
 - **Paginación** al centro, con el mismo control de flechas que la agenda; solo sale si hay más de una página.
 - En móvil quedan paciente y estatus, con la edad junto al expediente y el teléfono bajo el estatus.
+
+**Lista de médicos**
+
+- Mismas filas, círculo, estatus y encabezado que la de pacientes. La cédula va bajo el nombre.
+- Sin buscador ni filtros: los planes admiten hasta diez médicos y caben en una pantalla.
+- El círculo lleva la inicial del nombre; todavía no se guarda la fotografía del médico.
+- **Estatus:** Activo (éxito, `CircleCheck`), Ausente (neutro, `CircleMinus`) y Sin horario (aviso, `CircleAlert`). Se
+  calcula, no se captura ([regla](../api/referencia.md#get-providers)).
+- En móvil, la especialidad va bajo el nombre y la duración de la consulta bajo el estatus.
 
 **Agenda en detalle**
 
@@ -422,7 +431,9 @@ agrega nada solo para que una pantalla parezca más completa.
 | Gráfica de barras, curva de tendencia | [`bar-chart.tsx`](../../apps/web/components/bar-chart.tsx), [`trend-line.tsx`](../../apps/web/components/trend-line.tsx) |
 | Citas por día de la semana y hora | [`hour-heatmap.tsx`](../../apps/web/components/hour-heatmap.tsx) |
 | Estado de una cita | [`appointment-status.tsx`](../../apps/web/components/appointment-status.tsx) |
-| Fotografía o iniciales de un paciente, su estatus | [`patient-avatar.tsx`](../../apps/web/components/patient-avatar.tsx), [`patient-status.tsx`](../../apps/web/components/patient-status.tsx) |
+| Fotografía redonda o iniciales de una persona | [`person-avatar.tsx`](../../apps/web/components/person-avatar.tsx) |
+| Fila de una lista que se abre completa | [`row-link.tsx`](../../apps/web/components/row-link.tsx) |
+| Estatus de un paciente, de un médico | [`patient-status.tsx`](../../apps/web/components/patient-status.tsx), [`provider-status.tsx`](../../apps/web/components/provider-status.tsx) |
 | Buscador con filtros en un menú | [`patient-search.tsx`](../../apps/web/app/(clinica)/pacientes/patient-search.tsx) |
 | Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-sheet.tsx`](../../apps/web/app/(clinica)/agenda/appointment-sheet.tsx) |
 | Calendario por horas, mes, mes pequeño | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx), [`mini-calendar.tsx`](../../apps/web/app/(clinica)/agenda/mini-calendar.tsx) |

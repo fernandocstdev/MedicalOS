@@ -4,7 +4,7 @@ import { CameraIcon } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useRef, useState } from 'react';
 import { PHOTO_CONTENT_TYPES } from '@medicalos/types';
-import { PatientAvatar } from '@/components/patient-avatar';
+import { PersonAvatar } from '@/components/person-avatar';
 import { putFile, UPLOAD_FAILED } from '@/lib/files';
 import { requestUpload, savePhoto } from './file-actions';
 
@@ -70,7 +70,7 @@ export function PatientPhoto({ patientId, firstName, lastName, hasPhoto, photoUr
       <DropdownMenu.Root>
         <DropdownMenu.Trigger disabled={pending} aria-busy={pending} aria-label={pending ? 'Guardando la fotografía' : `Fotografía de ${firstName} ${lastName}: cambiar`}
           className="relative size-16 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60">
-          <PatientAvatar photoUrl={photoUrl} initials={`${firstName.charAt(0)}${lastName.charAt(0)}`} className="size-16 text-lg" />
+          <PersonAvatar photoUrl={photoUrl} initials={`${firstName.charAt(0)}${lastName.charAt(0)}`} className="size-16 bg-secondary text-lg text-accent-foreground" />
           <span aria-hidden className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-full border bg-background text-muted-foreground">
             <CameraIcon className="size-3.5" strokeWidth={1.75} />
           </span>

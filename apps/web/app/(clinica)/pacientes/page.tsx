@@ -5,17 +5,18 @@ import type { ReactNode } from 'react';
 import { hasRole, PATIENT_RECORD_ROLES } from '@medicalos/types';
 import { listPatientsQuerySchema } from '@medicalos/validations';
 import { PageHeader } from '@/components/page-header';
-import { PatientAvatar } from '@/components/patient-avatar';
 import { PatientStatusChip } from '@/components/patient-status';
+import { PersonAvatar } from '@/components/person-avatar';
+import { RowLink } from '@/components/row-link';
 import { TagChip } from '@/components/tag-chip';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { localDateOf } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
-import { ageText, formatDate, formatPhone, formatRecordNumber, patientInitial, SEX_LABELS, type PatientPage, type PatientTag, type Sex } from '@/lib/patients';
+import { ageText, formatDate, formatPhone, formatRecordNumber, SEX_LABELS, type PatientPage, type PatientTag, type Sex } from '@/lib/patients';
 import { getMe } from '@/lib/session';
-import { cn } from '@/lib/utils';
+import { cn, initialOf } from '@/lib/utils';
 import { PatientSearch, type PatientFilters } from './patient-search';
 
 const PAGE_SIZE = 20;
@@ -116,14 +117,10 @@ export default async function PatientsPage(props: PageProps<'/pacientes'>) {
                 <TableRow key={patient.id} className="border-border/60 hover:bg-transparent">
                   <TableCell className="relative min-w-40 pl-3 whitespace-normal wrap-anywhere">
                     <div className="flex items-center gap-3">
-                      <PatientAvatar photoUrl={patient.photoUrl} initials={patientInitial(patient)} className="size-10 bg-muted text-sm text-muted-foreground" />
+                      <PersonAvatar photoUrl={patient.photoUrl} initials={initialOf(`${patient.lastName} ${patient.firstName}`)} className="size-10 text-sm" />
                       <div className="min-w-0 flex-1">
                         {canOpenRecords ? (
-                          // El enlace cubre toda la fila: 100cqw es el ancho de la tabla
-                          <Link href={`/pacientes/${patient.id}`}
-                            className="font-medium outline-none after:absolute after:inset-y-0 after:left-0 after:w-[100cqw] after:rounded-lg after:transition-colors after:duration-150 hover:after:bg-foreground/4 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">
-                            {patient.lastName}, {patient.firstName}
-                          </Link>
+                          <RowLink href={`/pacientes/${patient.id}`}>{patient.lastName}, {patient.firstName}</RowLink>
                         ) : (
                           <span className="font-medium">{patient.lastName}, {patient.firstName}</span>
                         )}
