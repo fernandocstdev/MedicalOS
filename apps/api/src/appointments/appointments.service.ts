@@ -1,9 +1,10 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type AppointmentStatus, type PrismaClient } from '@medicalos/db';
-import { canTransition, FREEING_APPOINTMENT_STATUSES } from '@medicalos/types';
+import { canTransition, EDITABLE_APPOINTMENT_STATUSES, FREEING_APPOINTMENT_STATUSES } from '@medicalos/types';
 import type {
   CreateAppointmentInput,
   ListAppointmentsQuery,
+  UpdateAppointmentInput,
   UpdateAppointmentStatusInput,
 } from '@medicalos/validations';
 import { violates } from '../agenda/providers.service';
@@ -38,7 +39,7 @@ export interface AppointmentDto {
  * - SLOT_TAKEN: choca con otra cita activa del médico
  * - ROOM_TAKEN: el consultorio del turno ya tiene otra cita a esa hora (de otro médico)
  * - IN_PAST: el horario ya pasó
- * - INVALID_TRANSITION / TOO_EARLY: cambio de estado no permitido o antes de tiempo (la llegada solo
+ * - INVALID_TRANSITION / TOO_EARLY: cambio de estado o edición no permitidos, o antes de tiempo (la llegada solo
  *   se registra el día de la cita y "no asistió", cuando ya pasó la hora)
  */
 export type AppointmentConflictCode =
@@ -114,29 +115,7 @@ export class AppointmentsService {
     const duration = service?.durationMinutes ?? input.durationMinutes ?? provider.defaultDuration;
     const startsAt = new Date(input.startsAt);
     const endsAt   = new Date(startsAt.getTime() + duration * 60_000);
-    if (startsAt < now) throw conflict('IN_PAST', 'Appointment must start in the future');
-
-    const { date } = utcToZoned(startsAt, timeZone);
-    const windows = await db.schedule.findMany({
-      where:  { providerId: provider.id, dayOfWeek: dayOfWeekOf(date), isActive: true },
-      select: { startTime: true, endTime: true, branchId: true, roomId: true },
-    });
-    const window = windows.find((item) =>
-      zonedToUtc(date, item.startTime, timeZone) <= startsAt && endsAt <= zonedToUtc(date, item.endTime, timeZone));
-    if (!window) throw conflict('OUTSIDE_SCHEDULE', 'Outside provider schedule');
-
-    const during = { startsAt: { lt: endsAt }, endsAt: { gt: startsAt } };
-    const overlap = { providerId: provider.id, ...during };
-    const [block, taken, roomTaken] = await Promise.all([
-      db.scheduleBlock.findFirst({ where: overlap, select: { id: true } }),
-      db.appointment.findFirst({ where: { ...overlap, ...ACTIVE }, select: { id: true } }),
-      window.roomId
-        ? db.appointment.findFirst({ where: { roomId: window.roomId, ...during, ...ACTIVE }, select: { id: true } })
-        : Promise.resolve(null),
-    ]);
-    if (block) throw conflict('BLOCKED', 'Provider schedule is blocked');
-    if (taken) throw conflict('SLOT_TAKEN', 'Slot already taken');
-    if (roomTaken) throw conflict('ROOM_TAKEN', 'Room already taken at that time');
+    const window   = await this.place(db, timeZone, { providerId: provider.id, startsAt, endsAt }, now);
 
     try {
       const created = await db.appointment.create({
@@ -148,10 +127,83 @@ export class AppointmentsService {
       });
       return toDto(created);
     } catch (error) {
-      if (violates(error, 'appointments_room_no_overlap')) throw conflict('ROOM_TAKEN', 'Room already taken at that time');
-      if (violates(error, 'appointments_no_overlap')) throw conflict('SLOT_TAKEN', 'Slot already taken');
-      throw error;
+      throw overlapConflict(error) ?? error;
     }
+  }
+
+  /**
+   * Edita o reprograma. Solo antes de que el paciente llegue y sin consulta abierta. Un horario nuevo vuelve la cita a
+   * "Programada": el paciente confirmó el anterior. Si no cambia médico ni servicio, conserva su duración.
+   */
+  async update(db: PrismaClient, timeZone: string, id: string, input: UpdateAppointmentInput, now = new Date()): Promise<AppointmentDto> {
+    const current = await db.appointment.findUnique({ where: { id }, include: INCLUDE });
+    if (!current) throw new NotFoundException('Appointment not found');
+    if (!EDITABLE_APPOINTMENT_STATUSES.includes(current.status) || current.encounter) {
+      throw conflict('INVALID_TRANSITION', 'Appointment can no longer be edited');
+    }
+
+    const providerId = input.providerId ?? current.providerId;
+    const serviceId  = input.serviceId === undefined ? current.serviceId : input.serviceId;
+    const startsAt   = input.startsAt ? new Date(input.startsAt) : current.startsAt;
+    const moved      = startsAt.getTime() !== current.startsAt.getTime();
+    const reassigned = providerId !== current.providerId || serviceId !== current.serviceId;
+
+    const data: Prisma.AppointmentUncheckedUpdateManyInput = input.reason === undefined ? {} : { reason: input.reason };
+    if (moved || reassigned) {
+      const duration = reassigned
+        ? await this.durationOf(db, providerId, serviceId)
+        : (current.endsAt.getTime() - current.startsAt.getTime()) / 60_000;
+      const endsAt = new Date(startsAt.getTime() + duration * 60_000);
+      const { branchId, roomId } = await this.place(db, timeZone, { providerId, startsAt, endsAt, exceptId: id }, now);
+      Object.assign(data, { providerId, serviceId, startsAt, endsAt, branchId, roomId, ...(moved ? { status: 'PENDING' } : {}) });
+    }
+
+    try {
+      // Condición sobre lo leído: si otra persona la cambió o abrió su consulta entretanto, no se pisa
+      const { count } = await db.appointment.updateMany({ where: { id, updatedAt: current.updatedAt, encounter: { is: null } }, data });
+      if (count === 0) throw conflict('INVALID_TRANSITION', 'Appointment changed meanwhile; reload and try again');
+    } catch (error) {
+      throw overlapConflict(error) ?? error;
+    }
+    return this.get(db, id);
+  }
+
+  private async durationOf(db: PrismaClient, providerId: string, serviceId: string | null): Promise<number> {
+    const provider = await db.provider.findUnique({ where: { id: providerId } });
+    if (!provider) throw new NotFoundException('Provider not found');
+    return serviceId ? (await serviceForProvider(db, providerId, serviceId)).durationMinutes : provider.defaultDuration;
+  }
+
+  /** Turno del médico en que cabe la cita, si el espacio está libre; si no, el conflicto. `exceptId`: la cita que se mueve. */
+  private async place(
+    db: PrismaClient, timeZone: string,
+    { providerId, startsAt, endsAt, exceptId }: { providerId: string; startsAt: Date; endsAt: Date; exceptId?: string }, now: Date,
+  ): Promise<{ branchId: string; roomId: string | null }> {
+    if (startsAt < now) throw conflict('IN_PAST', 'Appointment must start in the future');
+
+    const { date } = utcToZoned(startsAt, timeZone);
+    const windows = await db.schedule.findMany({
+      where:  { providerId, dayOfWeek: dayOfWeekOf(date), isActive: true },
+      select: { startTime: true, endTime: true, branchId: true, roomId: true },
+    });
+    const window = windows.find((item) =>
+      zonedToUtc(date, item.startTime, timeZone) <= startsAt && endsAt <= zonedToUtc(date, item.endTime, timeZone));
+    if (!window) throw conflict('OUTSIDE_SCHEDULE', 'Outside provider schedule');
+
+    const during = { startsAt: { lt: endsAt }, endsAt: { gt: startsAt } };
+    const others  = { ...ACTIVE, ...(exceptId ? { id: { not: exceptId } } : {}) };
+    const overlap = { providerId, ...during };
+    const [block, taken, roomTaken] = await Promise.all([
+      db.scheduleBlock.findFirst({ where: overlap, select: { id: true } }),
+      db.appointment.findFirst({ where: { ...overlap, ...others }, select: { id: true } }),
+      window.roomId
+        ? db.appointment.findFirst({ where: { roomId: window.roomId, ...during, ...others }, select: { id: true } })
+        : Promise.resolve(null),
+    ]);
+    if (block) throw conflict('BLOCKED', 'Provider schedule is blocked');
+    if (taken) throw conflict('SLOT_TAKEN', 'Slot already taken');
+    if (roomTaken) throw conflict('ROOM_TAKEN', 'Room already taken at that time');
+    return window;
   }
 
   /** Mueve la cita por su ciclo: confirmar, iniciar, completar, cancelar o marcar "no asistió". */
@@ -185,6 +237,13 @@ export class AppointmentsService {
     if (count === 0) throw conflict('INVALID_TRANSITION', 'Appointment changed meanwhile; reload and try again');
     return this.get(db, id);
   }
+}
+
+/** Restricción de la base cuando dos personas ocupan el mismo espacio a la vez. */
+function overlapConflict(error: unknown): ConflictException | null {
+  if (violates(error, 'appointments_room_no_overlap')) return conflict('ROOM_TAKEN', 'Room already taken at that time');
+  if (violates(error, 'appointments_no_overlap')) return conflict('SLOT_TAKEN', 'Slot already taken');
+  return null;
 }
 
 function whereOf(timeZone: string, query: ListAppointmentsQuery): Prisma.AppointmentWhereInput {

@@ -411,7 +411,8 @@ Médicos con usuario activo, ordenados por apellido. Cada uno es un `Provider` m
 
 Espacios libres de un día. La duración sale de `serviceId` (servicio activo que ofrece el médico; si
 no, 400 en `serviceId`), de `duration` o, sin ninguno, de la consulta estándar del médico; no se
-aceptan ambos. `branchId` deja solo los turnos de esa sucursal.
+aceptan ambos. `branchId` deja solo los turnos de esa sucursal. `excludeAppointmentId` cuenta como libre el espacio de
+esa cita, para reprogramarla.
 
 ```json
 {
@@ -596,6 +597,13 @@ activo y ofrecerlo el médico (si no, 400 en `serviceId`). Responde la cita en `
 (`appointment.create`). 404 si el médico no existe o el paciente no existe o está dado de baja.
 La sucursal y el consultorio se toman del turno del médico en el que cae la cita.
 
+### `PATCH /appointments/:id`
+
+Edita o reprograma. Cuerpo: solo lo que cambia de `providerId`, `startsAt`, `serviceId` (`null` quita el servicio) y
+`reason`. Solo en `PENDING` o `CONFIRMED` y sin consulta abierta; si no, 409 `INVALID_TRANSITION`. Aplica los mismos
+conflictos que agendar. Un `startsAt` nuevo regresa la cita a `PENDING`. La duración se conserva, salvo que cambie el
+médico o el servicio. El cobro de la cita, si ya existe, no cambia. Responde la cita. Auditado (`appointment.update`).
+
 ### `PATCH /appointments/:id/status`
 
 Cuerpo: `status` (cualquiera salvo `PENDING`) y `cancellationReason` opcional (solo con
@@ -607,13 +615,13 @@ Responden `{ "code": "…", "message": "…" }` para que la interfaz muestre su 
 
 | `code` | Cuándo |
 |---|---|
-| `IN_PAST` | Agendar en un horario que ya empezó |
+| `IN_PAST` | Agendar o reprogramar en un horario que ya empezó |
 | `OUTSIDE_SCHEDULE` | La cita no cabe completa en un turno del médico ese día |
 | `BLOCKED` | Se encima con un bloqueo de agenda |
 | `SLOT_TAKEN` | Se encima con otra cita no cancelada del médico (también si dos personas agendan a la vez) |
 | `ROOM_TAKEN` | El consultorio del turno ya está ocupado a esa hora (por una cita o, en el horario, por el turno de otro médico) |
 | `NAME_TAKEN`, `LAST_BRANCH`, `IN_USE` | Ver [sucursales y consultorios](#sucursales-y-consultorios) |
-| `INVALID_TRANSITION` | El cambio de estado no está permitido o la cita cambió mientras tanto |
+| `INVALID_TRANSITION` | El cambio de estado o la edición no están permitidos, o la cita cambió mientras tanto |
 | `TOO_EARLY` | Marcar `NO_SHOW` antes de la hora de inicio, o `WAITING` antes del día de la cita |
 | `ALREADY_RESOLVED` | Resolver una solicitud ARCO que ya no está pendiente |
 

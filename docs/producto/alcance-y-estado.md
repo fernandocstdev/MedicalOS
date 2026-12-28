@@ -132,8 +132,9 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
   - Sucursal y consultorio por turno del médico; la cita los hereda. Filtro por sucursal y vista
     del día por consultorio; dos médicos no pueden ocupar el mismo consultorio a la misma hora.
   - Servicio opcional al agendar: la cita dura lo que dura el servicio.
+  - Editar y reprogramar (horario, médico, servicio y motivo) antes de que llegue el paciente.
 - Falta:
-  - Editar y reprogramar (idealmente arrastrando la cita).
+  - Reprogramar arrastrando la cita en el calendario.
   - Citas recurrentes y lista de espera.
   - Automatizaciones: recordatorios por WhatsApp y correo, confirmación automática, enlaces seguros
     para cancelar o reprogramar, página pública de reservaciones y avisos internos cuando se libera

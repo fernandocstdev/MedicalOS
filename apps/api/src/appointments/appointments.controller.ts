@@ -3,9 +3,11 @@ import { AGENDA_ROLES } from '@medicalos/types';
 import {
   createAppointmentSchema,
   listAppointmentsQuerySchema,
+  updateAppointmentSchema,
   updateAppointmentStatusSchema,
   type CreateAppointmentInput,
   type ListAppointmentsQuery,
+  type UpdateAppointmentInput,
   type UpdateAppointmentStatusInput,
 } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
@@ -52,6 +54,16 @@ export class AppointmentsController {
     @Body(new ZodValidationPipe(createAppointmentSchema)) input: CreateAppointmentInput,
   ) {
     return this.appointments.create(db, tenant.timezone, input);
+  }
+
+  @Patch(':id')
+  @Audit({ action: 'appointment.update', entityType: 'Appointment' })
+  update(
+    @CurrentContext() { db, tenant }: RequestContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(updateAppointmentSchema)) input: UpdateAppointmentInput,
+  ) {
+    return this.appointments.update(db, tenant.timezone, id, input);
   }
 
   @Patch(':id/status')

@@ -23,6 +23,15 @@ export const createAppointmentSchema = z.object({
   message: 'Indica la duración o el servicio, no ambos', path: ['serviceId'],
 });
 
+/** Editar o reprogramar: solo los campos que cambian. */
+export const updateAppointmentSchema = z.object({
+  providerId: z.string().uuid('Selecciona un médico').optional(),
+  startsAt:   z.string().datetime({ offset: true, message: 'Selecciona un horario' }).optional(),
+  /** `null` o vacío: consulta estándar del médico */
+  serviceId:  z.preprocess((value) => (value === '' ? null : value), z.string().uuid('Servicio inválido').nullable().optional()),
+  reason:     optionalText(500),
+}).strict().refine((value) => Object.values(value).some((item) => item !== undefined), 'Sin cambios');
+
 /** Estados a los que se puede mover una cita; `PENDING` es solo el inicial. */
 export const appointmentTargetStatusSchema = z.enum(['CONFIRMED', 'WAITING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'NO_SHOW'], {
   error: 'Estado inválido',
@@ -55,5 +64,6 @@ export const listAppointmentsQuerySchema = z.object({
   }, { message: `Hasta ${MAX_RANGE_DAYS} días`, path: ['to'] });
 
 export type CreateAppointmentInput       = z.infer<typeof createAppointmentSchema>;
+export type UpdateAppointmentInput       = z.infer<typeof updateAppointmentSchema>;
 export type UpdateAppointmentStatusInput = z.infer<typeof updateAppointmentStatusSchema>;
 export type ListAppointmentsQuery        = z.infer<typeof listAppointmentsQuerySchema>;

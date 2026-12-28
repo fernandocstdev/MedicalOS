@@ -238,7 +238,10 @@ export class ProvidersService {
       select:  { startTime: true, endTime: true, branchId: true, roomId: true },
     });
     const roomIds = [...new Set(windows.flatMap((window) => (window.roomId ? [window.roomId] : [])))];
-    const active  = { status: { notIn: [...FREEING_APPOINTMENT_STATUSES] }, ...overlapsDay };
+    const active  = {
+      status: { notIn: [...FREEING_APPOINTMENT_STATUSES] }, ...overlapsDay,
+      ...(query.excludeAppointmentId ? { id: { not: query.excludeAppointmentId } } : {}),
+    };
     const [blocks, appointments, roomAppointments] = await Promise.all([
       db.scheduleBlock.findMany({ where: { providerId: id, ...overlapsDay }, orderBy: { startsAt: 'asc' } }),
       db.appointment.findMany({ where: { providerId: id, ...active }, select: { startsAt: true, endsAt: true } }),

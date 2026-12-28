@@ -1,30 +1,21 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { BILLING_READ_ROLES, ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { ChargeList } from '@/components/charge-list';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { capitalize, doctorName, encounterAction, formatAppointmentDate, formatDateTime, formatTime, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
-import { ApiError, apiFetch } from '@/lib/api-client';
+import { canEditAppointment, capitalize, doctorName, encounterAction, formatAppointmentDate, formatDateTime, formatTime, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
+import { apiFetch } from '@/lib/api-client';
 import type { ChargeSummary } from '@/lib/billing';
 import { placeLabel, usesPlaces, type Branch } from '@/lib/branches';
 import { formatPrice } from '@/lib/services';
 import { formatPhone } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { OpenEncounterButton } from '../../../consultas/open-button';
+import { loadAppointment } from './load';
 import { StatusActions } from './status-actions';
-
-async function loadAppointment(id: string): Promise<Appointment> {
-  try {
-    return await apiFetch<Appointment>(`/appointments/${encodeURIComponent(id)}`);
-  } catch (error) {
-    if (error instanceof ApiError && (error.status === 404 || error.status === 400)) notFound();
-    throw error;
-  }
-}
 
 export default async function AppointmentPage(props: PageProps<'/agenda/citas/[id]'>) {
   const { id } = await props.params;
@@ -36,6 +27,7 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
   const isNurse = me.user.role === 'NURSE';
   const day = localDateOf(appointment.startsAt, timeZone);
   const opensEncounter = encounterAction(appointment, me.user, todayIn(timeZone), timeZone);
+  const editable = canEditAppointment(appointment);
   const seesEncounter = encounter !== null && (isNurse || hasRole(me.user.role, ENCOUNTER_WRITE_ROLES));
 
   const charges = hasRole(me.user.role, BILLING_READ_ROLES)
@@ -75,13 +67,14 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
       />
 
       <div className="flex flex-col gap-4">
-        {(opensEncounter || seesEncounter) && (
+        {(opensEncounter || seesEncounter || editable) && (
           <div className="flex flex-wrap gap-2">
             {opensEncounter ? (
               <OpenEncounterButton target={{ appointmentId: appointment.id }} label={opensEncounter} />
-            ) : (
+            ) : seesEncounter && (
               <Button asChild variant="outline"><Link href={`/consultas/${encounter!.id}`}>Ver consulta</Link></Button>
             )}
+            {editable && <Button asChild variant="outline"><Link href={`/agenda/citas/${appointment.id}/editar`}>Editar o reprogramar</Link></Button>}
           </div>
         )}
         <StatusActions id={appointment.id} status={appointment.status} started={new Date() >= new Date(appointment.startsAt)}

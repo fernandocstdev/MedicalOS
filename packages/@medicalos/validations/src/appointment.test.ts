@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAppointmentSchema, listAppointmentsQuerySchema, updateAppointmentStatusSchema } from './appointment';
+import { createAppointmentSchema, listAppointmentsQuerySchema, updateAppointmentSchema, updateAppointmentStatusSchema } from './appointment';
 
 const PROVIDER = '7d1f0c0e-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const PATIENT  = '11111111-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
@@ -22,6 +22,18 @@ describe('createAppointmentSchema', () => {
   it('pide médico y paciente', () => {
     const result = createAppointmentSchema.safeParse({ providerId: '', patientId: '', startsAt: '2026-12-14T15:00:00Z' });
     expect(result.error?.issues.map((issue) => issue.message)).toEqual(['Selecciona un médico', 'Selecciona un paciente']);
+  });
+});
+
+describe('updateAppointmentSchema', () => {
+  it('acepta solo lo que cambia; vacío quita el servicio o el motivo', () => {
+    expect(updateAppointmentSchema.parse({ startsAt: '2026-12-14T15:00:00Z' })).toEqual({ startsAt: '2026-12-14T15:00:00Z' });
+    expect(updateAppointmentSchema.parse({ serviceId: '', reason: ' ' })).toEqual({ serviceId: null, reason: null });
+  });
+
+  it('rechaza un cambio vacío y campos que no se editan aquí', () => {
+    expect(updateAppointmentSchema.safeParse({}).success).toBe(false);
+    expect(updateAppointmentSchema.safeParse({ patientId: PATIENT }).success).toBe(false);
   });
 });
 
