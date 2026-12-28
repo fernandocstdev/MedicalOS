@@ -18,7 +18,7 @@ interface Props {
   invalid?:  boolean;
 }
 
-/** Busca un paciente activo por nombre, teléfono, CURP o número de expediente y lo deja elegido. */
+/** Busca un paciente activo por nombre, teléfono, correo, CURP o número de expediente y lo deja elegido. */
 export function PatientPicker({ id, name, value, onChange, invalid }: Props) {
   const [query, setQuery]     = useState('');
   const [results, setResults] = useState<PatientRef[]>([]);
@@ -50,7 +50,7 @@ export function PatientPicker({ id, name, value, onChange, invalid }: Props) {
           <div className="relative">
             <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input id={id} value={query} onChange={(event) => setQuery(event.target.value)}
-              placeholder="Nombre, teléfono, CURP o expediente" autoComplete="off" className="pl-9"
+              placeholder="Nombre, teléfono, correo, CURP o expediente" autoComplete="off" className="pl-9"
               aria-invalid={invalid ? true : undefined} aria-controls={listId} />
           </div>
           {canSearchPatients(query) && (

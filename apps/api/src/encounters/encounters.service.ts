@@ -3,7 +3,7 @@ import { Prisma, type PrismaClient, type User } from '@medicalos/db';
 import type { CreateAddendumInput, CreateVitalSignsInput, OpenEncounterInput, UpdateEncounterInput } from '@medicalos/validations';
 import { resolveSpecialtyId } from '../agenda/specialties';
 import { encounterAccess, viewerOf, type Viewer } from './encounter-access';
-import { accessTo, canAmend, ENCOUNTER_INCLUDE, toDetail, toSummary, type EncounterDto, type EncounterRow, type EncounterSummaryDto } from './encounter-dto';
+import { accessTo, canAmend, ENCOUNTER_INCLUDE, toDetail, toSummary, type EncounterDto, type EncounterRow, type SpecialtyRecordDto } from './encounter-dto';
 
 /**
  * Por qué no se pudo, para que el web muestre un mensaje claro.
@@ -29,7 +29,8 @@ export interface DraftEncounterDto { id: string; startedAt: string; patient: { f
 
 export interface RecentPatientDto { id: string; firstName: string; lastName: string; lastSeenAt: string }
 
-const PATIENT_LIMIT = 100;
+/** Consultas que se devuelven de cada apartado. */
+const RECORD_LIMIT  = 100;
 const DRAFTS_LIMIT  = 20;
 const RECENT_LIMIT  = 5;
 /** Consultas que se revisan para juntar los pacientes recientes: uno mismo puede tener varias. */
@@ -38,16 +39,32 @@ const RECENT_SCAN   = 50;
 /** Consultas: notas de evolución, signos vitales, diagnósticos, firma y adendas (NOM-004, ADR 0007). */
 @Injectable()
 export class EncountersService {
-  /** Consultas de un paciente, las más recientes primero. Las que no puede leer salen sin contenido. */
-  async listByPatient(db: PrismaClient, user: Actor, patientId: string): Promise<EncounterSummaryDto[]> {
+  /**
+   * Apartados del expediente, uno por especialidad, en orden alfabético; cada uno con sus consultas, las más
+   * recientes primero. Las que no puede leer salen sin contenido.
+   */
+  async listByPatient(db: PrismaClient, user: Actor, patientId: string): Promise<SpecialtyRecordDto[]> {
     await this.ensurePatient(db, patientId);
-    const [viewer, rows] = await Promise.all([
+    const [viewer, records] = await Promise.all([
       viewerOf(db, user),
-      db.encounter.findMany({
-        where: { specialtyRecord: { patientId } }, include: ENCOUNTER_INCLUDE, orderBy: { createdAt: 'desc' }, take: PATIENT_LIMIT,
+      db.patientSpecialtyRecord.findMany({
+        where:   { patientId, encounters: { some: {} } },
+        include: {
+          specialty:       { select: { id: true, name: true, confidential: true } },
+          primaryProvider: { select: { id: true, user: { select: { firstName: true, lastName: true } } } },
+          encounters:      { include: ENCOUNTER_INCLUDE, orderBy: { createdAt: 'desc' }, take: RECORD_LIMIT },
+          _count:          { select: { encounters: true } },
+        },
+        orderBy: { specialty: { name: 'asc' } },
       }),
     ]);
-    return rows.map((row) => toSummary(viewer, row));
+    return records.map(({ id, specialty, primaryProvider, openedAt, encounters, _count }) => ({
+      id, specialty,
+      primaryProvider: { id: primaryProvider.id, ...primaryProvider.user },
+      openedAt:        openedAt.toISOString(),
+      encounterCount:  _count.encounters,
+      encounters:      encounters.map((row) => toSummary(viewer, row)),
+    }));
   }
 
   /** Consultas propias sin firmar, las más antiguas primero. */

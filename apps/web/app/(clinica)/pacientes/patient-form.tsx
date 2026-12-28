@@ -2,7 +2,8 @@
 
 import { TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useActionState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { useActionState, useState, type ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -11,7 +12,10 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, patientFormValues, type MaritalStatus, type Patient } from '@/lib/patients';
+import { UPLOAD_FAILED } from '@/lib/files';
 import type { PatientFormState } from './actions';
+import { PhotoField } from './photo-field';
+import { uploadPhoto } from './photo-upload';
 
 interface Props {
   action:     (prev: PatientFormState, formData: FormData) => Promise<PatientFormState>;
@@ -20,8 +24,24 @@ interface Props {
 }
 
 export function PatientForm({ action, patient, cancelHref }: Props) {
-  const [state, formAction, pending] = useActionState(action, {});
+  const router = useRouter();
+  // Fuera del formulario, que se remonta tras un error: la fotografía elegida no se pierde
+  const [photo, setPhoto] = useState<Blob | null>(null);
+
+  // La fotografía se sube cuando el paciente ya existe; si falla, el registro queda hecho
+  const submit = async (prev: PatientFormState, formData: FormData): Promise<PatientFormState> => {
+    if (photo) formData.set('withPhoto', 'on');
+    const result = await action(prev, formData);
+    if (!photo || !result.createdId) return result;
+    const { error: photoError } = await uploadPhoto(result.createdId, photo).catch(() => ({ error: UPLOAD_FAILED }));
+    if (!photoError) router.push(`/pacientes/${result.createdId}`);
+    return { ...result, photoError };
+  };
+
+  const [state, formAction, submitting] = useActionState(submit, {});
   const isNew = !patient;
+  // Ya registrado, mientras abre la ficha: que no se pueda enviar otra vez
+  const pending = submitting || state.createdId !== undefined;
   const initial = patient ? patientFormValues(patient) : {};
   const value = (field: string) => state.values?.[field] ?? initial[field] ?? '';
   const error = (field: string) => state.fieldErrors?.[field];
@@ -42,6 +62,19 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
     </Field>
   );
 
+  if (state.createdId && state.photoError) {
+    return (
+      <Alert>
+        <TriangleAlertIcon aria-hidden strokeWidth={1.75} className="text-warning!" />
+        <AlertTitle>El paciente quedó registrado, pero sin su fotografía</AlertTitle>
+        <AlertDescription>
+          <p className="mb-3">{state.photoError} Puedes agregarla desde su ficha.</p>
+          <Button asChild size="sm"><Link href={`/pacientes/${state.createdId}`}>Abrir la ficha</Link></Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   return (
     // key: remonta los campos con los valores devueltos tras un error del servidor
     <form action={formAction} key={JSON.stringify([state.values, state.duplicates?.map(({ id }) => id)])} noValidate>
@@ -52,6 +85,8 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
           {state.formError && (
             <Alert variant="destructive"><AlertDescription>{state.formError}</AlertDescription></Alert>
           )}
+
+          {isNew && <PhotoField photo={photo} onChange={setPhoto} disabled={pending} />}
 
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
             {field('firstName', 'Nombre(s)', <Input {...controlProps('firstName')} required maxLength={100} autoComplete="off" />)}
@@ -110,7 +145,7 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
               <Checkbox
                 id="privacyConsent" name="privacyConsent" required
                 // Si se avisó de parecidos, el consentimiento ya se había marcado
-                defaultChecked={state.duplicates !== undefined}
+                defaultChecked={state.duplicates !== undefined || state.createdId !== undefined}
                 aria-invalid={error('privacyConsent') ? true : undefined}
                 aria-describedby={error('privacyConsent') ? 'privacyConsent-error' : undefined}
               />

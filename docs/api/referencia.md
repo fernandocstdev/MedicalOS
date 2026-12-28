@@ -149,6 +149,7 @@ Al Contador, que no abre fichas, `tags` le llega vacío y `photoUrl` y `status` 
 
 Búsqueda:
 
+- Una palabra con `@` se busca en el correo, aunque esté incompleta; el contador debe escribirlo completo.
 - Si `q` son cifras, también busca ese número de expediente; `#12` busca solo el expediente 12.
 - Si `q` tiene forma de teléfono (`55 1234`, `+52 55-1234-5678`), busca esos dígitos dentro del
   teléfono (mínimo 3 dígitos; quita el `52` inicial si quedan 10).

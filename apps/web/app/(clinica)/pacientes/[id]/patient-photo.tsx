@@ -5,8 +5,9 @@ import { DropdownMenu } from 'radix-ui';
 import { useRef, useState } from 'react';
 import { PHOTO_CONTENT_TYPES } from '@medicalos/types';
 import { PersonAvatar } from '@/components/person-avatar';
-import { putFile, UPLOAD_FAILED } from '@/lib/files';
-import { requestUpload, savePhoto } from './file-actions';
+import { UPLOAD_FAILED } from '@/lib/files';
+import { PHOTO_UNREADABLE, squarePhoto, uploadPhoto } from '../photo-upload';
+import { savePhoto } from './file-actions';
 
 interface Props {
   patientId: string;
@@ -17,24 +18,7 @@ interface Props {
   photoUrl:  string | null;
 }
 
-const SIZE = 512;
 const ITEM = 'flex min-h-9 cursor-pointer items-center rounded-lg px-2.5 text-sm outline-none data-highlighted:bg-muted pointer-coarse:min-h-11';
-
-/** Recorta al centro y reduce la imagen. Volver a dibujarla también quita los datos ocultos de la foto, como la ubicación. */
-async function squarePhoto(file: File): Promise<Blob | null> {
-  const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const side = Math.min(image.width, image.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = Math.min(SIZE, side);
-  const context = canvas.getContext('2d');
-  if (!context) return null;
-  // JPEG no tiene transparencia: sin fondo, saldría negra
-  context.fillStyle = '#fff';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
-  image.close();
-  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-}
 
 /** Fotografía del paciente, o sus iniciales. Al tocarla se cambia o se quita. */
 export function PatientPhoto({ patientId, firstName, lastName, hasPhoto, photoUrl }: Props) {
@@ -56,11 +40,8 @@ export function PatientPhoto({ patientId, firstName, lastName, hasPhoto, photoUr
 
   const upload = (file: File) => run(async () => {
     const photo = await squarePhoto(file).catch(() => null);
-    if (!photo) return { error: 'No se pudo leer la imagen. Usa JPG, PNG o WebP.' };
-    const target = await requestUpload(patientId, { contentType: photo.type, size: photo.size });
-    if (target.error !== undefined) return target;
-    if (!(await putFile(target.url, photo, photo.type))) return { error: UPLOAD_FAILED };
-    return savePhoto(patientId, target.uploadId);
+    if (!photo) return { error: PHOTO_UNREADABLE };
+    return uploadPhoto(patientId, photo);
   });
 
   return (

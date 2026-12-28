@@ -3,13 +3,12 @@ import Link from 'next/link';
 import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, ENCOUNTER_WRITE_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, TAG_ADMIN_ROLES } from '@medicalos/types';
 import { ChargeList } from '@/components/charge-list';
 import { DocumentList } from '@/components/document-list';
-import { ConfidentialChip, EncounterStatusChip } from '@/components/encounter-status';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { ArcoStatusChip, DeadlineChip } from '@/components/arco-status';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { capitalize, doctorName, formatAppointmentDate, formatDateTime, localDateOf, todayIn, type Appointment, type AppointmentStatus } from '@/lib/agenda';
+import { capitalize, doctorName, formatAppointmentDate, localDateOf, todayIn, type Appointment, type AppointmentStatus } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
 import type { ArcoRequest } from '@/lib/arco';
 import {
@@ -18,11 +17,12 @@ import {
 import type { ChargeSummary } from '@/lib/billing';
 import type { DocumentSummary } from '@/lib/documents';
 import type { PatientFile } from '@/lib/files';
-import { diagnosisText, type EncounterSummary } from '@/lib/encounters';
+import type { SpecialtyRecord } from '@/lib/encounters';
 import { ageText, formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, SEX_LABELS, type PatientTag } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { OpenEncounterButton } from '../../consultas/open-button';
 import { DeletePatientButton } from './delete-button';
+import { EncountersCard } from './encounters-card';
 import { FilesCard } from './files-card';
 import { loadPatient } from './load';
 import { AllergiesCard, MedicationsCard } from './medical-lists';
@@ -40,7 +40,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
   const seesMedical = hasRole(me.user.role, MEDICAL_INFO_ROLES);
   const seesBilling   = hasRole(me.user.role, BILLING_READ_ROLES);
   const seesDocuments = hasRole(me.user.role, ENCOUNTER_WRITE_ROLES);
-  const [appointments, arcoRequests, medical, encounters, documents, charges, tags, files] = await Promise.all([
+  const [appointments, arcoRequests, medical, specialtyRecords, documents, charges, tags, files] = await Promise.all([
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
@@ -48,7 +48,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
       ? apiFetch<ArcoRequest[]>(`/arco-requests?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
     seesMedical ? apiFetch<MedicalRecord>(`/patients/${encodeURIComponent(patient.id)}/medical`) : Promise.resolve(null),
-    seesMedical ? apiFetch<EncounterSummary[]>(`/patients/${encodeURIComponent(patient.id)}/encounters`) : Promise.resolve([]),
+    seesMedical ? apiFetch<SpecialtyRecord[]>(`/patients/${encodeURIComponent(patient.id)}/encounters`) : Promise.resolve([]),
     seesDocuments ? apiFetch<DocumentSummary[]>(`/patients/${encodeURIComponent(patient.id)}/documents`) : Promise.resolve([]),
     seesBilling ? apiFetch<ChargeSummary[]>(`/charges?${new URLSearchParams({ patientId: patient.id })}`) : Promise.resolve([]),
     apiFetch<PatientTag[]>('/patient-tags'),
@@ -169,43 +169,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
         </section>
       )}
 
-      {seesMedical && (
-        <Card className="mt-4">
-          <CardHeader><CardTitle>Consultas</CardTitle></CardHeader>
-          <CardContent>
-            {encounters.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sin consultas registradas.</p>
-            ) : (
-              <ul className="flex flex-col divide-y">
-                {encounters.map((encounter) => {
-                  const summary = [encounter.reason, encounter.diagnoses.map(diagnosisText).join(', ')].filter(Boolean).join(' → ');
-                  const content = (
-                    <>
-                      <span className="min-w-0">
-                        {capitalize(formatDateTime(encounter.date, me.tenant.timezone))}
-                        <span className="text-muted-foreground"> · {encounter.specialty.name} · {doctorName(encounter.provider)}</span>
-                        {summary && <span className="block truncate text-muted-foreground">{summary}</span>}
-                      </span>
-                      <span className="flex flex-wrap gap-2">
-                        {encounter.specialty.confidential && <ConfidentialChip />}
-                        <EncounterStatusChip status={encounter.status} />
-                      </span>
-                    </>
-                  );
-                  const row = 'flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm';
-                  return (
-                    <li key={encounter.id}>
-                      {encounter.access === 'NONE'
-                        ? <div className={row}>{content}</div>
-                        : <Link href={`/consultas/${encounter.id}`} className={`${row} hover:bg-muted/50`}>{content}</Link>}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      {seesMedical && <EncountersCard records={specialtyRecords} timeZone={me.tenant.timezone} />}
 
       {seesDocuments && documents.length > 0 && (
         <Card className="mt-4">

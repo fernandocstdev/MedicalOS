@@ -75,6 +75,15 @@ describe('PatientsService', () => {
     },
   );
 
+  it('con "@" busca en el correo; con datos mínimos, solo el correo completo', async () => {
+    const { db, patient } = mockDb();
+    await service.list(db, TZ, { q: 'Gómez ANA@Correo', page: 1, pageSize: 20 });
+    await service.list(db, TZ, { q: 'ana@correo.mx', page: 1, pageSize: 20 }, false);
+    const [full, minimal] = patient.findMany.mock.calls.map(([args]) => args.where.AND);
+    expect(full).toEqual([{ OR: [{ searchName: { contains: 'gomez' } }] }, { email: { contains: 'ana@correo' } }]);
+    expect(minimal).toEqual([{ email: 'ana@correo.mx' }]);
+  });
+
   it('con "#" busca solo el número de expediente', async () => {
     const { db, patient } = mockDb();
     await service.list(db, TZ, { q: '#5678', page: 1, pageSize: 20 });

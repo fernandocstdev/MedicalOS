@@ -36,6 +36,18 @@ export interface EncounterSummaryDto {
   diagnoses:  DiagnosisDto[];
 }
 
+/** Apartado del expediente: las consultas del paciente en una especialidad (ADR 0007). */
+export interface SpecialtyRecordDto {
+  id:              string;
+  specialty:       EncounterSummaryDto['specialty'];
+  /** Profesional responsable: quien abrió el apartado */
+  primaryProvider: EncounterSummaryDto['provider'];
+  openedAt:        string;
+  /** Total de consultas; `encounters` trae solo las más recientes */
+  encounterCount:  number;
+  encounters:      EncounterSummaryDto[];
+}
+
 export interface VitalSignsDto {
   id:              string;
   weightKg:        number | null;

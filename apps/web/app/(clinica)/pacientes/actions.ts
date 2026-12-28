@@ -15,6 +15,10 @@ export interface PatientFormState {
   duplicates?:  PatientSummary[];
   /** Los que ya se revisaron en este registro y no son la misma persona */
   ignored?:     string[];
+  /** Ya quedó registrado; falta subir su fotografía */
+  createdId?:   string;
+  /** Por qué no se guardó la fotografía de `createdId` */
+  photoError?:  string;
 }
 
 const FIELDS = [
@@ -63,6 +67,7 @@ function apiErrorState(error: unknown, values: Record<string, string>): PatientF
   throw error;
 }
 
+/** Con `withPhoto` no abre la ficha: devuelve `createdId` para que el navegador suba antes la fotografía. */
 export async function createPatient(_prev: PatientFormState, formData: FormData): Promise<PatientFormState> {
   const { values, consent } = readForm(formData);
   // Lo manda el botón "Registrar de todos modos"
@@ -77,6 +82,7 @@ export async function createPatient(_prev: PatientFormState, formData: FormData)
     return { ...apiErrorState(error, values), ignored };
   }
   revalidatePath('/pacientes');
+  if (formData.get('withPhoto') === 'on') return { values, createdId: patient.id };
   redirect(`/pacientes/${patient.id}`);
 }
 
