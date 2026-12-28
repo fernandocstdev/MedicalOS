@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Patient, type PrismaClient, type Tenant, type User } from '@medicalos/db';
+import { patientStatusOf, type PatientActivity, type PatientStatusName } from '@medicalos/types';
 import type { CreatePatientInput, ListPatientsQuery, UpdatePatientInput } from '@medicalos/validations';
 import { exportEncounters, type EncounterExportDto } from '../encounters/encounter-export';
 import { exportCharges, type ChargeExportDto } from '../billing/charge-export';
@@ -79,8 +80,15 @@ export type PatientSummaryDto = Pick<
   PatientDto, 'id' | 'recordNumber' | 'firstName' | 'lastName' | 'dateOfBirth' | 'sex' | 'phone' | 'tags' | 'createdAt'
 >;
 
+/** Renglón de la lista. A quien solo ve datos mínimos (contador) la fotografía y el estatus le llegan en `null`. */
+export type PatientListItemDto = PatientSummaryDto & {
+  /** Enlace temporal */
+  photoUrl: string | null;
+  status:   PatientStatusName | null;
+};
+
 export interface PatientPage {
-  items:    PatientSummaryDto[];
+  items:    PatientListItemDto[];
   total:    number;
   page:     number;
   pageSize: number;
@@ -118,14 +126,14 @@ const DETAIL = {
 export class PatientsService {
   constructor(private readonly storage: StorageService) {}
 
-  /** `withTags` es `false` para quien solo ve datos mínimos (contador): sin etiquetas ni su filtro. */
-  async list(db: PrismaClient, timeZone: string, query: ListPatientsQuery, withTags = true): Promise<PatientPage> {
+  /** `fullAccess` es `false` para quien solo ve datos mínimos (contador): sin etiquetas ni su filtro, fotografía ni estatus. */
+  async list(db: PrismaClient, timeZone: string, query: ListPatientsQuery, fullAccess = true): Promise<PatientPage> {
     const { registeredFrom, registeredTo } = query;
     const where: Prisma.PatientWhereInput = {
       ...ACTIVE,
       AND: searchFilters(query.q),
       ...(query.sex ? { sex: query.sex } : {}),
-      ...(query.tagId && withTags ? { tags: { some: { id: query.tagId } } } : {}),
+      ...(query.tagId && fullAccess ? { tags: { some: { id: query.tagId } } } : {}),
       ...(registeredFrom || registeredTo ? { createdAt: {
         ...(registeredFrom ? { gte: zonedToUtc(registeredFrom, '00:00', timeZone) } : {}),
         ...(registeredTo ? { lt: zonedToUtc(nextDate(registeredTo), '00:00', timeZone) } : {}),
@@ -137,12 +145,19 @@ export class PatientsService {
         orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }, { id: 'asc' }],
         skip:    (query.page - 1) * query.pageSize,
         take:    query.pageSize,
-        select:  SUMMARY,
+        select:  { ...SUMMARY, photoKey: true },
       }),
       db.patient.count({ where }),
     ]);
+    const activity = fullAccess ? await readActivity(db, rows.map(({ id }) => id)) : new Map<string, Activity>();
     return {
-      items: rows.map((row) => ({ ...toSummary(row), ...(withTags ? {} : { tags: [] }) })),
+      items: await Promise.all(rows.map(async ({ photoKey, ...row }) => (fullAccess
+        ? {
+            ...toSummary(row),
+            photoUrl: await this.photoUrl(photoKey),
+            status:   patientStatusOf({ createdAt: row.createdAt, ...(activity.get(row.id) ?? NO_ACTIVITY) }),
+          }
+        : { ...toSummary(row), tags: [], photoUrl: null, status: null }))),
       total,
       page:     query.page,
       pageSize: query.pageSize,
@@ -312,6 +327,25 @@ function searchFilters(q: string | undefined): Prisma.PatientWhereInput[] {
     if (token.length === 18) or.push({ curp: token.toUpperCase() });
     return { OR: or };
   });
+}
+
+type Activity = Omit<PatientActivity, 'createdAt'>;
+
+const NO_ACTIVITY: Activity = { lastVisitAt: null, hasUpcoming: false };
+
+/** Última visita (cita completada o consulta iniciada) y si hay una cita por venir, de los pacientes de una página. */
+async function readActivity(db: PrismaClient, ids: string[]): Promise<Map<string, Activity>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db.$queryRaw<({ id: string } & Activity)[]>`
+    SELECT p.id,
+           greatest(
+             (SELECT max(a.starts_at) FROM appointments a WHERE a.patient_id = p.id AND a.status = 'COMPLETED'),
+             (SELECT max(e.started_at) FROM encounters e JOIN patient_specialty_records r ON r.id = e.specialty_record_id WHERE r.patient_id = p.id)
+           ) AS "lastVisitAt",
+           EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = p.id AND a.ends_at >= now()
+                   AND a.status IN ('PENDING', 'CONFIRMED', 'WAITING', 'IN_PROGRESS')) AS "hasUpcoming"
+    FROM patients p WHERE p.id = ANY(${ids}::uuid[])`;
+  return new Map(rows.map(({ id, ...activity }) => [id, activity]));
 }
 
 async function withConflictCheck<T>(operation: () => Promise<T>): Promise<T> {

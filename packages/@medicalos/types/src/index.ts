@@ -108,3 +108,4 @@ export * from './subscription';
 export * from './documents';
 export * from './billing';
 export * from './files';
+export * from './patients';

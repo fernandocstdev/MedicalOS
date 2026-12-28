@@ -241,7 +241,7 @@ Radio de 10 px, peso 500, 36–40 px de alto. Nunca más de un primario en la mi
 
 - Encabezado con fondo `card` o `panel`, nunca de color. Texto de 13–14 px.
 - Separadores horizontales discretos, sin bordes verticales. Filas cómodas, hover en `muted`. Una lista que es toda la
-  pantalla va sin tarjeta ni separadores ([Pacientes](#10-módulos-clínicos)).
+  pantalla va sin tarjeta ([Pacientes](#10-módulos-clínicos)).
 - Acciones al final de cada fila y paginación minimalista.
 
 ### 7.5 Badges y estados
@@ -298,16 +298,19 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 
 **Lista de pacientes en detalle**
 
-- **Sin marcos:** la tabla va directo sobre el panel, sin tarjeta ni líneas entre filas; las separa el espacio. Bajo el
-  título, cuántos pacientes o resultados hay.
+- **Sin marcos:** la tabla va directo sobre el panel, sin tarjeta; una línea muy tenue separa las filas. Bajo el título,
+  cuántos pacientes o resultados hay.
 - **Una sola fila de controles**, con fondo `muted` y sin borde: el buscador, con su botón adentro, y Filtros, que se abre en
-  un menú y se aplica con un botón.
+  un menú y se aplica con un botón. El ícono, el texto y el botón del buscador van en fila, no encimados con `absolute`.
 - **Filtros activos** a la vista, en chips `secondary` que se quitan uno por uno, y Quitar filtros. Uno inválido se avisa y
   no se aplica.
-- **Fila:** nombre en `foreground` (no en azul), con expediente y etiquetas debajo. Toda la fila abre la ficha y se resalta
+- **Fila:** fotografía redonda de 40 px o, si no hay, la inicial del apellido sobre `muted`; nombre en `foreground` (no en
+  azul), con expediente y etiquetas debajo. Toda la fila abre la ficha y se resalta
   con esquinas de 10 px; el teléfono se puede seleccionar. Quien no abre fichas no ve resalte.
+- **Estatus** en un chip con ícono: Activo (éxito, `CircleCheck`), Nuevo (información, `CirclePlus`) e Inactivo (neutro,
+  `CircleX`). Se calcula, no se captura ([regla](../api/referencia.md#get-patients)).
 - **Paginación** al centro, con el mismo control de flechas que la agenda; solo sale si hay más de una página.
-- En móvil quedan paciente y teléfono, con la edad junto al expediente.
+- En móvil quedan paciente y estatus, con la edad junto al expediente y el teléfono bajo el estatus.
 
 **Agenda en detalle**
 
@@ -419,6 +422,7 @@ agrega nada solo para que una pantalla parezca más completa.
 | Gráfica de barras, curva de tendencia | [`bar-chart.tsx`](../../apps/web/components/bar-chart.tsx), [`trend-line.tsx`](../../apps/web/components/trend-line.tsx) |
 | Citas por día de la semana y hora | [`hour-heatmap.tsx`](../../apps/web/components/hour-heatmap.tsx) |
 | Estado de una cita | [`appointment-status.tsx`](../../apps/web/components/appointment-status.tsx) |
+| Fotografía o iniciales de un paciente, su estatus | [`patient-avatar.tsx`](../../apps/web/components/patient-avatar.tsx), [`patient-status.tsx`](../../apps/web/components/patient-status.tsx) |
 | Buscador con filtros en un menú | [`patient-search.tsx`](../../apps/web/app/(clinica)/pacientes/patient-search.tsx) |
 | Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-sheet.tsx`](../../apps/web/app/(clinica)/agenda/appointment-sheet.tsx) |
 | Calendario por horas, mes, mes pequeño | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx), [`mini-calendar.tsx`](../../apps/web/app/(clinica)/agenda/mini-calendar.tsx) |

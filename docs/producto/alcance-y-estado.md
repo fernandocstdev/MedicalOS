@@ -72,7 +72,8 @@ Principios de producto:
   - Búsqueda por nombre, teléfono, CURP o número de expediente; filtros por etiqueta, sexo y fecha de registro.
   - Etiquetas personalizadas por clínica.
   - Alta, edición y baja lógica.
-  - Fotografía del paciente.
+  - Fotografía del paciente, también en la lista.
+  - Estatus en la lista (activo, nuevo o inactivo), calculado con sus visitas y citas.
   - Archivos adjuntos en PDF o imagen (estudios, consentimientos firmados, identificaciones…), con los clínicos
     visibles solo para el personal médico ([detalle](../arquitectura/archivos.md)).
   - Historial de citas, consultas, documentos emitidos, cobros y pagos en la ficha.

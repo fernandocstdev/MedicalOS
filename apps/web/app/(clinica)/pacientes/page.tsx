@@ -5,14 +5,17 @@ import type { ReactNode } from 'react';
 import { hasRole, PATIENT_RECORD_ROLES } from '@medicalos/types';
 import { listPatientsQuerySchema } from '@medicalos/validations';
 import { PageHeader } from '@/components/page-header';
+import { PatientAvatar } from '@/components/patient-avatar';
+import { PatientStatusChip } from '@/components/patient-status';
 import { TagChip } from '@/components/tag-chip';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { localDateOf } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
-import { ageText, formatDate, formatPhone, formatRecordNumber, SEX_LABELS, type PatientPage, type PatientTag, type Sex } from '@/lib/patients';
+import { ageText, formatDate, formatPhone, formatRecordNumber, patientInitial, SEX_LABELS, type PatientPage, type PatientTag, type Sex } from '@/lib/patients';
 import { getMe } from '@/lib/session';
+import { cn } from '@/lib/utils';
 import { PatientSearch, type PatientFilters } from './patient-search';
 
 const PAGE_SIZE = 20;
@@ -96,41 +99,53 @@ export default async function PatientsPage(props: PageProps<'/pacientes'>) {
         </div>
       ) : (
         // Directo sobre el panel; el margen negativo alinea el texto con el título y deja aire al resalte de la fila
-        <div className="@container -mx-2">
+        <div className="@container -mx-3">
           <Table>
-            <TableHeader className="[&_tr]:border-0">
+            <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="w-full sm:w-2/5">Paciente</TableHead>
+                <TableHead className="w-full pl-3 sm:w-2/5">Paciente</TableHead>
+                {canOpenRecords && <TableHead className="max-sm:pr-3 max-sm:text-right">Estatus</TableHead>}
                 <TableHead className="hidden sm:table-cell">Edad</TableHead>
-                <TableHead className="hidden sm:table-cell">Sexo</TableHead>
-                <TableHead>Teléfono</TableHead>
-                <TableHead className="hidden lg:table-cell">Registrado</TableHead>
+                <TableHead className="hidden md:table-cell">Sexo</TableHead>
+                <TableHead className={canOpenRecords ? 'hidden sm:table-cell' : undefined}>Teléfono</TableHead>
+                <TableHead className="hidden pr-3 lg:table-cell">Registrado</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.items.map((patient) => (
-                <TableRow key={patient.id} className="border-0 hover:bg-transparent">
-                  <TableCell className="relative min-w-40 whitespace-normal wrap-anywhere">
-                    {canOpenRecords ? (
-                      // El enlace cubre toda la fila: 100cqw es el ancho de la tabla
-                      <Link href={`/pacientes/${patient.id}`}
-                        className="font-medium outline-none after:absolute after:inset-y-0 after:left-0 after:w-[100cqw] after:rounded-lg after:transition-colors after:duration-150 hover:after:bg-foreground/4 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">
-                        {patient.lastName}, {patient.firstName}
-                      </Link>
-                    ) : (
-                      <span className="font-medium">{patient.lastName}, {patient.firstName}</span>
-                    )}
-                    {/* contain: una etiqueta larga se recorta en vez de ensanchar la columna */}
-                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums contain-inline-size">
-                      <span>{formatRecordNumber(patient.recordNumber)}<span className="sm:hidden"> · {ageText(patient.dateOfBirth)}</span></span>
-                      {patient.tags.map((tag) => <TagChip key={tag.id} name={tag.name} />)}
-                    </span>
+                <TableRow key={patient.id} className="border-border/60 hover:bg-transparent">
+                  <TableCell className="relative min-w-40 pl-3 whitespace-normal wrap-anywhere">
+                    <div className="flex items-center gap-3">
+                      <PatientAvatar photoUrl={patient.photoUrl} initials={patientInitial(patient)} className="size-10 bg-muted text-sm text-muted-foreground" />
+                      <div className="min-w-0 flex-1">
+                        {canOpenRecords ? (
+                          // El enlace cubre toda la fila: 100cqw es el ancho de la tabla
+                          <Link href={`/pacientes/${patient.id}`}
+                            className="font-medium outline-none after:absolute after:inset-y-0 after:left-0 after:w-[100cqw] after:rounded-lg after:transition-colors after:duration-150 hover:after:bg-foreground/4 focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">
+                            {patient.lastName}, {patient.firstName}
+                          </Link>
+                        ) : (
+                          <span className="font-medium">{patient.lastName}, {patient.firstName}</span>
+                        )}
+                        {/* contain: una etiqueta larga se recorta en vez de ensanchar la columna */}
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums contain-inline-size">
+                          <span>{formatRecordNumber(patient.recordNumber)}<span className="sm:hidden"> · {ageText(patient.dateOfBirth)}</span></span>
+                          {patient.tags.map((tag) => <TagChip key={tag.id} name={tag.name} />)}
+                        </span>
+                      </div>
+                    </div>
                   </TableCell>
+                  {canOpenRecords && (
+                    <TableCell className="max-sm:pr-3 max-sm:text-right">
+                      {patient.status && <PatientStatusChip status={patient.status} />}
+                      <span className="mt-1 block text-xs text-muted-foreground tabular-nums sm:hidden"><span className="relative">{formatPhone(patient.phone)}</span></span>
+                    </TableCell>
+                  )}
                   <TableCell className="hidden sm:table-cell">{ageText(patient.dateOfBirth)}</TableCell>
-                  <TableCell className="hidden sm:table-cell">{SEX_LABELS[patient.sex]}</TableCell>
+                  <TableCell className="hidden md:table-cell">{SEX_LABELS[patient.sex]}</TableCell>
                   {/* Encima del enlace, para poder seleccionar y copiar el número */}
-                  <TableCell className="tabular-nums"><span className="relative">{formatPhone(patient.phone)}</span></TableCell>
-                  <TableCell className="hidden text-muted-foreground lg:table-cell">{formatDate(localDateOf(patient.createdAt, me.tenant.timezone))}</TableCell>
+                  <TableCell className={cn('tabular-nums', canOpenRecords && 'hidden sm:table-cell')}><span className="relative">{formatPhone(patient.phone)}</span></TableCell>
+                  <TableCell className="hidden pr-3 text-muted-foreground lg:table-cell">{formatDate(localDateOf(patient.createdAt, me.tenant.timezone))}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

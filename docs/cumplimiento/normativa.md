@@ -55,7 +55,7 @@ aviso se publica con la razón social y el domicilio de cada clínica.
 | Validación legal del texto del aviso | Pendiente | La plantilla base debe revisarla un abogado |
 | Derechos ARCO (acceso, rectificación, cancelación, oposición) | Hecho | Registro de solicitudes con plazo de 20 días hábiles (`/solicitudes-arco`). Ver [abajo](#derechos-arco) |
 | Oposición a recordatorios y avisos | Hecho | Casilla en la ficha; se guarda `reminders_opt_out_at`. Notificaciones debe respetarla |
-| Minimizar exposición de datos | Parcial | Listas sin CURP, correo ni fotografía; bitácora sin valores; la fotografía se borra al cambiarla o quitarla |
+| Minimizar exposición de datos | Parcial | Listas sin CURP ni correo; la fotografía y el estatus solo llegan a la lista de quien abre fichas (el contador no los recibe) y no a los buscadores; bitácora sin valores; la fotografía se borra al cambiarla o quitarla |
 | Aislamiento entre clínicas | Hecho | Schema por clínica + verificación de organización |
 
 ### Ubicación de los datos y proveedores de nube

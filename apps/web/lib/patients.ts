@@ -1,3 +1,5 @@
+import type { PatientStatusName } from '@medicalos/types';
+
 export type Sex = 'MALE' | 'FEMALE' | 'OTHER';
 
 export interface PatientTagRef { id: string; name: string }
@@ -19,6 +21,14 @@ export interface PatientSummary {
   /** Vacías para quien no abre fichas (contador) */
   tags:        PatientTagRef[];
   createdAt:   string;
+}
+
+/** Renglón de la lista. */
+export interface PatientListItem extends PatientSummary {
+  /** Enlace temporal a la fotografía; null si no tiene, o para quien no abre fichas */
+  photoUrl: string | null;
+  /** null para quien no abre fichas */
+  status:   PatientStatusName | null;
 }
 
 /** Lo que necesita un selector de paciente. */
@@ -63,7 +73,7 @@ export function patientFormValues(p: Patient): Record<string, string> {
 }
 
 export interface PatientPage {
-  items:    PatientSummary[];
+  items:    PatientListItem[];
   total:    number;
   page:     number;
   pageSize: number;
@@ -84,6 +94,10 @@ export function ageText(dateOfBirth: string, today = new Date()): string {
 
 /** Dos letras o más; un número de expediente vale desde una cifra. */
 export const canSearchPatients = (query: string) => query.trim().length >= 2 || /^\d$/.test(query.trim());
+
+/** Letra del círculo sin fotografía: la primera del apellido, con la que empieza el renglón. */
+export const patientInitial = ({ firstName, lastName }: Pick<PatientSummary, 'firstName' | 'lastName'>) =>
+  /\p{L}/u.exec(`${lastName} ${firstName}`)?.[0] ?? '?';
 
 /** `12` → `Exp. 00012` */
 export const formatRecordNumber = (recordNumber: number) => `Exp. ${String(recordNumber).padStart(5, '0')}`;

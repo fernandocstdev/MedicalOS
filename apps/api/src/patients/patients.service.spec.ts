@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@medicalos/db';
+import { patientStatusOf } from '@medicalos/types';
 import type { StorageService } from '../storage/storage.service';
 import { PatientsService } from './patients.service';
 
@@ -30,9 +31,11 @@ function mockDb() {
   };
   const patientTag = { count: jest.fn().mockResolvedValue(0) };
   const empty = { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) };
+  // Visitas y citas por venir de la lista
+  const $queryRaw = jest.fn().mockResolvedValue([]);
   return {
-    db: { patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, patientHistoryVersion: empty, patientTag, encounter: empty, clinicalDocument: empty, charge: empty, provider: empty, patientFile: empty } as unknown as PrismaClient,
-    patient, patientTag,
+    db: { $queryRaw, patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, patientHistoryVersion: empty, patientTag, encounter: empty, clinicalDocument: empty, charge: empty, provider: empty, patientFile: empty } as unknown as PrismaClient,
+    patient, patientTag, $queryRaw,
   };
 }
 
@@ -87,12 +90,40 @@ describe('PatientsService', () => {
     });
   });
 
-  it('a quien no abre fichas no le da etiquetas ni deja filtrar por ellas', async () => {
-    const { db, patient } = mockDb();
-    patient.findMany.mockResolvedValue([{ ...row, tags: [{ id: 't1', name: 'VIP' }] }]);
+  it('a quien no abre fichas no le da etiquetas, fotografía ni estatus, ni deja filtrar por etiqueta', async () => {
+    const { db, patient, $queryRaw } = mockDb();
+    patient.findMany.mockResolvedValue([{ ...row, photoKey: 'patients/c1/p1/photo/x', tags: [{ id: 't1', name: 'VIP' }] }]);
     const page = await service.list(db, TZ, { page: 1, pageSize: 20, tagId: 't1' }, false);
-    expect(page.items[0].tags).toEqual([]);
+    expect(page.items[0]).toMatchObject({ tags: [], photoUrl: null, status: null });
+    expect(page.items[0]).not.toHaveProperty('photoKey');
     expect(patient.findMany.mock.calls[0][0].where).not.toHaveProperty('tags');
+    expect($queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('da el enlace de la fotografía y el estatus de cada paciente, sin la ubicación del archivo', async () => {
+    const { db, patient, $queryRaw } = mockDb();
+    const createdAt = new Date();
+    patient.findMany.mockResolvedValue([
+      { ...row, id: 'p1', createdAt, photoKey: 'patients/c1/p1/photo/x' }, { ...row, id: 'p2', createdAt }, { ...row, id: 'p3', createdAt: new Date('2020-01-01') },
+    ]);
+    $queryRaw.mockResolvedValue([{ id: 'p1', lastVisitAt: new Date(), hasUpcoming: false }]);
+    const { items } = await service.list(db, TZ, { page: 1, pageSize: 20 });
+    expect(items.map(({ id, photoUrl, status }) => [id, photoUrl, status])).toEqual([
+      ['p1', 'https://archivos/foto', 'ACTIVE'], ['p2', null, 'NEW'], ['p3', null, 'INACTIVE'],
+    ]);
+    expect(items[0]).not.toHaveProperty('photoKey');
+  });
+
+  it.each([
+    ['se le atendió hace menos de un año',             '2020-01-01', '2026-01-10', false, 'ACTIVE'],
+    ['se le atendió hace más de un año',               '2020-01-01', '2025-11-30', false, 'INACTIVE'],
+    ['se le atendió hace mucho, pero ya tiene cita',   '2020-01-01', '2021-05-01', true,  'ACTIVE'],
+    ['acaba de registrarse',                           '2026-12-01', null,         false, 'NEW'],
+    ['se registró hace mucho y tiene su primera cita', '2020-01-01', null,         true,  'NEW'],
+    ['se registró hace mucho y nunca vino',            '2020-01-01', null,         false, 'INACTIVE'],
+  ] as const)('estatus: %s', (_case, createdAt, lastVisitAt, hasUpcoming, status) => {
+    const activity = { createdAt: new Date(createdAt), lastVisitAt: lastVisitAt && new Date(lastVisitAt), hasUpcoming };
+    expect(patientStatusOf(activity, new Date('2026-12-23T18:00:00Z'))).toBe(status);
   });
 
   it('avisa si hay pacientes parecidos, y registra si ya se revisaron', async () => {

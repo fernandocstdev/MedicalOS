@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createPatientSchema, updatePatientSchema } from '@medicalos/validations';
 import { ApiError, apiFetch, apiSend, blockedMessage } from '@/lib/api-client';
-import { canSearchPatients, type Patient, type PatientPage, type PatientSummary } from '@/lib/patients';
+import { canSearchPatients, type Patient, type PatientPage, type PatientRef, type PatientSummary } from '@/lib/patients';
 
 export interface PatientFormState {
   /** Valores enviados, para no perder lo capturado si hay errores */
@@ -139,10 +139,10 @@ export async function deletePatient(id: string): Promise<{ error?: string }> {
   redirect('/pacientes');
 }
 
-/** Búsqueda de pacientes activos para los selectores (mismos criterios que la lista). */
-export async function searchPatients(q: string): Promise<PatientSummary[]> {
+/** Búsqueda de pacientes activos para los selectores (mismos criterios que la lista). Al navegador solo llega lo que muestran. */
+export async function searchPatients(q: string): Promise<PatientRef[]> {
   const query = q.trim();
   if (!canSearchPatients(query)) return [];
   const page = await apiFetch<PatientPage>(`/patients?${new URLSearchParams({ q: query.slice(0, 100), pageSize: '8' })}`);
-  return page.items;
+  return page.items.map(({ id, firstName, lastName, phone }) => ({ id, firstName, lastName, phone }));
 }

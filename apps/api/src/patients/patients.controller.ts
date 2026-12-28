@@ -31,7 +31,7 @@ export class PatientsController {
     @CurrentContext() { db, tenant, user }: RequestContext,
     @Query(new ZodValidationPipe(listPatientsQuerySchema)) query: ListPatientsQuery,
   ) {
-    // Las etiquetas no son datos mínimos: quien no abre fichas no las ve ni filtra por ellas
+    // Etiquetas, fotografía y estatus no son datos mínimos: quien no abre fichas no los ve
     return this.patients.list(db, tenant.timezone, query, hasRole(user.role, PATIENT_RECORD_ROLES));
   }
 

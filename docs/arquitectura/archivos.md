@@ -56,6 +56,7 @@ Mientras dura, quien tenga el enlace puede abrir el archivo sin sesión: por eso
 - Puede **subir** cualquier tipo quien abre fichas: Recepción escanea lo que trae el paciente, aunque después no vea
   los clínicos.
 - **Quita** un archivo quien lo subió o el administrador.
+- La **fotografía** la ven todos los que abren fichas, en la ficha y en la lista de pacientes. El contador no la recibe.
 - Los archivos son de la ficha, no de una consulta: **no** heredan la lectura reservada de
   [psicología](autenticacion-y-permisos.md#consultas). No deben subirse aquí notas confidenciales.
 

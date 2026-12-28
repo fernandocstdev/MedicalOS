@@ -135,8 +135,17 @@ Lista paginada de pacientes activos, ordenada por apellido y nombre. Sin auditor
 | `pageSize` | 20 | Máximo 100 |
 
 Respuesta: `{ items, total, page, pageSize }`. Cada item es un **resumen sin CURP ni correo**:
-`id`, `recordNumber`, `firstName`, `lastName`, `dateOfBirth`, `sex`, `phone`, `tags`, `createdAt`.
-Al Contador, que no abre fichas, `tags` le llega vacío.
+`id`, `recordNumber`, `firstName`, `lastName`, `dateOfBirth`, `sex`, `phone`, `tags`, `createdAt`, más:
+
+- `photoUrl`: enlace a la fotografía que dura 5 minutos; `null` si no tiene o no hay almacenamiento configurado.
+- `status`: se calcula al consultar, no se guarda (`patientStatusOf` en
+  [`patients.ts`](../../packages/@medicalos/types/src/patients.ts)). Cuenta como visita una cita completada o una
+  consulta iniciada.
+  - `ACTIVE`: su última visita fue hace menos de 12 meses, o ya vino antes y tiene una cita por venir.
+  - `NEW`: todavía no viene, y se registró hace menos de 12 meses o tiene una cita por venir.
+  - `INACTIVE`: los demás.
+
+Al Contador, que no abre fichas, `tags` le llega vacío y `photoUrl` y `status` en `null`.
 
 Búsqueda:
 
