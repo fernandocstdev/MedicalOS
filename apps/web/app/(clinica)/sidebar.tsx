@@ -38,7 +38,7 @@ function navItems({ isAdmin, showAgenda, showBilling, showReports }: NavAccess):
       { href: '/configuracion', label: 'Configuración', icon: SettingsIcon, children: isAdmin ? [
         { href: '/configuracion/sucursales', label: 'Sucursales' }, { href: '/configuracion/servicios', label: 'Servicios' },
         { href: '/configuracion/usuarios', label: 'Usuarios' }, { href: '/configuracion/etiquetas', label: 'Etiquetas' },
-        { href: '/configuracion/recordatorios', label: 'Recordatorios' },
+        { href: '/configuracion/documentos', label: 'Documentos' }, { href: '/configuracion/recordatorios', label: 'Recordatorios' },
         { href: '/configuracion/aviso-de-privacidad', label: 'Aviso de privacidad' },
         { href: '/configuracion/plan', label: 'Plan' },
         { href: '/configuracion/apariencia', label: 'Apariencia' },

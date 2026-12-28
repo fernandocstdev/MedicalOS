@@ -145,7 +145,8 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 
 - Hecho: recetas, órdenes de estudios, indicaciones, certificados y constancias de reposo y de asistencia,
   emitidos desde la consulta, con folio, cancelación e historial. El PDF se guarda desde la impresión.
-- Falta: plantillas propias, logotipo, planes alimenticios, rutinas y resúmenes.
+  Llevan el logotipo de la clínica.
+- Falta: plantillas propias, planes alimenticios, rutinas y resúmenes.
 - Alcance completo: recetas, órdenes de laboratorio y estudios, certificados médicos, incapacidades,
   constancias de asistencia, planes alimenticios, rutinas de ejercicios, indicaciones
   postoperatorias y resúmenes de consulta.
@@ -209,11 +210,12 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
   - Sucursales (nombre, domicilio, teléfono) y sus consultorios; alta, edición y desactivación.
   - Catálogo de servicios y tipos de consulta con duración, precio y médicos que los ofrecen.
   - Recordatorios de citas: activarlos y elegir la anticipación.
+  - Logotipo de los documentos impresos, con vista previa ([detalle](../arquitectura/archivos.md#logotipo-de-la-clínica)).
   - Apariencia: modo claro, oscuro o el del sistema, por persona y navegador (cualquier rol).
   - Asistente de configuración inicial y lista "Primeros pasos" ([detalle](../arquitectura/registro-de-clinicas.md#configuración-inicial)).
   - Zona horaria: se elige en el asistente, antes de tener citas.
 - Falta:
-  - General: nombre comercial, logotipo, datos fiscales y horarios de atención.
+  - General: nombre comercial, datos fiscales y horarios de atención.
   - Clínica: especialidades, formularios, plantillas de
     documentos y catálogos de diagnósticos.
   - Usuarios: permisos más finos que el rol y consultar la actividad de cada persona.
@@ -304,7 +306,7 @@ documentos y cobre.
 | 4 | Expediente clínico electrónico | Indispensable | Parcial: expediente general |
 | 5 | Gestión de consultas | Indispensable | Hecho |
 | 6 | Agenda y citas | Indispensable | Parcial (lo principal hecho) |
-| 7 | Documentos y recetas | Indispensable | Hecho; faltan plantillas y logotipo |
+| 7 | Documentos y recetas | Indispensable | Hecho; faltan plantillas |
 | 8 | Servicios y pagos | Indispensable | Hecho; falta facturación (CFDI), paquetes y promociones |
 | 9 | Formularios por especialidad | Diferenciador | Parcial: medicina general, nutrición y psicología |
 | 10 | Dashboard y reportes básicos | Indispensable | Hecho |
@@ -340,7 +342,7 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 8. ~~**Consultas y expediente general**~~: hecho. Notas, signos vitales, diagnósticos, firma y adendas,
    con lectura reservada en psicología. Formularios de medicina general, nutrición y
    psicología. Quedan para después los de otras especialidades, su editor por clínica, el odontograma y el catálogo CIE-10.
-9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas y el logotipo.
+9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas.
 10. ~~**Cobros y caja**~~: hecho. Quedan para después el CFDI, los paquetes, las promociones y las tarifas
     por profesional.
 11. ~~**Inicio por rol y reportes básicos**~~: hecho.

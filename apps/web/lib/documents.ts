@@ -28,6 +28,8 @@ export type ClinicalDocument = Omit<DocumentSummary, 'type'> & DocumentBody & {
   patientId:    string;
   letterhead: {
     clinicName: string;
+    /** Enlace temporal al logotipo con que se emitió */
+    logoUrl:    string | null;
     branch:     { name: string; address: string | null; phone: string | null };
     provider:   PersonName & { specialty: string; licenseNumber: string; degreeInstitution: string | null };
     patient:    PersonName & { dateOfBirth: string; sex: Sex };

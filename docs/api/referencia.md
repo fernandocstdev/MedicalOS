@@ -86,6 +86,19 @@ Solo `CLINIC_ADMIN`. [Recordatorios de citas](../arquitectura/recordatorios.md) 
 { "enabled": true, "hoursBefore": 24, "available": true }
 ```
 
+### `/clinic/logo`
+Logotipo de los documentos impresos. Solo Administrador. Se sube como la [fotografía](#archivos-patientsidfiles-y-patientsidphoto)
+y da los mismos errores.
+
+| Endpoint | Cuerpo | Auditoría |
+|---|---|---|
+| `GET /clinic/logo` | — `{ logoUrl, available }`. `available` es `false` sin almacenamiento configurado | — |
+| `POST /clinic/logo/uploads` | `contentType`, `size`. Responde `{ uploadId, url }` | — |
+| `PUT /clinic/logo` | `uploadId` (imagen, hasta 2 MB) | `clinic.logo.set` |
+| `DELETE /clinic/logo` | — | `clinic.logo.remove` |
+
+Cambiarlo o quitarlo no afecta a los documentos ya emitidos.
+
 ### `GET /clinic/onboarding`
 
 Solo `CLINIC_ADMIN`. Qué falta por configurar
@@ -668,7 +681,7 @@ Errores con `code`: 409 `APPOINTMENT_CLOSED`, `SIGNED`, `NOT_SIGNED`, `INCOMPLET
 | `GET /patients/:id/documents` | — Los 100 más recientes, sin los de consultas que no puede leer | `patient.documents.read` |
 | `GET /encounters/:id/documents` | — Los de una consulta | `encounter.documents.read` |
 | `POST /encounters/:id/documents` | `type`, `content` y `branchId` opcional (domicilio impreso; sin él, el de la consulta o el de la única sucursal) | `document.issue` |
-| `GET /documents/:id` | — Con `content` y `letterhead` | `document.read` |
+| `GET /documents/:id` | — Con `content` y `letterhead`; `letterhead.logoUrl` es un enlace temporal al logotipo con que se emitió, o `null` | `document.read` |
 | `POST /documents/:id/cancellation` | `reason` (300) | `document.cancel` |
 
 `content` según `type`: `PRESCRIPTION` (`items`: `name`, `presentation`, `dose`, `route`, `frequency`,

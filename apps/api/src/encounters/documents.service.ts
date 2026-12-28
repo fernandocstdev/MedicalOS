@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient, type Tenant, type User } from '@medicalos/db';
 import type { CancelDocumentInput, IssueDocumentInput } from '@medicalos/validations';
 import { resolveBranch } from '../branches/resolve-branch';
+import { StorageService } from '../storage/storage.service';
 import { viewerOf } from './encounter-access';
 import { accessTo, canAmend, ENCOUNTER_INCLUDE } from './encounter-dto';
 import { conflict, EncountersService, forbidden } from './encounters.service';
@@ -17,7 +18,12 @@ export interface LetterheadDto {
   branch:     { name: string; address: string | null; phone: string | null };
   provider:   { firstName: string; lastName: string; specialty: string; licenseNumber: string; degreeInstitution: string | null };
   patient:    { firstName: string; lastName: string; dateOfBirth: string; sex: string };
+  /** Enlace temporal al logotipo con que se emitió */
+  logoUrl:    string | null;
 }
+
+/** Como se guarda en `clinical_documents.letterhead`. Los emitidos antes de que hubiera logotipo no traen `logoKey`. */
+type StoredLetterhead = Omit<LetterheadDto, 'logoUrl'> & { logoKey?: string | null };
 
 export interface DocumentSummaryDto {
   id:          string;
@@ -41,7 +47,7 @@ export interface DocumentDto extends DocumentSummaryDto {
 /** Recetas, órdenes y constancias. Las lee quien puede leer completa la consulta de la que salen. */
 @Injectable()
 export class DocumentsService {
-  constructor(private readonly encounters: EncountersService) {}
+  constructor(private readonly encounters: EncountersService, private readonly storage: StorageService) {}
 
   async listByEncounter(db: PrismaClient, user: Actor, encounterId: string): Promise<DocumentSummaryDto[]> {
     const { viewer, row } = await this.encounters.load(db, user, encounterId);
@@ -59,11 +65,12 @@ export class DocumentsService {
 
   async get(db: PrismaClient, user: Actor, id: string): Promise<DocumentDto> {
     const { row, canCancel } = await this.load(db, user, id);
+    const { logoKey, ...letterhead } = row.letterhead as unknown as StoredLetterhead;
     return {
       ...toSummary(row),
       patientId:    row.encounter.specialtyRecord.patient.id,
       content:      row.content,
-      letterhead:   row.letterhead as unknown as LetterheadDto,
+      letterhead:   { ...letterhead, logoUrl: logoKey && this.storage.enabled ? await this.storage.downloadUrl(logoKey) : null },
       cancelReason: row.cancelReason,
       cancelledBy:  row.cancelledBy,
       canCancel,
@@ -71,7 +78,7 @@ export class DocumentsService {
   }
 
   /** Emite un documento; solo quien atiende la consulta. Se puede antes o después de firmarla. */
-  async issue(db: PrismaClient, tenant: Pick<Tenant, 'name'>, user: Actor, encounterId: string, input: IssueDocumentInput): Promise<DocumentDto> {
+  async issue(db: PrismaClient, tenant: Pick<Tenant, 'name' | 'logoKey'>, user: Actor, encounterId: string, input: IssueDocumentInput): Promise<DocumentDto> {
     const { viewer, row } = await this.encounters.load(db, user, encounterId);
     if (viewer.provider?.id !== row.providerId) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only the treating provider can issue documents');
     const [provider, branch] = await Promise.all([
@@ -80,8 +87,9 @@ export class DocumentsService {
     ]);
     const { firstName, lastName, dateOfBirth, sex } = row.specialtyRecord.patient;
     const { specialty, licenseNumber, degreeInstitution } = provider;
-    const letterhead: LetterheadDto = {
+    const letterhead: StoredLetterhead = {
       clinicName: tenant.name,
+      logoKey:    tenant.logoKey,
       branch:     { name: branch.name, address: branch.address, phone: branch.phone },
       provider:   { ...provider.user, specialty, licenseNumber, degreeInstitution },
       patient:    { firstName, lastName, dateOfBirth: dateOfBirth.toISOString().slice(0, 10), sex },

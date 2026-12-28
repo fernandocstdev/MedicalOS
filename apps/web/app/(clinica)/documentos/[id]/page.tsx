@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { DOCUMENT_TYPE_LABELS, ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
+import { DocumentLetterhead } from '@/components/document-letterhead';
 import { PrintButton } from '@/components/print-button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { doctorName, formatLongDate, formatTime, localDateOf, shiftDate } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { ageAt, doseText, formatFolio, type ClinicalDocument, type DocumentBody } from '@/lib/documents';
-import { formatPhone, SEX_LABELS } from '@/lib/patients';
+import { SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { CancelDocument } from './cancel-document';
 
@@ -38,7 +39,8 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
   const [me, document] = await Promise.all([getMe(), loadDocument(id)]);
   if (!document) return <Alert variant="destructive"><AlertDescription>No tienes permiso para ver este documento.</AlertDescription></Alert>;
 
-  const { letterhead: { clinicName, branch, provider, patient } } = document;
+  const { letterhead } = document;
+  const { provider, patient } = letterhead;
   const timeZone = me.tenant.timezone;
   const issuedOn = localDateOf(document.issuedAt, timeZone);
 
@@ -55,19 +57,7 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
       </div>
 
       <article className="paper flex min-h-[60rem] flex-col gap-6 rounded-xl border p-6 text-sm sm:p-10 print:min-h-0 print:rounded-none print:border-0 print:p-0">
-        <header className="flex flex-wrap justify-between gap-x-8 gap-y-3 border-b pb-4">
-          <div>
-            <p className="text-lg font-semibold">{doctorName(provider)}</p>
-            <p>{provider.specialty}</p>
-            <p>Cédula profesional {provider.licenseNumber}{provider.degreeInstitution && ` · ${provider.degreeInstitution}`}</p>
-          </div>
-          <div className="sm:text-right">
-            <p className="font-semibold">{clinicName}</p>
-            {branch.name !== clinicName && <p>{branch.name}</p>}
-            {branch.address && <p>{branch.address}</p>}
-            {branch.phone && <p className="tabular-nums">Tel. {formatPhone(branch.phone)}</p>}
-          </div>
-        </header>
+        <DocumentLetterhead {...letterhead} />
 
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-xl font-semibold">{DOCUMENT_TYPE_LABELS[document.type]}</h1>

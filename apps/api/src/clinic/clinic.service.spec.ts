@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { publicPrisma, type PrismaClient, type Tenant } from '@medicalos/db';
 import type { ApiConfig } from '../config/api-config';
+import type { StorageService } from '../storage/storage.service';
 import type { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 import { ClinicService } from './clinic.service';
 
@@ -23,7 +24,13 @@ function setup(found: Partial<Record<'branch' | 'provider' | 'schedule' | 'servi
     appointment: model(found.appointment), user: { count: jest.fn().mockResolvedValue(users) },
   };
   const directory = { invalidate: jest.fn() };
-  return { service: new ClinicService(directory as unknown as TenantDirectoryService, { email } as ApiConfig), db: db as unknown as PrismaClient, mocks: db, directory };
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const storage = {
+    enabled: true, uploadUrl: jest.fn().mockResolvedValue('https://subir'), downloadUrl: jest.fn((key: string) => Promise.resolve(`https://ver/${key}`)),
+    inspect: jest.fn().mockResolvedValue({ size: 1000, etag: '"e1"', head: png }), copy: jest.fn().mockResolvedValue(true), discard: jest.fn(),
+  };
+  const service = new ClinicService(directory as unknown as TenantDirectoryService, { email } as ApiConfig, storage as unknown as StorageService);
+  return { service, storage, db: db as unknown as PrismaClient, mocks: db, directory };
 }
 
 beforeEach(() => {
@@ -97,5 +104,44 @@ describe('ClinicService: recordatorios', () => {
     await expect(service.updateReminders(TENANT, { enabled: true, hoursBefore: 48 }))
       .resolves.toEqual({ id: 'tenant_1', enabled: true, hoursBefore: 48, available: true });
     expect(directory.invalidate).toHaveBeenCalledWith('sonrisa');
+  });
+});
+
+describe('ClinicService: logotipo', () => {
+  it('copia la imagen revisada, la registra y conserva la anterior para los documentos ya emitidos', async () => {
+    const { service, storage, directory } = setup();
+    const { id, logoUrl } = await service.setLogo({ ...TENANT, logoKey: 'clinics/tenant_1/logo/anterior' }, 'u1');
+    const { logoKey } = publicTenant.update.mock.calls[0][0].data;
+    expect(logoKey).toMatch(/^clinics\/tenant_1\/logo\/[0-9a-f-]{36}$/);
+    expect(storage.copy).toHaveBeenCalledWith('uploads/tenant_1/logo/u1', logoKey, { etag: '"e1"', contentType: 'image/png' });
+    expect({ id, logoUrl }).toEqual({ id: 'tenant_1', logoUrl: `https://ver/${logoKey}` });
+    expect(storage.discard.mock.calls).toEqual([['uploads/tenant_1/logo/u1']]);
+    expect(directory.invalidate).toHaveBeenCalledWith('sonrisa');
+  });
+
+  it('rechaza un PDF, y si la base falla no deja la imagen suelta', async () => {
+    const pdf = setup();
+    pdf.storage.inspect.mockResolvedValue({ size: 1000, etag: '"e1"', head: Buffer.from('%PDF-1.7') });
+    await expect(pdf.service.setLogo(TENANT, 'u1')).rejects.toMatchObject({ response: { code: 'FILE_TYPE_NOT_ALLOWED' } });
+    expect(publicTenant.update).not.toHaveBeenCalled();
+
+    const broken = setup();
+    publicTenant.update.mockRejectedValueOnce(new Error('db'));
+    await expect(broken.service.setLogo(TENANT, 'u1')).rejects.toThrow('db');
+    expect(broken.storage.discard).toHaveBeenLastCalledWith(expect.stringMatching(/^clinics\//));
+  });
+
+  it('quitarlo no borra la imagen', async () => {
+    const { service, storage } = setup();
+    await expect(service.removeLogo(TENANT)).resolves.toEqual({ id: 'tenant_1', logoUrl: null, available: true });
+    expect(publicTenant.update).toHaveBeenCalledWith({ where: { id: 'tenant_1' }, data: { logoKey: null } });
+    expect(storage.discard).not.toHaveBeenCalled();
+  });
+
+  it('sin almacenamiento configurado se lee como no disponible', async () => {
+    const { service, storage } = setup();
+    storage.enabled = false;
+    publicTenant.findUniqueOrThrow.mockResolvedValue({ ...TENANT, logoKey: 'k' });
+    await expect(service.logo(TENANT)).resolves.toEqual({ logoUrl: null, available: false });
   });
 });

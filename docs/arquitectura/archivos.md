@@ -1,6 +1,6 @@
 # Archivos de pacientes
 
-Fotografía y documentos adjuntos de la ficha. El contenido vive en un almacenamiento de objetos **privado**,
+Fotografía y documentos adjuntos de la ficha, y el logotipo de la clínica. El contenido vive en un almacenamiento de objetos **privado**,
 compatible con S3; Postgres guarda los datos del archivo y quién lo subió. La decisión está en el
 [ADR 0008](../adr/0008-almacenamiento-de-archivos.md).
 
@@ -35,6 +35,8 @@ sequenceDiagram
 | `uploads/<tenantId>/<patientId>/<uploadId>` | Temporal |
 | `patients/<tenantId>/<patientId>/files/<fileId>` | Adjuntos |
 | `patients/<tenantId>/<patientId>/photo/<uuid>` | Fotografía |
+| `uploads/<tenantId>/logo/<uploadId>` | Temporal, logotipo |
+| `clinics/<tenantId>/logo/<uuid>` | Logotipo |
 
 Las claves no llevan nombres ni datos personales, y la API nunca las devuelve como dato.
 
@@ -73,14 +75,26 @@ ocultos de la imagen, como la ubicación.
 Al registrar a un paciente la fotografía es opcional. Se sube después de crear la ficha, porque el enlace necesita al
 paciente; si falla, el registro se conserva y se avisa para agregarla desde la ficha.
 
+## Logotipo de la clínica
+
+Lo sube el administrador en Configuración → Documentos, con los mismos pasos. Sale en recetas, órdenes y constancias.
+
+- El portal le quita los márgenes blancos o transparentes, lo reduce a 900 × 450 px como máximo y lo guarda en PNG.
+  Rechaza el que no se distinguiría sobre papel blanco.
+- Cada documento guarda la ubicación del logotipo con que se emitió. **Cambiarlo o quitarlo no borra el anterior:** los
+  documentos ya emitidos se siguen imprimiendo igual.
+- Sin las variables `S3_*` los documentos se imprimen sin logotipo.
+
 ## Código
 
 | Pieza | Dónde |
 |---|---|
 | Enlaces, copia y borrado | [`storage.service.ts`](../../apps/api/src/storage/storage.service.ts) |
+| Revisión de lo subido | [`accept-upload.ts`](../../apps/api/src/storage/accept-upload.ts) |
 | Formatos | [`file-type.ts`](../../apps/api/src/storage/file-type.ts) |
 | Reglas de adjuntos y fotografía | [`patient-files.ts`](../../apps/api/src/patients/patient-files.ts) |
 | Tipos, límites y permisos por categoría | [`files.ts`](../../packages/@medicalos/types/src/files.ts) |
+| Logotipo | [`clinic.service.ts`](../../apps/api/src/clinic/clinic.service.ts), [`logo-field.tsx`](<../../apps/web/app/(clinica)/configuracion/(clinica-admin)/documentos/logo-field.tsx>) |
 | Pantallas | [`files-card.tsx`](<../../apps/web/app/(clinica)/pacientes/[id]/files-card.tsx>), [`patient-photo.tsx`](<../../apps/web/app/(clinica)/pacientes/[id]/patient-photo.tsx>) |
 
 Sin las variables `S3_*` la API arranca y avisa en el log; subir o abrir archivos responde 503 `STORAGE_DISABLED`.

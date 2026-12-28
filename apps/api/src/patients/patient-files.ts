@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, PrismaClient, Tenant, User } from '@medicalos/db';
 import {
   ARCO_ROLES, hasRole, MAX_FILE_BYTES, MAX_PHOTO_BYTES, PHOTO_CONTENT_TYPES, visibleFileCategories,
-  type FileContentType, type PatientFileCategoryName,
+  type PatientFileCategoryName,
 } from '@medicalos/types';
 import type { FileUploadInput, PatientFileInput } from '@medicalos/validations';
-import { detectContentType } from '../storage/file-type';
+import { acceptUpload, orDiscard } from '../storage/accept-upload';
 import { StorageService } from '../storage/storage.service';
 
 type PersonName = { firstName: string; lastName: string };
@@ -38,15 +38,7 @@ export interface FileExportDto {
   removedAt: string | null;
 }
 
-/**
- * - UPLOAD_NOT_FOUND: no se subió nada con ese id, o ya se usó
- * - FILE_TYPE_NOT_ALLOWED: el contenido no es de un formato aceptado
- * - FILE_TOO_LARGE
- */
-export type FileConflictCode = 'UPLOAD_NOT_FOUND' | 'FILE_TYPE_NOT_ALLOWED' | 'FILE_TOO_LARGE';
-
-const conflict = (code: FileConflictCode, message: string) => new ConflictException({ code, message });
-const NAME     = { select: { firstName: true, lastName: true } } as const;
+const NAME = { select: { firstName: true, lastName: true } } as const;
 
 /**
  * Archivos adjuntos y fotografía. Subir toma tres pasos: la API da un enlace, el navegador sube el archivo a una
@@ -79,8 +71,8 @@ export class PatientFilesService {
     await requirePatient(db, patientId);
     const id = randomUUID();
     const storageKey = `patients/${tenant.id}/${patientId}/files/${id}`;
-    const { contentType, size } = await this.accept(uploadKey(tenant, patientId, input.uploadId), storageKey, MAX_FILE_BYTES);
-    await this.orDiscard(storageKey, () => db.patientFile.create({
+    const { contentType, size } = await acceptUpload(this.storage, uploadKey(tenant, patientId, input.uploadId), storageKey, MAX_FILE_BYTES);
+    await orDiscard(this.storage, storageKey, () => db.patientFile.create({
       data: { id, patientId, category: input.category, name: input.name, contentType, sizeBytes: size, storageKey, uploadedById: viewer.id },
     }));
     return { id, visible: visibleFileCategories(viewer.role).includes(input.category) };
@@ -114,8 +106,8 @@ export class PatientFilesService {
   async setPhoto(db: PrismaClient, tenant: Clinic, patientId: string, uploadId: string): Promise<{ id: string }> {
     const { photoKey: previous } = await requirePatient(db, patientId);
     const photoKey = `patients/${tenant.id}/${patientId}/photo/${randomUUID()}`;
-    await this.accept(uploadKey(tenant, patientId, uploadId), photoKey, MAX_PHOTO_BYTES, PHOTO_CONTENT_TYPES);
-    await this.orDiscard(photoKey, () => db.patient.update({ where: { id: patientId }, data: { photoKey } }));
+    await acceptUpload(this.storage, uploadKey(tenant, patientId, uploadId), photoKey, MAX_PHOTO_BYTES, PHOTO_CONTENT_TYPES);
+    await orDiscard(this.storage, photoKey, () => db.patient.update({ where: { id: patientId }, data: { photoKey } }));
     if (previous) await this.storage.discard(previous);
     return { id: patientId };
   }
@@ -128,35 +120,6 @@ export class PatientFilesService {
       await this.storage.discard(photoKey);
     }
     return { id: patientId };
-  }
-
-  /** Revisa lo subido, lo copia a su lugar definitivo y borra el temporal. */
-  private async accept(
-    from: string, to: string, maxBytes: number, allowed?: readonly FileContentType[],
-  ): Promise<{ contentType: FileContentType; size: number }> {
-    const object = await this.storage.inspect(from);
-    if (!object) throw conflict('UPLOAD_NOT_FOUND', 'Upload not found');
-    const contentType = detectContentType(object.head);
-    const problem = object.size > maxBytes ? conflict('FILE_TOO_LARGE', 'The file is too large')
-      : !contentType || (allowed && !allowed.includes(contentType)) ? conflict('FILE_TYPE_NOT_ALLOWED', 'File type not allowed')
-      : null;
-    if (problem || !contentType) {
-      await this.storage.discard(from);
-      throw problem;
-    }
-    if (!(await this.storage.copy(from, to, { etag: object.etag, contentType }))) throw conflict('UPLOAD_NOT_FOUND', 'Upload not found');
-    await this.storage.discard(from);
-    return { contentType, size: object.size };
-  }
-
-  /** Si la base no lo registra, no deja el archivo suelto. */
-  private async orDiscard<T>(key: string, operation: () => Promise<T>): Promise<T> {
-    try {
-      return await operation();
-    } catch (error) {
-      await this.storage.discard(key);
-      throw error;
-    }
   }
 }
 
