@@ -132,11 +132,12 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
   - Sucursal y consultorio por turno del médico; la cita los hereda. Filtro por sucursal y vista
     del día por consultorio; dos médicos no pueden ocupar el mismo consultorio a la misma hora.
   - Servicio opcional al agendar: la cita dura lo que dura el servicio.
+  - Recordatorios por correo 24 o 48 horas antes, que activa cada clínica ([detalle](../arquitectura/recordatorios.md)).
   - Editar y reprogramar (horario, médico, servicio y motivo) antes de que llegue el paciente.
 - Falta:
   - Reprogramar arrastrando la cita en el calendario.
   - Citas recurrentes y lista de espera.
-  - Automatizaciones: recordatorios por WhatsApp y correo, confirmación automática, enlaces seguros
+  - Automatizaciones: recordatorios por WhatsApp, confirmación automática, enlaces seguros
     para cancelar o reprogramar, página pública de reservaciones y avisos internos cuando se libera
     un horario.
 
@@ -207,6 +208,7 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
   - Datos del responsable para el aviso de privacidad (razón social, domicilio, correo y teléfono).
   - Sucursales (nombre, domicilio, teléfono) y sus consultorios; alta, edición y desactivación.
   - Catálogo de servicios y tipos de consulta con duración, precio y médicos que los ofrecen.
+  - Recordatorios de citas: activarlos y elegir la anticipación.
   - Apariencia: modo claro, oscuro o el del sistema, por persona y navegador (cualquier rol).
   - Asistente de configuración inicial y lista "Primeros pasos" ([detalle](../arquitectura/registro-de-clinicas.md#configuración-inicial)).
   - Zona horaria: se elige en el asistente, antes de tener citas.

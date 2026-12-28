@@ -25,6 +25,14 @@ export interface ApiConfig {
   storage?:           StorageConfig;
   /** Cobro de la suscripción. Sin él, los planes se activan a mano (`pnpm db:tenant:plan`). */
   stripe?:            StripeConfig;
+  /** Envío de correos a pacientes. Sin él, la API arranca sin recordatorios (con un aviso en el log). */
+  email?:             EmailConfig;
+}
+
+export interface EmailConfig {
+  resendApiKey: string;
+  /** Remitente, de un dominio verificado en Resend; el nombre visible es el de la clínica */
+  from:         string;
 }
 
 export interface StripeConfig {
@@ -94,6 +102,14 @@ function loadStripeConfig(env: NodeJS.ProcessEnv): StripeConfig | undefined {
   return { secretKey: requireEnv(env, 'STRIPE_SECRET_KEY'), webhookSecret: requireEnv(env, 'STRIPE_WEBHOOK_SECRET') };
 }
 
+/** Todo o nada, como el almacenamiento. */
+function loadEmailConfig(env: NodeJS.ProcessEnv): EmailConfig | undefined {
+  if (!env.RESEND_API_KEY?.trim() && !env.EMAIL_FROM?.trim()) return undefined;
+  const from = requireEnv(env, 'EMAIL_FROM');
+  if (!/^[^\s@<>]+@[^\s@<>]+$/.test(from)) throw new Error('Environment variable EMAIL_FROM must be a plain email address');
+  return { resendApiKey: requireEnv(env, 'RESEND_API_KEY'), from };
+}
+
 /** Falla al arrancar si falta configuración crítica, en vez de fallar en el primer request. */
 export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const appUrl = env.APP_URL?.trim() || 'http://localhost:3000';
@@ -113,6 +129,7 @@ export function loadApiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     redisUrl:                env.REDIS_URL?.trim() || undefined,
     storage:                 loadStorageConfig(env),
     stripe:                  loadStripeConfig(env),
+    email:                   loadEmailConfig(env),
     rateLimit: {
       readPerMinute:   optionalPositiveInt(env, 'RATE_LIMIT_READ_PER_MINUTE')   ?? RATE_LIMIT_DEFAULTS.readPerMinute,
       writePerMinute:  optionalPositiveInt(env, 'RATE_LIMIT_WRITE_PER_MINUTE')  ?? RATE_LIMIT_DEFAULTS.writePerMinute,

@@ -165,7 +165,7 @@ Datos de identificación. Notas:
 - `consent_given_at`: momento en que se aceptó el aviso de privacidad. Obligatorio al crear.
 - `deleted_at`: baja lógica; el expediente se conserva por retención (NOM-004).
 - `reminders_opt_out_at`: momento en que el paciente se opuso a recibir recordatorios y avisos
-  (derecho de oposición); `null` si los acepta. Notificaciones no debe enviarle nada si tiene valor.
+  (derecho de oposición); `null` si los acepta. Con valor no se le envía ningún recordatorio.
 - Datos personales opcionales: `address`, `occupation`, `marital_status` y el contacto de emergencia
   (`emergency_contact_name`, `_relationship`, `_phone`, este último en 10 dígitos).
 

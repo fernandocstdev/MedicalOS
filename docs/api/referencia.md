@@ -76,6 +76,16 @@ Solo `CLINIC_ADMIN`. Cuerpo: `timezone`, una de
 [`CLINIC_TIME_ZONES`](../../packages/@medicalos/types/src/time-zones.ts). 409 `HAS_APPOINTMENTS` si se
 cambia cuando ya hay citas. Auditado (`clinic.settings.update`).
 
+### `GET /clinic/reminders`, `PATCH /clinic/reminders`
+
+Solo `CLINIC_ADMIN`. [Recordatorios de citas](../arquitectura/recordatorios.md) por correo. `PATCH` recibe `enabled` y
+`hoursBefore` (24 o 48); 409 `EMAIL_NOT_CONFIGURED` si se activan y el servidor no puede enviar correos. Auditado
+(`clinic.reminders.update`).
+
+```json
+{ "enabled": true, "hoursBefore": 24, "available": true }
+```
+
 ### `GET /clinic/onboarding`
 
 Solo `CLINIC_ADMIN`. Qué falta por configurar
@@ -587,7 +597,8 @@ días en el mes pequeño de la agenda sin traer las citas.
 
 ### `GET /appointments/:id`
 
-Una cita. Auditado (`appointment.read`).
+Una cita, con `reminderSentAt`: cuándo se le recordó al paciente el horario actual, o `null`. Auditado
+(`appointment.read`).
 
 ### `POST /appointments`
 

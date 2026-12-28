@@ -87,3 +87,14 @@ describe('loadApiConfig: cobro con Stripe', () => {
     expect(() => loadApiConfig({ ...BASE_ENV, ...STRIPE, STRIPE_WEBHOOK_SECRET: '' })).toThrow(/STRIPE_WEBHOOK_SECRET/);
   });
 });
+
+describe('loadApiConfig: correo', () => {
+  const EMAIL = { RESEND_API_KEY: 're_1', EMAIL_FROM: 'recordatorios@medicalos.mx' };
+
+  it('es opcional, pero no a medias ni con un remitente inválido', () => {
+    expect(loadApiConfig({ ...BASE_ENV, RESEND_API_KEY: '' }).email).toBeUndefined();
+    expect(loadApiConfig({ ...BASE_ENV, ...EMAIL }).email).toEqual({ resendApiKey: 're_1', from: 'recordatorios@medicalos.mx' });
+    expect(() => loadApiConfig({ ...BASE_ENV, ...EMAIL, EMAIL_FROM: '' })).toThrow(/EMAIL_FROM/);
+    expect(() => loadApiConfig({ ...BASE_ENV, ...EMAIL, EMAIL_FROM: 'Clínica <a@b.mx>' })).toThrow(/EMAIL_FROM/);
+  });
+});

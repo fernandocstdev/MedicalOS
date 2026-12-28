@@ -24,7 +24,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   branch:   { id: BRANCH, name: 'Principal' },
   room:     null,
   service:  null,
-  encounter: null,
+  encounter: null, reminders: [],
   ...overrides,
 });
 
@@ -288,5 +288,17 @@ describe('AppointmentsService.countByDay', () => {
       startsAt: { gte: new Date('2026-12-14T06:00:00Z'), lt: new Date('2026-12-21T06:00:00Z') },
       status: { notIn: ['CANCELLED'] },
     });
+  });
+});
+
+describe('AppointmentsService.get: recordatorio', () => {
+  it('solo cuenta el del horario actual', async () => {
+    const { db, appointment } = mockDb();
+    const sentAt = new Date('2026-12-13T15:00:00Z');
+    const row = await appointment.findUnique();
+    appointment.findUnique.mockResolvedValue({ ...row, reminders: [{ startsAt: row.startsAt, sentAt }] });
+    await expect(service.get(db, ID)).resolves.toMatchObject({ reminderSentAt: sentAt.toISOString() });
+    appointment.findUnique.mockResolvedValue({ ...row, reminders: [{ startsAt: new Date('2026-12-01T15:00:00Z'), sentAt }] });
+    await expect(service.get(db, ID)).resolves.toMatchObject({ reminderSentAt: null });
   });
 });

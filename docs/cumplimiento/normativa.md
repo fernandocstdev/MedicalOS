@@ -54,7 +54,7 @@ aviso se publica con la razón social y el domicilio de cada clínica.
 | Informar de inmediato al titular una vulneración que lo afecte de forma significativa (art. 19) | Pendiente | Falta el procedimiento |
 | Validación legal del texto del aviso | Pendiente | La plantilla base debe revisarla un abogado |
 | Derechos ARCO (acceso, rectificación, cancelación, oposición) | Hecho | Registro de solicitudes con plazo de 20 días hábiles (`/solicitudes-arco`). Ver [abajo](#derechos-arco) |
-| Oposición a recordatorios y avisos | Hecho | Casilla en la ficha; se guarda `reminders_opt_out_at`. Notificaciones debe respetarla |
+| Oposición a recordatorios y avisos | Hecho | Casilla en la ficha; se guarda `reminders_opt_out_at` y los [recordatorios](../arquitectura/recordatorios.md) la respetan |
 | Minimizar exposición de datos | Parcial | Listas sin CURP ni correo; la fotografía y el estatus solo llegan a la lista de quien abre fichas (el contador no los recibe) y no a los buscadores; bitácora sin valores; la fotografía se borra al cambiarla o quitarla |
 | Aislamiento entre clínicas | Hecho | Schema por clínica + verificación de organización |
 
@@ -68,7 +68,7 @@ que prohíba hacerlo fuera. La NOM-024 y la NOM-004 no se han revisado en su tex
 punto (el sitio del DOF no abrió).
 
 Los proveedores que guardan o procesan datos por cuenta de la clínica (servidores, base de datos,
-archivos, Clerk) son encargados. El reglamento pide:
+archivos, Clerk, y Resend para los correos) son encargados. El reglamento pide:
 
 | Tema | Regla | Artículo |
 |---|---|---|

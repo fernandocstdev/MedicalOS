@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { publicPrisma, type PrismaClient, type Tenant } from '@medicalos/db';
+import type { ApiConfig } from '../config/api-config';
 import type { TenantDirectoryService } from '../tenancy/tenant-directory.service';
 import { ClinicService } from './clinic.service';
 
@@ -15,14 +16,14 @@ const TENANT = {
 } as unknown as Tenant;
 
 /** Clínica con solo lo que se indique; lo demás, vacío. */
-function setup(found: Partial<Record<'branch' | 'provider' | 'schedule' | 'service' | 'appointment', boolean>> = {}, users = 1) {
+function setup(found: Partial<Record<'branch' | 'provider' | 'schedule' | 'service' | 'appointment', boolean>> = {}, users = 1, email?: ApiConfig['email']) {
   const model = (exists = false) => ({ findFirst: jest.fn().mockResolvedValue(exists ? { id: 'x' } : null) });
   const db = {
     branch: model(found.branch), provider: model(found.provider), schedule: model(found.schedule), service: model(found.service),
     appointment: model(found.appointment), user: { count: jest.fn().mockResolvedValue(users) },
   };
   const directory = { invalidate: jest.fn() };
-  return { service: new ClinicService(directory as unknown as TenantDirectoryService), db: db as unknown as PrismaClient, mocks: db, directory };
+  return { service: new ClinicService(directory as unknown as TenantDirectoryService, { email } as ApiConfig), db: db as unknown as PrismaClient, mocks: db, directory };
 }
 
 beforeEach(() => {
@@ -78,5 +79,23 @@ describe('ClinicService: cierre del asistente', () => {
     expect(publicTenant.updateMany).toHaveBeenNthCalledWith(1, { where: { id: 'tenant_1', onboardingCompletedAt: null }, data: { onboardingCompletedAt: expect.any(Date) } });
     expect(publicTenant.updateMany).toHaveBeenNthCalledWith(2, { where: { id: 'tenant_1', setupListHiddenAt: null }, data: { setupListHiddenAt: expect.any(Date) } });
     expect(directory.invalidate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('ClinicService: recordatorios', () => {
+  const EMAIL = { resendApiKey: 're_1', from: 'recordatorios@medicalos.mx' };
+
+  it('no se pueden activar si el servidor no envía correos, pero sí apagar', async () => {
+    const { service } = setup();
+    await expect(service.updateReminders(TENANT, { enabled: true, hoursBefore: 24 })).rejects.toBeInstanceOf(ConflictException);
+    expect(publicTenant.update).not.toHaveBeenCalled();
+    await expect(service.updateReminders(TENANT, { enabled: false, hoursBefore: 24 })).resolves.toMatchObject({ enabled: false, available: false });
+  });
+
+  it('guarda la anticipación y descarta la caché de la clínica', async () => {
+    const { service, directory } = setup({}, 1, EMAIL);
+    await expect(service.updateReminders(TENANT, { enabled: true, hoursBefore: 48 }))
+      .resolves.toEqual({ id: 'tenant_1', enabled: true, hoursBefore: 48, available: true });
+    expect(directory.invalidate).toHaveBeenCalledWith('sonrisa');
   });
 });

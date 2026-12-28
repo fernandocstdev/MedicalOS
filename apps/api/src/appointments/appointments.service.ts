@@ -32,6 +32,11 @@ export interface AppointmentDto {
   encounter:          { id: string; status: 'DRAFT' | 'SIGNED' } | null;
 }
 
+export interface AppointmentDetailDto extends AppointmentDto {
+  /** Cuándo se le recordó al paciente el horario actual; null = no se ha enviado */
+  reminderSentAt: string | null;
+}
+
 /**
  * Motivos de conflicto al agendar, para que el web muestre un mensaje claro.
  * - OUTSIDE_SCHEDULE: fuera del horario del médico ese día
@@ -91,10 +96,14 @@ export class AppointmentsService {
     return [...counts].map(([date, count]) => ({ date, count }));
   }
 
-  async get(db: PrismaClient, id: string): Promise<AppointmentDto> {
-    const appointment = await db.appointment.findUnique({ where: { id }, include: INCLUDE });
+  async get(db: PrismaClient, id: string): Promise<AppointmentDetailDto> {
+    const appointment = await db.appointment.findUnique({
+      where: { id }, include: { ...INCLUDE, reminders: { where: { status: 'SENT' }, select: { startsAt: true, sentAt: true } } },
+    });
     if (!appointment) throw new NotFoundException('Appointment not found');
-    return toDto(appointment);
+    // Si se reprogramó, el recordatorio del horario anterior ya no cuenta
+    const reminder = appointment.reminders.find(({ startsAt }) => startsAt.getTime() === appointment.startsAt.getTime());
+    return { ...toDto(appointment), reminderSentAt: reminder?.sentAt?.toISOString() ?? null };
   }
 
   /**
