@@ -131,7 +131,7 @@ export class PatientsService {
     const { registeredFrom, registeredTo } = query;
     const where: Prisma.PatientWhereInput = {
       ...ACTIVE,
-      AND: searchFilters(query.q),
+      AND: searchFilters(query.q, fullAccess),
       ...(query.sex ? { sex: query.sex } : {}),
       ...(query.tagId && fullAccess ? { tags: { some: { id: query.tagId } } } : {}),
       ...(registeredFrom || registeredTo ? { createdAt: {
@@ -311,8 +311,10 @@ const searchNameOf = (firstName: string, lastName: string) => normalizeSearch(`$
  *   expediente ("42", "00042"), también ese. Con "#42" busca solo el expediente.
  * - Si no, cada palabra debe aparecer en el nombre completo sin acentos ("gomez" → "Gómez"),
  *   o ser la CURP completa.
+ * - Una palabra con "@" se busca en el correo, aunque esté incompleta ("ana@", "@gmail.com"). Quien solo ve datos
+ *   mínimos no ve el correo: tiene que escribirlo completo, para que la búsqueda no se lo revele.
  */
-function searchFilters(q: string | undefined): Prisma.PatientWhereInput[] {
+function searchFilters(q: string | undefined, fullAccess: boolean): Prisma.PatientWhereInput[] {
   if (!q) return [];
   const record = /^#?\s*(\d{1,9})$/.exec(q);
   const byRecord: Prisma.PatientWhereInput[] = record ? [{ recordNumber: Number(record[1]) }] : [];
@@ -323,6 +325,7 @@ function searchFilters(q: string | undefined): Prisma.PatientWhereInput[] {
     return or.length > 0 ? [{ OR: or }] : [];
   }
   return normalizeSearch(q).split(' ').filter(Boolean).slice(0, 5).map((token) => {
+    if (token.includes('@')) return { email: fullAccess ? { contains: token } : token };
     const or: Prisma.PatientWhereInput[] = [{ searchName: { contains: token } }];
     if (token.length === 18) or.push({ curp: token.toUpperCase() });
     return { OR: or };

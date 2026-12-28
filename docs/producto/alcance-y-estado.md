@@ -69,7 +69,7 @@ Principios de producto:
   - Aviso al registrar si ya hay un paciente parecido (nombre, fecha de nacimiento o teléfono).
   - Información médica general: tipo de sangre, alergias, medicamentos actuales, antecedentes familiares y
     personales, cirugías, hábitos, gineco-obstétricos y observaciones.
-  - Búsqueda por nombre, teléfono, CURP o número de expediente; filtros por etiqueta, sexo y fecha de registro.
+  - Búsqueda por nombre, teléfono, correo, CURP o número de expediente; filtros por etiqueta, sexo y fecha de registro.
   - Etiquetas personalizadas por clínica.
   - Alta, edición y baja lógica.
   - Fotografía del paciente, también en la lista.
