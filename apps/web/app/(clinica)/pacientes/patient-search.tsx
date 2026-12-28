@@ -33,11 +33,12 @@ export function PatientSearch({ q, filters, applied, tags }: Props) {
 
   return (
     <Form action="/pacientes" role="search" onSubmit={() => setOpen(false)} className="flex min-w-0 flex-1 basis-96 gap-2 sm:max-w-2xl">
-      <div className="relative min-w-0 flex-1">
-        <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
+      {/* Ícono, texto y botón en fila, sin encimarlos: ninguno puede salirse del campo */}
+      <div className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-transparent bg-muted/60 pr-1 pl-3 transition-colors has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50 dark:bg-muted">
+        <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
         <Input type="search" name="q" defaultValue={q} maxLength={100} placeholder="Buscar por nombre, teléfono, CURP o número de expediente" aria-label="Buscar pacientes"
-          className="border-transparent bg-muted/60 pr-20 pl-9 text-ellipsis dark:bg-muted" />
-        <Button type="submit" variant="ghost" size="sm" className="absolute top-1 right-1 rounded-md bg-card text-foreground shadow-xs dark:bg-input">Buscar</Button>
+          className="h-full flex-1 border-0 bg-transparent px-0 text-ellipsis focus-visible:ring-0 dark:bg-transparent" />
+        <Button type="submit" variant="ghost" size="sm" className="rounded-md bg-card text-foreground shadow-xs dark:bg-input">Buscar</Button>
       </div>
       {Object.entries(draft).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
 

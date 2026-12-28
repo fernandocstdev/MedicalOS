@@ -100,10 +100,14 @@ function build(slug) {
     .map((name, i) => ({ id: uid('a', i + 1), name, patients: 0 }));
   const roster = worst ? people : [...people, ['Mateo', 'Hernández'], ['Valentina', 'Gómez'], ['Emiliano', 'Vargas'], ['Regina', 'Flores'], ['Santiago', 'Morales'], ['Camila', 'Ortega'], ['Leonardo', 'Castillo']];
   const births = ['1990-05-17', '1948-11-02', shift(today, -9), '2019-03-30', shift(today, -200), '1975-08-21', '2001-12-01'];
+  // Retratos dibujados, no personas reales; en `peor` uno no carga
+  const portrait = (hue) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="hsl(${hue} 45% 78%)"/><circle cx="40" cy="32" r="14" fill="hsl(${hue} 35% 45%)"/><path d="M12 80a28 28 0 0 1 56 0z" fill="hsl(${hue} 35% 45%)"/></svg>`)}`;
+  const photo = (i) => (worst && i === 2 ? 'http://127.0.0.1:3191/foto-vencida' : i % 3 === 1 ? portrait((i * 67) % 360) : null);
   const patients = Array.from({ length: slug === 'vacia' ? 0 : huge ? 1240 : slug === 'una' ? 1 : worst ? people.length : 34 }, (_, i) => {
     const [firstName, lastName] = roster[i % roster.length];
     return { id: uid(7, i + 1), recordNumber: worst ? 99990 + i : i + 1, firstName, lastName, dateOfBirth: births[i % births.length], sex: ['FEMALE', 'MALE', 'OTHER'][i % 7 === 6 ? 2 : i % 2],
       phone: `55${String(12345678 + i * 1373)}`, createdAt: at(shift(today, -i * 11), '10:00'),
+      photoUrl: photo(i), status: ['ACTIVE', 'ACTIVE', 'NEW', 'ACTIVE', 'INACTIVE'][i % 5],
       tags: tags.filter((_, t) => (worst ? i % 3 === 0 : (i + t) % 4 === 0)).map(({ id, name }) => ({ id, name })) };
   }).sort((a, b) => a.lastName.localeCompare(b.lastName, 'es') || a.firstName.localeCompare(b.firstName, 'es'));
   return { providers, branches, services, appts, availability, blocks, windows, tags, patients, me: {

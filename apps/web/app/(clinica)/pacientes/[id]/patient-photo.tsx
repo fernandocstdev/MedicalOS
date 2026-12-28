@@ -4,6 +4,7 @@ import { CameraIcon } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useRef, useState } from 'react';
 import { PHOTO_CONTENT_TYPES } from '@medicalos/types';
+import { PatientAvatar } from '@/components/patient-avatar';
 import { putFile, UPLOAD_FAILED } from '@/lib/files';
 import { requestUpload, savePhoto } from './file-actions';
 
@@ -40,7 +41,6 @@ export function PatientPhoto({ patientId, firstName, lastName, hasPhoto, photoUr
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
-  const [broken, setBroken] = useState<string>();
 
   const run = async (task: () => Promise<{ error?: string }>) => {
     setPending(true);
@@ -70,15 +70,7 @@ export function PatientPhoto({ patientId, firstName, lastName, hasPhoto, photoUr
       <DropdownMenu.Root>
         <DropdownMenu.Trigger disabled={pending} aria-busy={pending} aria-label={pending ? 'Guardando la fotografía' : `Fotografía de ${firstName} ${lastName}: cambiar`}
           className="relative size-16 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60">
-          {photoUrl && photoUrl !== broken ? (
-            // Enlace temporal de otro origen: next/image lo guardaría en su caché
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photoUrl} alt="" width={64} height={64} onError={() => setBroken(photoUrl)} className="size-16 rounded-full border object-cover" />
-          ) : (
-            <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-secondary text-lg font-medium text-accent-foreground">
-              {`${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()}
-            </span>
-          )}
+          <PatientAvatar photoUrl={photoUrl} initials={`${firstName.charAt(0)}${lastName.charAt(0)}`} className="size-16 text-lg" />
           <span aria-hidden className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-full border bg-background text-muted-foreground">
             <CameraIcon className="size-3.5" strokeWidth={1.75} />
           </span>
