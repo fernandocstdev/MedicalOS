@@ -43,7 +43,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       {
         question: '¿Por qué no veo algunas secciones o botones?',
         answer: [
-          'Cada persona ve solo lo que corresponde a su rol. Por ejemplo, Recepción no ve las notas de consulta y el Contador no abre las fichas de los pacientes. Tu rol aparece al pie de la barra lateral.',
+          'Cada persona ve solo lo que corresponde a su rol. Por ejemplo, Recepción no ve las notas de consulta y el Contador no abre las fichas de los pacientes.',
           'Si necesitas otro acceso, pídeselo a un administrador de tu clínica.',
         ],
         keywords: 'permisos acceso falta desapareció rol',

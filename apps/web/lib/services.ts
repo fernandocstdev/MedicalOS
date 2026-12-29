@@ -14,6 +14,11 @@ const currency = new Intl.NumberFormat('es-MX', { style: 'currency', currency: '
 /** `"1250.5"` → `$1,250.50` */
 export const formatPrice = (price: string | number) => currency.format(Number(price));
 
+/** Para leerse de un vistazo, sin centavos: `$3,444`, `$3.4 M` */
+export const formatShortPrice = (value: number) => (Math.abs(value) >= 1_000_000
+  ? `$${(value / 1_000_000).toLocaleString('es-MX', { maximumFractionDigits: 1 })} M`
+  : value.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }));
+
 /** 45 → `45 min`; 90 → `1 h 30 min` */
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);

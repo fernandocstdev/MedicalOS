@@ -20,6 +20,8 @@ export interface IncomeReportDto {
 }
 
 export interface ActivityReportDto {
+  /** Citas no canceladas por día o por mes, con la misma regla que `series` de ingresos; incluye los vacíos */
+  series:       { period: string; appointments: number }[];
   /** Citas del periodo por estado */
   appointments: Record<AppointmentStatus, number>;
   byProvider:   { name: string; specialty: string; appointments: number; completed: number; cancelled: number; noShow: number }[];
@@ -52,7 +54,7 @@ type Money = Prisma.Decimal;
 export class ReportsService {
   async income(db: PrismaClient, timeZone: string, query: ReportQuery): Promise<IncomeReportDto> {
     const { start, end, days } = rangeOf(query, timeZone);
-    const keyLength = days.length <= DAILY_LIMIT ? 10 : 7;
+    const { keyLength, periods } = seriesOf(days);
     const [series, methods, providers, concepts, [debt]] = await Promise.all([
       db.$queryRaw<{ period: string; amount: Money }[]>`
         SELECT left(to_char(created_at AT TIME ZONE ${timeZone}, 'YYYY-MM-DD'), ${keyLength}::int) AS period,
@@ -78,7 +80,7 @@ export class ReportsService {
     return {
       total:    sum(methods.map((row) => row.amount)),
       refunded: sum(methods.map((row) => row.refunded)),
-      series:   [...new Set(days.map((day) => day.slice(0, keyLength)))].map((period) => ({
+      series:   periods.map((period) => ({
         period, amount: pesos(cents(series.find((row) => row.period === period)?.amount)),
       })),
       byMethod:   { CASH: amountOf('CASH'), CARD: amountOf('CARD'), TRANSFER: amountOf('TRANSFER') },
@@ -89,9 +91,10 @@ export class ReportsService {
   }
 
   async activity(db: PrismaClient, timeZone: string, query: ReportQuery): Promise<ActivityReportDto> {
-    const { start, end } = rangeOf(query, timeZone);
+    const { start, end, days } = rangeOf(query, timeZone);
+    const { keyLength, periods } = seriesOf(days);
     const during = { gte: start, lt: end };
-    const [statuses, providers, services, hours, encounters, newPatients, [seen]] = await Promise.all([
+    const [statuses, providers, services, hours, encounters, newPatients, [seen], series] = await Promise.all([
       db.appointment.groupBy({ by: ['status'], where: { startsAt: during }, _count: true }),
       db.$queryRaw<ActivityReportDto['byProvider']>`
         SELECT u.first_name || ' ' || u.last_name AS name, pr.specialty, count(*)::int AS appointments,
@@ -112,10 +115,14 @@ export class ReportsService {
         SELECT count(*)::int AS seen, (count(*) FILTER (WHERE first < ${start}))::int AS returning FROM (
           SELECT min(e.started_at) AS first FROM encounters e JOIN patient_specialty_records r ON r.id = e.specialty_record_id
           WHERE e.started_at < ${end} GROUP BY r.patient_id HAVING max(e.started_at) >= ${start}) patients`,
+      db.$queryRaw<ActivityReportDto['series']>`
+        SELECT left(to_char(starts_at AT TIME ZONE ${timeZone}, 'YYYY-MM-DD'), ${keyLength}::int) AS period, count(*)::int AS appointments
+        FROM appointments WHERE status <> 'CANCELLED' AND starts_at >= ${start} AND starts_at < ${end} GROUP BY 1`,
     ]);
     const appointments: ActivityReportDto['appointments'] = { PENDING: 0, CONFIRMED: 0, WAITING: 0, IN_PROGRESS: 0, COMPLETED: 0, CANCELLED: 0, NO_SHOW: 0 };
     for (const row of statuses) appointments[row.status] = row._count;
     return {
+      series: periods.map((period) => ({ period, appointments: series.find((row) => row.period === period)?.appointments ?? 0 })),
       appointments, byProvider: providers, byService: services, byHour: hours, encounters, newPatients,
       patientsSeen: seen?.seen ?? 0, returning: seen?.returning ?? 0,
     };
@@ -138,6 +145,12 @@ export class ReportsService {
       amount: pesos(cents(row.amount) * (row.refundOfId ? -1 : 1)), by: `${row.createdBy.firstName} ${row.createdBy.lastName}`,
     }));
   }
+}
+
+/** Los periodos de una serie, por día o por mes, y cuántos caracteres de la fecha los identifican. */
+function seriesOf(days: string[]) {
+  const keyLength = days.length <= DAILY_LIMIT ? 10 : 7;
+  return { keyLength, periods: [...new Set(days.map((day) => day.slice(0, keyLength)))] };
 }
 
 function rangeOf({ from, to }: ReportQuery, timeZone: string) {

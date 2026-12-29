@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.0** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.1** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -168,17 +168,16 @@ panel lateral. Las tarjetas se separan con su borde.
 
 **Barra lateral** (izquierda)
 
-- Mismo gris que el fondo, sin borde ni efectos. 224 px de ancho; contraída, 64 px.
-- Arriba, el logo con el nombre de la clínica y **Buscar paciente**, que abre el buscador
-  ([`search-palette.tsx`](../../apps/web/app/(clinica)/search-palette.tsx)) desde cualquier pantalla, también con ⌘K o Ctrl+K.
+- Mismo gris que el fondo, sin borde ni efectos. 200 px de ancho; contraída, 64 px. Filas de 32 px y 22 px entre secciones.
+- **Lleva solo esto**, de arriba abajo: logo, buscador, secciones y cuenta. No se le agregan subsecciones, contadores ni otros controles.
+- **Buscar** abre el buscador de pacientes ([`search-palette.tsx`](../../apps/web/app/(clinica)/search-palette.tsx)) desde
+  cualquier pantalla, también con ⌘K o Ctrl+K.
 - Tres secciones con título en gris: **Consultorio** (Inicio, Agenda, Pacientes), **Administración** (Cobros, Reportes) y
-  **Ajustes** (Bitácora, Solicitudes ARCO, Configuración, Soporte). Cada rol ve solo lo suyo; una sección vacía no sale.
+  **Ajustes** (Solicitudes ARCO, Configuración, Soporte). Cada rol ve solo lo suyo; una sección vacía no sale.
 - La página actual va en `card` con sombra `shadow-xs` y texto `foreground`; en oscuro, en `sidebar-accent`.
-- Una entrada con varias pantallas se despliega con su flecha y muestra sus subsecciones junto a una línea
-  (`sidebar-branch`); aquella en la que se está ya aparece abierta. Con la barra abierta se ocultan las pestañas
-  de la página, que repiten lo mismo.
-- Al pie, la cuenta, el nombre y rol, y el cambio entre claro y oscuro.
-- Se contrae a solo íconos y se expande; la elección se guarda en la cookie `sidebar`.
+- Las subsecciones van en las pestañas de cada página (`SectionTabs`). La Bitácora y el tema claro u oscuro están en Configuración.
+- Al pie, las iniciales y el nombre. Todo el renglón abre el menú de la cuenta.
+- El botón para contraerla sale al acercar el cursor; contraída o con pantalla táctil, siempre está a la vista. La elección se guarda en la cookie `sidebar`.
 - Escritorio (≥ 1024 px): completa o contraída. Tablet (768–1023 px): solo íconos. Móvil: panel desplegable.
 
 **Obligatorio:** este es el marco de todas las vistas de la clínica. Lo pone `ClinicShell`; ninguna vista define el suyo.
@@ -266,19 +265,22 @@ los [tonos de estado](#25-estados).
 
 Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pagos pendientes y actividad reciente.
 
-- **Es el día a día.** Cuatro tarjetas en dos columnas (3 a 4): cuántas citas hay y cuántas faltan, tres cifras, a quién
-  toca y una curva. Debajo, una sola fila con los pendientes y la lista de citas. El análisis completo vive en
-  Reportes. Se actualiza solo mientras está a la vista.
-- **Saludo** de 20 px, sin descripción, y un solo botón: **Nuevo**, con las acciones rápidas del rol.
-- **Escala:** texto y títulos de tarjeta de 13 px, cifras de 20–28 px, íconos de 16 px y controles de 32 px, que
-  crecen a 44 px donde se toca con el dedo.
-- **Tarjetas** como las demás (`panel-styles.ts`). Una sola idea por tarjeta y un solo tipo de control en la esquina: el
-  periodo (`PeriodSelect`) o botones redondos.
-- **Periodo:** se elige por tarjeta, se guarda en la URL y cambia solo esa tarjeta.
-- Cifras hermanas en recuadros `muted` (`TilesPanel`): etiqueta, cifra y contra qué se compara.
-- Quien da consulta inicia la de su siguiente paciente desde ahí; es su acción principal.
+- **Es el día a día.** El análisis completo vive en Reportes. Se actualiza solo mientras está a la vista.
+- **Dos zonas.** A la izquierda, saludo de 20 px con la fecha, cuatro cifras, una gráfica y dos listas. A la derecha, una
+  columna de 264 px separada por una línea que va de borde a borde del panel: el paciente que sigue y lo que está por resolver.
+- **Acciones:** a lo más dos botones junto al saludo; el principal, en negro.
+- **Sin tarjetas:** a las secciones las separa el espacio, y a las cifras, una línea vertical (`Figures`): etiqueta, cifra de
+  20 px y una nota. Solo llevan recuadro `muted` la gráfica y los datos del paciente.
+- **Gráfica** (`DayChart`): barras negras y, en azul, la de hoy o la de esta hora. Arriba se lee el total y, al señalar una barra, la suya;
+  las demás se atenúan. Quien ve reportes tiene los últimos 30 días (cobrado y citas); los demás, las citas de hoy por hora.
+- **Lista del día:** elegir una cita la muestra en la columna derecha; en pantallas angostas, abre la cita. La elegida va con fondo gris.
+- **Paciente:** hora, estado, motivo, médico y teléfono. Las alergias y los antecedentes **se piden con un botón**: cada lectura
+  queda en la bitácora, y el inicio se actualiza solo. Quien da consulta la inicia desde ahí.
+- **Por resolver:** solo lo que tiene pendientes, con su cantidad. Uno solo se abre directo; varios se despliegan. En rojo, solo lo vencido.
+- **Pantallas angostas:** la columna derecha pasa arriba de las cifras. En el celular el orden es paciente, citas del día,
+  por resolver, cifras y gráfica.
 - Una cifra comparada dice siempre contra qué (`Delta`): flecha, cambio y periodo, sin verde ni rojo. Sin datos previos, se dice.
-- **Gráficas** en negro y grises (`chart-1` a `chart-5`), con el último dato en azul. Toda
+- **Gráficas** en negro y grises (`chart-1` a `chart-5`), con el dato de ahora en azul. Toda
   gráfica tiene sus cifras en texto o en una tabla para lectores de pantalla.
 - **Evolución clínica** (`EvolutionChart`): una medición a la vez, con la separación real entre fechas y un eje que no
   parte de cero pero abarca al menos 5 % del valor, para no exagerar cambios mínimos. Las escalas van completas. El
@@ -420,7 +422,7 @@ agrega nada solo para que una pantalla parezca más completa.
 | Para | Componente |
 | --- | --- |
 | Marco de la app | [`clinic-shell.tsx`](../../apps/web/app/(clinica)/clinic-shell.tsx) |
-| Barra lateral y sus subsecciones | [`sidebar.tsx`](../../apps/web/app/(clinica)/sidebar.tsx) |
+| Barra lateral | [`sidebar.tsx`](../../apps/web/app/(clinica)/sidebar.tsx) |
 | Logo: símbolo, nombre o los dos (único lugar para cambiarlo, junto con [`icon.svg`](../../apps/web/app/icon.svg)) | [`logo.tsx`](../../apps/web/components/logo.tsx) |
 | Pantallas de acceso | [`auth-shell.tsx`](../../apps/web/components/auth-shell.tsx) |
 | Marco, título y botones del registro y la configuración inicial | [`onboarding-shell.tsx`](../../apps/web/components/onboarding-shell.tsx) |
@@ -429,11 +431,10 @@ agrega nada solo para que una pantalla parezca más completa.
 | Estilo y textos de Clerk | [`clerk-theme.ts`](../../apps/web/lib/clerk-theme.ts) |
 | Encabezado de página | [`page-header.tsx`](../../apps/web/components/page-header.tsx) |
 | Pestañas de sección | [`section-tabs.tsx`](../../apps/web/components/section-tabs.tsx) |
-| Tarjetas del inicio | [`home-sections.tsx`](../../apps/web/app/(clinica)/home-sections.tsx), [`trend-panel.tsx`](../../apps/web/app/(clinica)/trend-panel.tsx) |
-| Periodo de una tarjeta, botón Nuevo | [`period-select.tsx`](../../apps/web/app/(clinica)/period-select.tsx), [`quick-menu.tsx`](../../apps/web/app/(clinica)/quick-menu.tsx) |
-| Cambio entre claro y oscuro | [`theme-toggle.tsx`](../../apps/web/components/theme-toggle.tsx) |
+| Secciones del inicio | [`home-sections.tsx`](../../apps/web/app/(clinica)/home-sections.tsx), [`day-selection.tsx`](../../apps/web/app/(clinica)/day-selection.tsx) |
+| Cambio entre claro y oscuro | [`theme-picker.tsx`](../../apps/web/app/(clinica)/configuracion/apariencia/theme-picker.tsx) |
 | Cambio contra otro periodo | [`delta.tsx`](../../apps/web/components/delta.tsx) |
-| Gráfica de barras, curva de tendencia | [`bar-chart.tsx`](../../apps/web/components/bar-chart.tsx), [`trend-line.tsx`](../../apps/web/components/trend-line.tsx) |
+| Gráfica de barras; la del inicio | [`bar-chart.tsx`](../../apps/web/components/bar-chart.tsx), [`day-chart.tsx`](../../apps/web/app/(clinica)/day-chart.tsx) |
 | Mediciones de un paciente en el tiempo | [`evolution-chart.tsx`](../../apps/web/components/evolution-chart.tsx) |
 | Citas por día de la semana y hora | [`hour-heatmap.tsx`](../../apps/web/components/hour-heatmap.tsx) |
 | Buscador de pacientes (⌘K) | [`search-palette.tsx`](../../apps/web/app/(clinica)/search-palette.tsx) |

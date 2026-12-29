@@ -30,7 +30,7 @@ enlace mientras dura.
 
 ## Consultarla
 
-`Bitácora` en el menú (`GET /audit-logs`, solo administradores): de lo más reciente a lo más antiguo, con filtros por persona,
+Configuración → Bitácora (`GET /audit-logs`, solo administradores): de lo más reciente a lo más antiguo, con filtros por persona,
 paciente, tipo (lecturas, cambios, descargas) y fechas. La ficha enlaza a la de ese paciente.
 
 - **Por paciente:** la fila guarda el registro afectado, no el paciente; el filtro busca también en sus citas, consultas,

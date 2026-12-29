@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface SectionTab {
@@ -11,15 +12,18 @@ export interface SectionTab {
   exact?: boolean;
 }
 
-/**
- * Pestañas de una sección (Agenda, Configuración) que siguen la ruta actual. En escritorio, con la barra lateral
- * abierta, las subsecciones ya están ahí: las pestañas solo salen cuando la barra va con íconos y en móvil.
- */
+/** Pestañas de una sección (Agenda, Cobros, Configuración) que siguen la ruta actual. La barra lateral solo lleva a la sección. */
 export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[] }) {
   const pathname = usePathname();
   const isActive = ({ href, exact }: SectionTab) => (exact ? pathname === href : pathname.startsWith(href));
+  const strip = useRef<HTMLElement>(null);
+  // Si no caben todas, la actual se deja a la vista
+  useEffect(() => {
+    const current = strip.current?.querySelector<HTMLElement>('[aria-current]');
+    if (strip.current && current) strip.current.scrollLeft = current.offsetLeft - (strip.current.clientWidth - current.offsetWidth) / 2;
+  }, [pathname]);
   return (
-    <nav aria-label={label} className="mb-6 flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg bg-secondary p-0.5 text-sm lg:group-data-[sidebar=open]/shell:hidden">
+    <nav ref={strip} aria-label={label} className="relative mb-6 flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg bg-secondary p-0.5 text-sm">
       {tabs.map((tab) => (
         <Link
           key={tab.href}

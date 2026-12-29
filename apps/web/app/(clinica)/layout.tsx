@@ -2,8 +2,9 @@ import { auth } from '@clerk/nextjs/server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { AGENDA_ROLES, BILLING_READ_ROLES, CLINIC_SETTINGS_ROLES, hasRole, INCOME_REPORT_ROLES, PATIENT_RECORD_ROLES, ROLE_LABELS } from '@medicalos/types';
+import { AGENDA_ROLES, BILLING_READ_ROLES, CLINIC_SETTINGS_ROLES, hasRole, INCOME_REPORT_ROLES, PATIENT_RECORD_ROLES } from '@medicalos/types';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { initials } from '@/lib/agenda';
 import { ApiError, isRootPortal } from '@/lib/api-client';
 import { getMe } from '@/lib/session';
 import { ClinicShell } from './clinic-shell';
@@ -39,7 +40,7 @@ export default async function ClinicLayout({ children }: { children: ReactNode }
     <ClinicShell
       tenantName={me.tenant.name}
       userName={`${me.user.firstName} ${me.user.lastName}`}
-      roleLabel={ROLE_LABELS[me.user.role]}
+      userInitials={initials(me.user)}
       isAdmin={hasRole(me.user.role, CLINIC_SETTINGS_ROLES)}
       showAgenda={hasRole(me.user.role, AGENDA_ROLES)}
       showBilling={hasRole(me.user.role, BILLING_READ_ROLES)}

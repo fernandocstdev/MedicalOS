@@ -16,6 +16,8 @@ export interface IncomeReport {
 
 /** `GET /reports/activity` */
 export interface ActivityReport {
+  /** Citas no canceladas por día (por mes si pasa de 31 días), con los vacíos */
+  series:       { period: string; appointments: number }[];
   appointments: Record<AppointmentStatusName, number>;
   byProvider:   { name: string; specialty: string; appointments: number; completed: number; cancelled: number; noShow: number }[];
   byService:    { name: string | null; appointments: number }[];
