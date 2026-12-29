@@ -36,7 +36,7 @@ export default async function PendingStudiesPage() {
                 return (
                   <TableRow key={id}>
                     <TableCell className="pl-4 whitespace-normal wrap-anywhere">
-                      <Link href={`/documentos/${id}`} className="font-medium text-primary hover:underline">{patient.firstName} {patient.lastName}</Link>
+                      <Link href={`/documentos/${id}`} className="font-medium hover:underline">{patient.firstName} {patient.lastName}</Link>
                       <span className="block text-xs text-muted-foreground tabular-nums sm:hidden">{issuedOn}</span>
                     </TableCell>
                     <TableCell className="whitespace-normal wrap-anywhere">{missing.join(', ')}</TableCell>

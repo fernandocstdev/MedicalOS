@@ -103,7 +103,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
           <span className="flex flex-wrap items-center gap-2">
             <span className="tabular-nums">{formatRecordNumber(patient.recordNumber)}</span> · {ageText(patient.dateOfBirth)} · {SEX_LABELS[patient.sex]}
             {patient.allergyStatus === 'HAS' && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-destructive-soft px-2 py-0.5 text-xs font-medium text-destructive">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
                 <TriangleAlertIcon aria-hidden className="size-3.5" strokeWidth={1.75} />
                 {medical ? `Alergias: ${medical.allergies.map((a) => a.substance).join(', ')}` : 'Tiene alergias registradas'}
               </span>
@@ -151,7 +151,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
 
       {medical && (
         <section aria-labelledby="medical-title" className="mt-6 flex flex-col gap-4">
-          <h2 id="medical-title" className="text-lg font-semibold tracking-tight">Información médica</h2>
+          <h2 id="medical-title" className="text-base font-semibold">Información médica</h2>
           <div className="grid gap-4 lg:grid-cols-2">
             <AllergiesCard patientId={patient.id} status={medical.allergyStatus} allergies={medical.allergies} />
             <MedicationsCard patientId={patient.id} status={medical.medicationStatus} medications={medical.medications} />

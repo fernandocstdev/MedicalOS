@@ -14,7 +14,6 @@ import {
   type Allergy, type AllergyCategory, type AllergySeverity, type Medication,
 } from '@/lib/medical-record';
 import type { RecordStatus } from '@/lib/patients';
-import { cn } from '@/lib/utils';
 import { addAllergy, addMedication, removeItem, setDenied, type MedicalFormState } from './medical-actions';
 
 type Kind = 'allergies' | 'medications';
@@ -25,7 +24,7 @@ interface ListProps<T> {
   title:     string;
   status:    RecordStatus;
   items:     T[];
-  render:    (item: T) => { primary: ReactNode; secondary?: ReactNode; tone?: string };
+  render:    (item: T) => { primary: ReactNode; secondary?: ReactNode };
   label:     (item: T) => string;
   denyLabel: string;
   form:      ReactNode;
@@ -46,9 +45,9 @@ function RecordList<T extends { id: string }>({ patientId, kind, title, status, 
         {items.length > 0 ? (
           <ul className="flex flex-col divide-y rounded-lg border">
             {items.map((item) => {
-              const { primary, secondary, tone } = render(item);
+              const { primary, secondary } = render(item);
               return (
-                <li key={item.id} className={cn('flex items-start justify-between gap-2 px-3 py-2 text-sm', tone)}>
+                <li key={item.id} className="flex items-start justify-between gap-2 px-3 py-2 text-sm">
                   <div>
                     <p className="font-medium">{primary}</p>
                     {secondary && <p className="text-muted-foreground">{secondary}</p>}
@@ -105,9 +104,8 @@ export function AllergiesCard({ patientId, status, allergies }: { patientId: str
       denyLabel="Niega alergias"
       label={(allergy) => allergy.substance}
       render={(allergy) => ({
-        primary: <>{allergy.substance}{allergy.severity && <span className="font-normal text-destructive"> · {ALLERGY_SEVERITY_LABELS[allergy.severity]}</span>}</>,
+        primary: <>{allergy.substance}{allergy.severity && <span className={allergy.severity === 'SEVERE' ? 'ml-2 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground' : 'font-normal text-muted-foreground'}>{allergy.severity !== 'SEVERE' && ' · '}{ALLERGY_SEVERITY_LABELS[allergy.severity]}</span>}</>,
         secondary: [ALLERGY_CATEGORY_LABELS[allergy.category], allergy.reaction].filter(Boolean).join(' · '),
-        tone: allergy.severity === 'SEVERE' ? 'bg-destructive-soft' : undefined,
       })}
       form={
         <form action={formAction} key={key} noValidate className="flex flex-col gap-3 border-t pt-4">

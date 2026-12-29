@@ -38,8 +38,8 @@ export function NowLine({ now, timeZone, start, end, pxPerMinute }: Props) {
   if (minutes < start || minutes > end) return <div ref={line} hidden />;
   return (
     <div ref={line} aria-hidden className="absolute inset-x-0 h-0" style={{ top: `${((minutes - start) * pxPerMinute) / 16}rem` }}>
-      <div className="absolute inset-x-0 z-20 h-px bg-foreground" />
-      <span className="sticky left-1 z-30 block w-fit -translate-y-1/2 rounded-md bg-foreground px-1.5 py-0.5 text-xs font-medium text-background tabular-nums">
+      <div className="absolute inset-x-0 z-20 h-px bg-brand" />
+      <span className="sticky left-1 z-30 block w-fit -translate-y-1/2 rounded-full bg-brand px-1.5 py-0.5 text-xs font-medium text-background tabular-nums">
         {formatTime(iso, timeZone)}
       </span>
     </div>

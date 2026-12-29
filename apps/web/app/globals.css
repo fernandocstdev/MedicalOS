@@ -29,12 +29,8 @@
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar: var(--sidebar);
-    --color-sidebar-glow: var(--sidebar-glow);
     --color-logo: var(--logo);
-    --color-trend: var(--trend);
-    --color-trend-soft: var(--trend-soft);
-    --color-progress-from: var(--progress-from);
-    --color-progress-to: var(--progress-to);
+    --color-brand: var(--brand);
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
@@ -46,11 +42,8 @@
     --color-destructive: var(--destructive);
     --color-destructive-soft: var(--destructive-soft);
     --color-success: var(--success);
-    --color-success-soft: var(--success-soft);
     --color-warning: var(--warning);
     --color-warning-soft: var(--warning-soft);
-    --color-info: var(--info);
-    --color-info-soft: var(--info-soft);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -67,138 +60,159 @@
     --color-panel: var(--panel);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    /* Con --radius de 10 px: md 6 (badges), lg 10 (botones e inputs), xl 16 (tarjetas), 2xl 20 (modales), 3xl 24 (panel) */
-    --radius-sm: calc(var(--radius) * 0.4);
-    --radius-md: calc(var(--radius) * 0.6);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.6);
-    --radius-2xl: calc(var(--radius) * 2);
-    --radius-3xl: calc(var(--radius) * 2.4);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    /* sm 4 (casillas), md 6 (pestañas dentro de otra pieza), lg 8 (campos, navegación), xl 12 (tarjetas), 2xl y 3xl 14 (diálogos y panel) */
+    --radius-sm: 0.25rem;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 0.875rem;
+    --radius-3xl: 0.875rem;
+    --radius-4xl: 1rem;
 }
 
-/* Paleta de marca: white #FFFFFF, light blue #D9E8FF, blue #0040A8, dark blue #072971, black #050505.
-   Base neutra: fondo gris muy claro, barra lateral translúcida, panel de contenido y tarjetas blancos.
-   El azul es el único color de marca; los grises no llevan tinte.
-   En modo oscuro el azul se aclara (#7AA7FF) para que enlaces y anillos de foco tengan contraste AA. */
+/* Escala de letra, un paso más chica que la de Tailwind. No es `inline` para que el celular y el papel puedan cambiarla. */
+@theme {
+    --shadow-panel: 0 1px 3px rgb(0 0 0 / 0.08);
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.5;
+    --text-base: 0.875rem;
+    --text-base--line-height: 1.5;
+    --text-lg: 1rem;
+    --text-lg--line-height: 1.4;
+    --text-xl: 1.125rem;
+    --text-xl--line-height: 1.35;
+    --text-2xl: 1.25rem;
+    --text-2xl--line-height: 1.3;
+    --text-3xl: 1.5rem;
+    --text-3xl--line-height: 1.25;
+    --text-4xl: 1.75rem;
+    --text-4xl--line-height: 1.2;
+    --text-5xl: 2.25rem;
+    --text-5xl--line-height: 1.15;
+}
+
+/* Blanco, negro y grises. El azul de la marca (`brand`) solo marca lo que pasa ahora: la consulta en curso, la hora
+   actual, el último dato de una gráfica y el foco. El rojo, solo errores y borrar. Ver docs/desarrollo/linea-de-diseno.md */
 :root {
-    --background: #F4F4F5;
-    --foreground: #050505;
-    /* Panel: contenedor grande del contenido; las tarjetas van encima y se separan solo con su borde */
+    --background: #F0F0F2;
+    --foreground: #0A0A0A;
     --panel: #FFFFFF;
     --card: #FFFFFF;
-    --card-foreground: #050505;
+    --card-foreground: #0A0A0A;
     --popover: #FFFFFF;
-    --popover-foreground: #050505;
-    --primary: #0040A8;
+    --popover-foreground: #0A0A0A;
+    --primary: #0A0A0A;
     --primary-foreground: #FFFFFF;
-    --secondary: #D9E8FF;
-    --secondary-foreground: #072971;
+    --brand: #0040A8;
+    --secondary: #EEEEF0;
+    --secondary-foreground: #0A0A0A;
     --muted: #F4F4F5;
-    --muted-foreground: #5E6169;
-    /* Texto de menor jerarquía (ruta de navegación); sigue cumpliendo AA sobre el fondo */
-    --subtle-foreground: #6B6E76;
-    --accent: #D9E8FF;
-    --accent-foreground: #072971;
+    --muted-foreground: #636363;
+    /* Texto de menor jerarquía (ruta de navegación); cumple AA sobre el fondo */
+    --subtle-foreground: #6B6B6B;
+    --accent: #EEEEF0;
+    --accent-foreground: #0A0A0A;
     --destructive: #B42318;
     --destructive-soft: #FDE8E6;
-    /* Estados: texto/ícono sobre su fondo suave (contraste AA). Ver docs/desarrollo/linea-de-diseno.md */
+    /* Solo el odontograma, los avisos de un formulario y los de Clerk */
     --success: #17663F;
-    --success-soft: #E3F4EA;
     --warning: #8A4B00;
     --warning-soft: #FDF0DC;
-    --info: #0040A8;
-    --info-soft: #D9E8FF;
-    --border: #E8E8EB;
-    --input: #E8E8EB;
+    --border: #E8E8EA;
+    --input: #D4D4D8;
     --ring: #0040A8;
-    --chart-1: #0040A8;
-    --chart-2: #5E6169;
-    --chart-3: #9A9CA3;
-    --chart-4: #C9CACE;
-    --chart-5: #E8E8EB;
-    /* Inicio: curva de tendencia con su halo y bloque de avance del día */
-    --trend: #45B35E;
-    --trend-soft: #EDFBDD;
-    --progress-from: #FBE4E7;
-    --progress-to: #DDF1C8;
+    --chart-1: #0A0A0A;
+    --chart-2: #6B6B6B;
+    --chart-3: #9A9AA0;
+    --chart-4: #C8C8CD;
+    --chart-5: #E8E8EA;
     /* Solo el logo (components/logo.tsx): negro total, y blanco total en modo oscuro */
     --logo: #000000;
-    --radius: 0.625rem;
-    /* Translúcida: deja ver la luz difusa del marco, con backdrop-blur */
-    --sidebar: rgb(244 244 245 / 55%);
-    --sidebar-glow: #E4E3DC;
-    --sidebar-foreground: #5E6169;
-    --sidebar-primary: #0040A8;
+    --sidebar: #F0F0F2;
+    --sidebar-foreground: #4A4A4A;
+    --sidebar-primary: #0A0A0A;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #E9E9EC;
-    --sidebar-accent-foreground: #050505;
-    --sidebar-border: #E8E8EB;
-    /* Ramas que unen las subsecciones con su sección */
-    --sidebar-branch: #C9CACE;
+    --sidebar-accent: #E6E6E9;
+    --sidebar-accent-foreground: #0A0A0A;
+    --sidebar-border: #E8E8EA;
+    /* Línea junto a las subsecciones */
+    --sidebar-branch: #D4D4D8;
     --sidebar-ring: #0040A8;
     color-scheme: light;
 
+    @media (max-width: 47.99rem) {
+        --text-sm: 0.875rem;
+        --text-base: 0.9375rem;
+    }
+
     @variant dark {
         color-scheme: dark;
-        --background: #050505;
-        --foreground: #F2F6FF;
-        --panel: #0B0B0C;
-        --card: #121214;
-        --card-foreground: #F2F6FF;
-        --popover: #121214;
-        --popover-foreground: #F2F6FF;
-        --primary: #7AA7FF;
-        --primary-foreground: #072971;
-        --secondary: #072971;
-        --secondary-foreground: #D9E8FF;
-        --muted: #1C1C1F;
-        --muted-foreground: #A1A3AA;
-        --subtle-foreground: #8E9098;
-        --accent: #072971;
-        --accent-foreground: #D9E8FF;
+        --background: #0B0B0C;
+        --foreground: #F2F2F3;
+        --panel: #161618;
+        --card: #161618;
+        --card-foreground: #F2F2F3;
+        --popover: #1F1F22;
+        --popover-foreground: #F2F2F3;
+        --primary: #F2F2F3;
+        --primary-foreground: #0A0A0A;
+        --brand: #7AA7FF;
+        --secondary: #2A2A2D;
+        --secondary-foreground: #F2F2F3;
+        --muted: #212124;
+        --muted-foreground: #A1A1A6;
+        --subtle-foreground: #98989E;
+        --accent: #2A2A2D;
+        --accent-foreground: #F2F2F3;
         --destructive: #FF8A80;
         --destructive-soft: #341514;
         --success: #6FD6A0;
-        --success-soft: #0F2A1F;
         --warning: #F5B95C;
         --warning-soft: #2E2110;
-        --info: #7AA7FF;
-        --info-soft: #072971;
-        --border: rgb(255 255 255 / 9%);
-        --input: rgb(255 255 255 / 14%);
+        --border: #28282B;
+        --input: #38383C;
         --ring: #7AA7FF;
-        --chart-1: #7AA7FF;
-        --chart-2: #A1A3AA;
-        --chart-3: #75777E;
-        --chart-4: #4A4B50;
-        --chart-5: #2C2D30;
+        --chart-1: #F2F2F3;
+        --chart-2: #A1A1A6;
+        --chart-3: #75757B;
+        --chart-4: #4A4A4F;
+        --chart-5: #2C2C30;
         --logo: #FFFFFF;
-        --trend: #62CC7B;
-        --trend-soft: #16291A;
-        --progress-from: #4A2A31;
-        --progress-to: #2F4A28;
-        --sidebar: rgb(5 5 5 / 60%);
-        --sidebar-glow: #1C1C1F;
-        --sidebar-foreground: #A1A3AA;
-        --sidebar-primary: #7AA7FF;
-        --sidebar-primary-foreground: #072971;
-        --sidebar-accent: #1C1C1F;
-        --sidebar-accent-foreground: #F2F6FF;
-        --sidebar-border: rgb(255 255 255 / 9%);
-        --sidebar-branch: #4A4B50;
+        --sidebar: #0B0B0C;
+        --sidebar-foreground: #B8B8BD;
+        --sidebar-primary: #F2F2F3;
+        --sidebar-primary-foreground: #0A0A0A;
+        --sidebar-accent: #242427;
+        --sidebar-accent-foreground: #F2F2F3;
+        --sidebar-border: #28282B;
+        --sidebar-branch: #38383C;
         --sidebar-ring: #7AA7FF;
     }
 }
 
+/* Enlace dentro de un texto: se reconoce por el subrayado, no por el color */
+@utility link {
+    border-radius: 2px;
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+    text-underline-offset: 3px;
+    &:hover { text-decoration-color: currentColor; }
+}
 
 /* Papel: documentos para imprimir, siempre claros aunque la app esté en modo oscuro */
 .paper {
-    --foreground: #050505;
+    --foreground: #0A0A0A;
+    --primary: #0A0A0A;
+    --primary-foreground: #FFFFFF;
+    --brand: #0040A8;
     --card: #FFFFFF;
-    --muted-foreground: #5E6169;
+    --muted-foreground: #636363;
     --destructive: #B42318;
-    --border: #E8E8EB;
+    --border: #E8E8EA;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
     color-scheme: light;
     background: #FFFFFF;
     color: var(--foreground);
@@ -206,11 +220,15 @@
 @media print {
     :root {
         --background: #FFFFFF;
-        --foreground: #050505;
+        --foreground: #0A0A0A;
+        --primary: #0A0A0A;
+        --brand: #0040A8;
         --card: #FFFFFF;
-        --muted-foreground: #5E6169;
+        --muted-foreground: #636363;
         --destructive: #B42318;
-        --border: #E8E8EB;
+        --border: #E8E8EA;
+        --text-sm: 0.875rem;
+        --text-base: 1rem;
         color-scheme: light;
     }
     @page { margin: 15mm; }
@@ -221,7 +239,7 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-sm text-foreground;
     }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;

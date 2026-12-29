@@ -6,10 +6,9 @@ import { formatNumber, measureText, measureTicks, type Measure } from '@/lib/evo
 import { formatDate } from '@/lib/patients';
 import { cn } from '@/lib/utils';
 
-/** Un gris más oscuro en modo oscuro: el de `chart-2` se confunde ahí con el azul. */
 const LINES = [
-  { stroke: 'stroke-primary',                      fill: 'bg-primary' },
-  { stroke: 'stroke-chart-2 dark:stroke-chart-3',  fill: 'bg-chart-2 dark:bg-chart-3' },
+  { stroke: 'stroke-foreground', fill: 'bg-foreground' },
+  { stroke: 'stroke-chart-3',    fill: 'bg-chart-3' },
 ];
 /** Con más, los puntos se encimarían sobre la línea */
 const MAX_DOTS = 40;
@@ -73,7 +72,7 @@ export function EvolutionChart({ measure, timeZone }: { measure: Measure; timeZo
           </svg>
           {points.map(({ values }, index) => (points.length <= MAX_DOTS || index === active || index === points.length - 1) && values.map((value, line) => (
             <span key={`${index}.${line}`} aria-hidden style={{ left: `${xs[index]}%`, top: `${y(value)}%` }}
-              className={cn('absolute -translate-1/2 rounded-full ring-2 ring-card', index === active ? 'size-2.5' : 'size-2', LINES[line].fill)} />
+              className={cn('absolute -translate-1/2 rounded-full ring-2 ring-card', index === active ? 'size-2.5' : 'size-2', LINES[line].fill, line === 0 && index === points.length - 1 && 'bg-brand')} />
           )))}
           {active !== null && (
             <p aria-live="polite" style={{ left: `${xs[active]}%` }}

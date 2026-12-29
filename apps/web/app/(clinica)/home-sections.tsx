@@ -86,7 +86,7 @@ interface OverviewPanelProps {
 export function OverviewPanel({ title, aside, value, label, done, left, progress }: OverviewPanelProps) {
   const total = progress.done + progress.left;
   return (
-    <Panel title={title} aside={aside} className="border-transparent shadow-[0_10px_44px_rgba(0,0,0,0.06)] dark:border-border/60">
+    <Panel title={title} aside={aside}>
       <div>
         <p className="text-4xl leading-none font-medium tracking-[-0.04em] wrap-anywhere">{value}</p>
         <p className="mt-2 text-muted-foreground">{label}</p>
@@ -101,7 +101,7 @@ export function OverviewPanel({ title, aside, value, label, done, left, progress
           ))}
         </dl>
         <div aria-hidden className="flex h-12 gap-2.5">
-          {progress.done > 0 && <span className="bg-linear-to-r from-progress-from from-50% to-progress-to" style={{ width: progress.left > 0 ? `${Math.max((progress.done / total) * 100, 4)}%` : '100%' }} />}
+          {progress.done > 0 && <span className="rounded-md bg-secondary" style={{ width: progress.left > 0 ? `${Math.max((progress.done / total) * 100, 4)}%` : '100%' }} />}
           {(progress.left > 0 || total === 0) && (
             <span className="flex flex-1 justify-between">
               {Array.from({ length: total === 0 ? MAX_LINES : Math.min(progress.left, MAX_LINES) }, (_, index) => <span key={index} className={cn(index === 0 && total > 0 ? 'w-0.5 bg-foreground' : 'w-px bg-chart-4')} />)}
@@ -171,7 +171,7 @@ export function NextPanel({ item, following, when, showProvider, canStart }: Nex
         ) : <p className="text-muted-foreground">Es la última</p>}
         {canStart
           ? <div className="flex flex-wrap gap-2"><OpenEncounterButton target={{ appointmentId: item.id }} label={encounterLabel(item)} /></div>
-          : <AppointmentStatusChip status={status} className="rounded-lg px-3 py-1.5 text-[13px] font-normal" />}
+          : <AppointmentStatusChip status={status} />}
       </div>
     </Panel>
   );
@@ -205,7 +205,7 @@ export function AgendaPanel({ today, timeZone, ofToday, upcoming, featured, show
           ? <AppointmentList items={shown} timeZone={timeZone} showProvider={showProvider} startAs={startAs} />
           : <p className="py-1 text-muted-foreground">{featured ? 'No hay más citas por atender hoy.' : ofToday.length > 0 ? 'No quedan citas para hoy.' : 'No hay citas para hoy.'}</p>}
         {open.length > shown.length && (
-          <Link href="/agenda?vista=dia" className={cn('mt-1 inline-block rounded-sm py-1 font-medium text-primary hover:underline', FOCUS)}>Ver {(open.length - shown.length).toLocaleString('es-MX')} más de hoy</Link>
+          <Link href="/agenda?vista=dia" className={cn('mt-1 inline-block rounded-sm py-1 font-medium hover:underline', FOCUS)}>Ver {(open.length - shown.length).toLocaleString('es-MX')} más de hoy</Link>
         )}
         {finished.length > 0 && (
           <details className="mt-1">
@@ -285,7 +285,7 @@ export function ReceivablePanel({ total, partial, charges }: { total: number; /*
     <Panel title="Por cobrar" link={{ href: '/cobros', label: 'Abrir cobros' }}>
       <div>
         {partial && <p className="mb-1 text-muted-foreground">Más de</p>}
-        <p className="text-[28px] leading-none font-medium tracking-[-0.03em] wrap-anywhere">{formatPrice(total)}</p>
+        <p className="text-3xl leading-none font-medium tracking-[-0.03em] wrap-anywhere">{formatPrice(total)}</p>
       </div>
       {charges.length > 0 ? (
         <ul className="flex flex-col">

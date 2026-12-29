@@ -153,7 +153,7 @@ export function PatientForm({ action, patient, cancelHref }: Props) {
                 <FieldLabel htmlFor="privacyConsent" className="font-normal">
                   <span>
                     El paciente recibió el{' '}
-                    <Link href="/aviso-de-privacidad" target="_blank" className="text-primary underline">aviso de privacidad</Link>{' '}
+                    <Link href="/aviso-de-privacidad" target="_blank" className="link">aviso de privacidad</Link>{' '}
                     y otorgó su consentimiento para el tratamiento de sus datos.
                   </span>
                 </FieldLabel>

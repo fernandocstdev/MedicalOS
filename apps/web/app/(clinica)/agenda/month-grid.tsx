@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { APPOINTMENT_STATUS_LABELS } from '@medicalos/types';
 import { APPOINTMENT_STATUS_STYLES } from '@/components/appointment-status';
+import { STATUS_TONES } from '@/components/status-chip';
 import { capitalize, doctorName, formatLongDate, formatTime, localDateOf, monthDays, WEEK_DAYS, type Appointment } from '@/lib/agenda';
 import { cn } from '@/lib/utils';
 import { AppointmentLink } from './appointment-sheet';
@@ -59,7 +60,7 @@ export function MonthGrid({ month, today, appointments, timeZone, dayHref }: Pro
               {shown.length > 0 && (
                 <ul className="flex flex-col gap-0.5 max-md:hidden">
                   {shown.map((appointment) => {
-                    const { icon: Icon, chip } = APPOINTMENT_STATUS_STYLES[appointment.status];
+                    const { icon: Icon, tone } = APPOINTMENT_STATUS_STYLES[appointment.status];
                     const name = `${appointment.patient.firstName} ${appointment.patient.lastName}`;
                     const time = formatTime(appointment.startsAt, timeZone);
                     const label = [name, time, APPOINTMENT_STATUS_LABELS[appointment.status], doctorName(appointment.provider)].join(' · ');
@@ -67,7 +68,7 @@ export function MonthGrid({ month, today, appointments, timeZone, dayHref }: Pro
                       <li key={appointment.id} className="relative z-10">
                         <AppointmentLink appointment={appointment} title={label} aria-label={label}
                           className="flex h-6 items-center gap-1.5 rounded-md px-1.5 text-xs transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-selected:bg-sidebar-accent">
-                          <Icon aria-hidden className={cn('size-3.5 shrink-0', chip, 'bg-transparent')} strokeWidth={2} />
+                          <Icon aria-hidden className={cn('size-3.5 shrink-0', STATUS_TONES[tone])} strokeWidth={2} />
                           <span className="shrink-0 text-muted-foreground tabular-nums max-lg:hidden">{time}</span>
                           <span className={cn('truncate', outside ? 'text-muted-foreground' : 'font-medium')}>{name}</span>
                         </AppointmentLink>

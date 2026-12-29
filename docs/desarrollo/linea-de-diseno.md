@@ -1,19 +1,19 @@
 # Sistema de diseño
 
-**Versión 1.2** · La norma visual y de experiencia de todas las pantallas de Medical OS: minimalista,
-moderna, limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
+**Versión 2.0** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
 
 ## 1. Filosofía
 
-La interfaz es minimalista, elegante y muy intuitiva. Toma principios (no pantallas) de Fintual, Notion,
-Linear, Stripe y Vercel: simplicidad, jerarquía clara, buen uso del espacio, tipografía limpia y
+La interfaz es minimalista, elegante y muy intuitiva. Toma principios (no pantallas) de Vercel, Notion y
+Apple: simplicidad, jerarquía clara, buen uso del espacio, tipografía limpia y
 componentes discretos.
 
 1. **Minimalismo:** sin elementos visuales innecesarios.
 2. **Claridad:** cada elemento tiene un propósito.
-3. **Neutralidad:** los colores neutros dominan.
+3. **Neutralidad:** blanco, negro y grises; el azul de la marca, solo en detalles mínimos.
 4. **Consistencia:** todos los módulos comparten el mismo lenguaje visual.
 5. **Usabilidad:** las acciones importantes se encuentran rápido.
 6. **Elegancia:** espacio, tipografía y proporción.
@@ -24,83 +24,86 @@ componentes discretos.
 
 ## 2. Color
 
-Base neutra y un solo acento de marca, el azul. La jerarquía sale de diferencias sutiles entre superficies.
+Blanco, negro y grises. Lo importante se distingue por contraste, peso y espacio, no por color.
 
 ### 2.1 Paleta oficial
 
 Los tokens viven en [`globals.css`](../../apps/web/app/globals.css). En los componentes se usa la clase del
 token (`bg-card`, `text-muted-foreground`), nunca un hex.
 
-| Token | Claro | Uso |
-| --- | --- | --- |
-| `background` | `#F4F4F5` | Fondo general, debajo de la barra lateral y la barra superior |
-| `panel` | `#FFFFFF` | Panel principal de la página: títulos, acciones y tarjetas |
-| `card` | `#FFFFFF` | Tarjetas, tablas, inputs, diálogos |
-| `sidebar-accent` | `#E9E9EC` | Pestaña seleccionada; página actual en la ruta; hover de controles de la barra lateral |
-| `foreground` | `#050505` | Texto principal y títulos |
-| `muted-foreground` | `#5E6169` | Texto secundario, etiquetas, metadatos |
-| `subtle-foreground` | `#6B6E76` | Texto de menor jerarquía: niveles anteriores de la ruta de navegación |
-| `muted` | `#F4F4F5` | Hover, pistas de progreso, zonas hundidas |
-| `border` | `#E8E8EB` | Bordes de tarjetas, divisores, separadores de tablas |
-| `primary` | `#0040A8` | Botón principal, enlaces, elementos activos, foco |
-| `secondary` / `accent` | `#D9E8FF` | Chips suaves, selecciones, resaltes (los dos son el mismo valor) |
-| `accent-foreground` | `#072971` | Texto e íconos sobre `secondary` o `accent` |
-| `trend` / `trend-soft` | `#45B35E` / `#EDFBDD` | Solo en el inicio: curva de tendencia y su halo |
-| `progress-from` / `progress-to` | `#FBE4E7` / `#DDF1C8` | Solo en el inicio: bloque de avance |
+| Token | Claro | Oscuro | Uso |
+| --- | --- | --- | --- |
+| `background` / `sidebar` | `#F0F0F2` | `#0B0B0C` | Fondo general y barra lateral |
+| `panel` / `card` | `#FFFFFF` | `#161618` | Panel de la página, tarjetas, campos |
+| `popover` | `#FFFFFF` | `#1F1F22` | Lo que flota: menús, diálogos, panel lateral |
+| `foreground` / `primary` | `#0A0A0A` | `#F2F2F3` | Texto principal; botón principal y lo elegido |
+| `muted-foreground` | `#636363` | `#A1A1A6` | Texto secundario, etiquetas, metadatos |
+| `subtle-foreground` | `#6B6B6B` | `#98989E` | Niveles anteriores de la ruta de navegación |
+| `muted` | `#F4F4F5` | `#212124` | Hover, controles sin borde, zonas hundidas |
+| `secondary` / `accent` | `#EEEEF0` | `#2A2A2D` | Etiquetas, pestaña elegida (los dos son el mismo valor) |
+| `sidebar-accent` | `#E6E6E9` | `#242427` | Buscador y hover de la barra lateral, citas en el calendario |
+| `border` | `#E8E8EA` | `#28282B` | Tarjetas, divisores, separadores de tablas |
+| `input` | `#D4D4D8` | `#38383C` | Borde de campos y de botones secundarios |
+| `brand` / `ring` | `#0040A8` | `#7AA7FF` | Lo que pasa ahora y el foco ([regla](#23-uso-del-azul)) |
+| `destructive` / `destructive-soft` | `#B42318` / `#FDE8E6` | `#FF8A80` / `#341514` | Errores, borrar y plazos legales vencidos |
 
 **Color del logo:** uno solo, `--logo`: negro total en modo claro y blanco total en modo oscuro, símbolo y nombre. No lleva
-los azules de la interfaz ni degradados.
+el azul de la interfaz ni degradados.
 
 ### 2.2 Jerarquía de superficies
 
-1. `background`: fondo de la aplicación.
-2. `panel`: superficie de cada página.
-3. `card`: tarjetas y componentes.
-4. `sidebar-accent`: pestaña seleccionada y página actual en la ruta.
-5. `muted`: interacción y hover.
+1. `background`: fondo de la aplicación y barra lateral.
+2. `panel`: superficie de cada página, con la sombra más tenue (`shadow-panel`).
+3. `card`: tarjetas; mismo blanco que el panel, separadas por su borde.
+4. `muted`: interacción, hover y controles sin borde.
 
 No se inventan otros blancos o grises ni se agregan sombras para separar niveles.
 
-### 2.3 Uso de `primary`
+### 2.3 Uso del azul
+
+`brand` dice "esto está pasando ahora". Nada más.
 
 | Sí | No |
 | --- | --- |
-| Botón principal de la pantalla | Fondos de página, encabezados o barra lateral |
-| Enlaces e indicadores de foco | Tarjetas o bloques decorativos |
-| Íconos de acciones importantes | Todos los íconos |
-| Selección que necesita énfasis | Botones secundarios |
-| Progreso | Gradientes |
+| La consulta en curso | Botones, ni siquiera el principal: van en negro |
+| La línea de la hora actual y el día de hoy en el mes pequeño | Enlaces: se reconocen por el subrayado (`link`) |
+| El último dato de una gráfica | La línea o las barras de una gráfica: van en negro |
+| El anillo de foco | Pestañas, filtros y opciones elegidas |
+| "Tratamiento" en el odontograma | Íconos, títulos, fondos y adornos |
 
-El azul destaca por contraste con los neutros: si todo es azul, deja de destacar.
+Si en una pantalla hay más de dos detalles azules, sobra alguno.
 
 ### 2.4 Uso de `secondary` y `accent`
 
-Resaltes suaves: chips informativos, elementos seleccionados, etiquetas, filtros activos. Siempre con texto e
-íconos en `accent-foreground`. No sustituyen a `primary`.
+Grises suaves con texto en `foreground`: etiquetas de paciente, filtros activos, pestaña elegida. No sustituyen a `primary`.
 
-### 2.5 Colores de estado
+### 2.5 Estados
 
-No son parte de la paleta de marca. Se usan solo para comunicar un estado, nunca como decoración ni para
-diferenciar tarjetas o módulos. Texto de estado sobre su fondo suave, con **ícono y texto** además del color.
+Un estado es **ícono y texto, sin fondo** ([`StatusChip`](../../apps/web/components/status-chip.tsx)). El ícono distingue
+cada estado; el tono solo dice cuánta atención pide.
 
-| Estado | Token | Claro (texto / fondo) | Se usa para |
-| --- | --- | --- | --- |
-| Neutro | `muted-foreground` / `muted` | `#5E6169` / `#F4F4F5` | Borrador, pendiente, sin iniciar |
-| Información | `info` / `info-soft` | `#0040A8` / `#D9E8FF` | Confirmada, en consulta, en revisión |
-| Aviso | `warning` / `warning-soft` | `#8A4B00` / `#FDF0DC` | En espera, por vencer, pago pendiente |
-| Éxito | `success` / `success-soft` | `#17663F` / `#E3F4EA` | Finalizada, pagada |
-| Error | `destructive` / `destructive-soft` | `#B42318` / `#FDE8E6` | Cancelada, no asistió, vencido, alergias |
+| Tono | Color | Se usa para |
+| --- | --- | --- |
+| `quiet` | `muted-foreground` | Ya está resuelto o puede esperar: activo, pagado, cancelado |
+| `strong` | `foreground` | Falta que alguien haga algo: por cobrar, borrador, en espera |
+| `now` | `brand` | Está pasando en este momento: en consulta |
+| `danger` | `destructive` | Se venció un plazo legal (solicitudes ARCO) |
 
 Estados de cita:
 
-| Estado | Color | Ícono (lucide) |
-| --- | --- | --- |
-| Programada | Neutro | `CircleDashed` |
-| Confirmada | Información | `CircleCheck` |
-| En espera | Aviso | `Clock` |
-| En consulta | Información | `CircleDot` |
-| Completada | Éxito | `CircleCheckBig` |
-| Cancelada / No asistió | Error | `CircleX` |
+| Estado | Tono | Ícono (lucide) | En el calendario |
+| --- | --- | --- | --- |
+| Programada | `quiet` | `CircleDashed` | Borde punteado |
+| Confirmada | `quiet` | `CircleCheck` | Fondo gris |
+| En espera | `strong` | `Clock` | Fondo gris |
+| En consulta | `now` | `CircleDot` | Borde y texto azules |
+| Completada | `quiet` | `CircleCheckBig` | Fondo muy suave, texto gris |
+| Cancelada / No asistió | `quiet` | `CircleX` | Fondo muy suave, texto gris |
+
+**Alergias:** etiqueta negra con ícono (`bg-foreground text-background`), igual en la ficha y en la consulta. Es lo más
+contrastado de la pantalla a propósito; nada más usa ese recurso, salvo la severidad "Grave".
+
+**`success` y `warning`** no son estados: quedan para el odontograma y los avisos de un formulario (guardado, revisar).
 
 ### 2.6 Modo oscuro
 
@@ -109,29 +112,26 @@ en este navegador con la cookie `theme` ([`lib/theme.ts`](../../apps/web/lib/the
 raíz pone `class="light"` o `"dark"` en `<html>`; sin clase se sigue la preferencia del sistema.
 
 Los tokens oscuros (`@variant dark` en `globals.css`) ya lo resuelven: un componente que solo usa tokens no
-necesita nada más. El azul se aclara a `#7AA7FF` para conservar el contraste; es una excepción funcional a
-la paleta.
+necesita nada más. El botón principal pasa a blanco con texto negro y el azul se aclara a `#7AA7FF` para
+conservar el contraste.
 
 ## 3. Tipografía
 
-Una sola familia, moderna y neutral: **Inter** (preferida), Geist o, como respaldo, System UI.
+Una sola familia: **Inter**. La letra es chica y pareja; la escala de Tailwind está redefinida en `globals.css`, un paso
+abajo de la original.
 
-| Elemento | Tamaño | Peso |
-| --- | --- | --- |
-| Cifra principal de una tarjeta | 36–52 px | 500 |
-| Heading 1 | 28 px (24 px en móvil) | 500 |
-| Heading 2 | 22–24 px | 500 |
-| Heading 3 | 18–20 px | 500 |
-| Heading 4 | 16 px | 600 |
-| Body | 14–15 px | 400 |
-| Small | 12–13 px | 400 |
-| Button | 14 px | 500 |
-| Label | 13 px | 500 |
+| Elemento | Tamaño | Peso | Clase |
+| --- | --- | --- | --- |
+| Título de página | 20 px | 600 | `text-2xl` (lo pone `PageHeader`) |
+| Cifra principal | 20–28 px | 500–600 | `text-2xl` a `text-4xl` |
+| Título de tarjeta o sección | 13–14 px | 600 | `text-sm` / `text-base` |
+| Texto, botones, navegación | 13 px (14 px en móvil) | 400 / 500 | `text-sm` |
+| Etiquetas, metadatos, estados | 12 px | 400 | `text-xs` |
 
-- Pocos tamaños; sin fuentes decorativas ni textos enormes.
-- Títulos grandes y cifras en peso medio y con espaciado cerrado (`tracking-[-0.03em]`); semibold solo en títulos de 16 px o menos.
-- Separación clara entre título y descripción.
-- La jerarquía sale de tamaño, peso y contraste, no de colores llamativos.
+- La jerarquía sale del peso y del gris, no del tamaño ni del color.
+- Títulos de 20 px o más con espaciado cerrado (`tracking-[-0.02em]`); el texto, sin ajuste.
+- En móvil los campos usan 16 px: con menos, iOS acerca la pantalla al escribir.
+- Los documentos para imprimir (`.paper`) conservan su propia escala, más grande.
 - Cifras y horas con `tabular-nums`. Sin emojis en la interfaz.
 
 ## 4. Espaciado
@@ -154,46 +154,47 @@ Espacio generoso entre secciones, alineaciones consistentes y sin relleno excesi
 
 | Elemento | Radio | Clase |
 | --- | --- | --- |
-| Badges | 6 px | `rounded-md` |
-| Inputs, botones, pestañas, dropdowns | 10 px | `rounded-lg` |
-| Tarjetas | 16 px | `rounded-xl` |
-| Tarjetas del inicio | 24 px | `PANEL` |
-| Modales | 20 px | `rounded-2xl` |
-| Panel de contenido | 24 px | `rounded-3xl` |
+| Casillas | 4 px | `rounded-sm` |
+| Etiquetas, pestañas dentro de otra pieza | 6 px | `rounded-md` |
+| Campos, navegación, bloques de cita | 8 px | `rounded-lg` |
+| Tarjetas, menús | 12 px | `rounded-xl` |
+| Panel de contenido, diálogos | 14 px | `rounded-2xl` |
+| Botones | Cápsula | `rounded-full` |
 
-**Sombras:** muy sutiles (`0 1px 3px rgba(0, 0, 0, 0.05)`) y solo en lo que flota: modales, dropdowns,
-popovers y menús. En tarjetas y contenedores se prefieren el borde y la diferencia de superficie; la excepción es la
-primera tarjeta del inicio.
+**Sombras:** `shadow-panel` en el panel de la página, y una más marcada solo en lo que flota: diálogos, menús y
+panel lateral. Las tarjetas se separan con su borde.
 
 ## 6. Estructura de pantalla
 
 **Barra lateral** (izquierda)
 
-- Vidrio esmerilado: `bg-sidebar` translúcido con `backdrop-blur-2xl` sobre una luz difusa muy tenue (`accent` y
-  `sidebar-glow`), sin borde en escritorio. Es el único efecto de este tipo permitido.
-- Íconos minimalistas y texto en `muted-foreground`; el activo con fondo
-  `card` (`sidebar-accent` en oscuro), sombra `shadow-xs` y texto `foreground`.
-- Dos grupos con título en minúsculas: **Clínica** arriba y **Ajustes** al pie, sobre el nombre y rol de quien usa el sistema.
-- Una sección con varias pantallas se despliega con su flecha y muestra sus subsecciones unidas por una línea
-  (`sidebar-branch`); la sección en la que se está ya aparece abierta. Con la barra abierta se ocultan las pestañas
+- Mismo gris que el fondo, sin borde ni efectos. 224 px de ancho; contraída, 64 px.
+- Arriba, el logo con el nombre de la clínica y **Buscar paciente**, que abre el buscador
+  ([`search-palette.tsx`](../../apps/web/app/(clinica)/search-palette.tsx)) desde cualquier pantalla, también con ⌘K o Ctrl+K.
+- Tres secciones con título en gris: **Consultorio** (Inicio, Agenda, Pacientes), **Administración** (Cobros, Reportes) y
+  **Ajustes** (Bitácora, Solicitudes ARCO, Configuración, Soporte). Cada rol ve solo lo suyo; una sección vacía no sale.
+- La página actual va en `card` con sombra `shadow-xs` y texto `foreground`; en oscuro, en `sidebar-accent`.
+- Una entrada con varias pantallas se despliega con su flecha y muestra sus subsecciones junto a una línea
+  (`sidebar-branch`); aquella en la que se está ya aparece abierta. Con la barra abierta se ocultan las pestañas
   de la página, que repiten lo mismo.
+- Al pie, la cuenta, el nombre y rol, y el cambio entre claro y oscuro.
 - Se contrae a solo íconos y se expande; la elección se guarda en la cookie `sidebar`.
 - Escritorio (≥ 1024 px): completa o contraída. Tablet (768–1023 px): solo íconos. Móvil: panel desplegable.
 
 **Obligatorio:** este es el marco de todas las vistas de la clínica. Lo pone `ClinicShell`; ninguna vista define el suyo.
 
-**Encabezado:** discreto, dentro del panel, sin franja ni borde. Mismo ancho que el contenido. Primero el buscador de pacientes, a la izquierda
-(menos en Pacientes, que tiene el suyo), y a la derecha una píldora con la agenda, el cambio entre claro y oscuro y la cuenta
-(en móvil, solo la cuenta); debajo, la ruta de navegación, que en el inicio no se muestra. En la ruta, los niveles anteriores van en `subtle-foreground`
-y la página actual en `text-foreground/80 font-medium` sobre `sidebar-accent` con `rounded-md`. Empieza con el ícono de
-la sección y todo se separa con `ChevronRight`. No se muestran controles de módulos que aún no existen.
+**Encabezado:** en escritorio no hay; el contenido empieza arriba. En móvil es una fila con menú, logo y buscar.
+
+**Ruta de navegación:** primera línea del panel, menos en el inicio. Los niveles anteriores van en `subtle-foreground`
+y la página actual en `foreground` sobre gris con `rounded-md`. Empieza con el ícono de
+la sección y todo se separa con `ChevronRight`.
 
 **Contenido:** fondo `background`, panel `panel`, superficies `card`; padding consistente y ancho flexible.
 No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar información.
 
 **Registro y configuración inicial:** tienen su propio marco (`OnboardingShell`), con las mismas superficies que la app.
 
-- A la izquierda, sobre el fondo, la guía: qué incluye el registro o los pasos. El actual va en `card` con una barra `primary`;
+- A la izquierda, sobre el fondo, la guía: qué incluye el registro o los pasos. El actual va en `card` con una barra negra;
   los que están listos cambian su ícono por una palomita sobre `secondary`. En tablet los pasos van en una fila arriba y en
   móvil solo se lee el nombre del actual.
 - A la derecha, el panel con un solo paso: ícono, título, descripción y campos sueltos, sin tarjeta.
@@ -205,7 +206,7 @@ No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar
 - A la izquierda, el logo, el símbolo grande sobre sus líneas de construcción y nada más; en tablet y móvil solo queda el
   logo, arriba. Sigue el modo claro u oscuro.
 - A la derecha, el contenido directo en el panel, sin tarjeta, y arriba el enlace para cambiar entre entrar y crear cuenta.
-- Excepciones de estas pantallas: título de 48 px (36 px en móvil) y campos con solo línea inferior. No se usan en otras.
+- Excepciones de estas pantallas: título de 28 px y campos con solo línea inferior. No se usan en otras.
 - El botón principal es el de la app, a todo el ancho y con el mismo alto y radio que los de Apple y Google.
 - Los formularios son los de Clerk; su aspecto sale de `authAppearance`, igual para todos sus pasos.
 - Con la sesión abierta Clerk no dibuja su formulario: toda pantalla que lo use lleva también `SignedInFallback`, que
@@ -217,49 +218,49 @@ No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar
 
 | Tipo | Aspecto | Para | Variante en código |
 | --- | --- | --- | --- |
-| Primary | Fondo `primary`, texto blanco | La acción principal: nuevo paciente, agendar cita, guardar | `default` |
-| Secondary | Fondo `card`, texto `foreground`, borde `border` | Acciones secundarias | `outline` |
-| Ghost | Transparente, sin borde, texto `muted-foreground` | Acciones discretas | `ghost` |
-| Danger | Fondo blanco o rojo muy suave, texto rojo | Acciones destructivas | `destructive` |
+| Primary | Negro con texto blanco (al revés en oscuro) | La acción principal: registrar paciente, agendar cita, guardar | `default` |
+| Secondary | Fondo `card`, borde `input`, texto `foreground` | Acciones secundarias | `outline` |
+| Ghost | Transparente, texto `muted-foreground` | Acciones discretas | `ghost` |
+| Danger | Igual que el secundario, con texto rojo | Acciones destructivas | `destructive` |
 
-Radio de 10 px, peso 500, 36–40 px de alto. Nunca más de un primario en la misma sección.
+En cápsula, peso 500 y 32 px de alto; 40 px donde se toca con el dedo (`pointer-coarse`). Nunca más de un primario en la
+misma sección.
 
-> La variante `secondary` de shadcn es la azul suave. Para un botón secundario se usa `outline`.
+> La variante `secondary` de shadcn es gris sin borde. Para un botón secundario se usa `outline`.
 
 ### 7.2 Inputs y formularios
 
-- Fondo `card`, borde `border`, 38–42 px de alto, radio de 10 px, foco en `primary`.
-- Label siempre visible, placeholder en tono secundario, errores discretos.
+- Fondo `card`, borde `input`, 36 px de alto (44 px con el dedo), radio de 8 px, foco azul (`ring`).
+- Label siempre visible, de 12 px y en gris; placeholder en tono secundario, errores discretos.
 - Campos relacionados agrupados con espacio y títulos pequeños.
 
 ### 7.3 Tarjetas
 
-- Fondo `card`, borde `border`, padding de 16–24 px, radio de 16 px, sin sombras fuertes.
+- Fondo `card`, borde `border`, padding de 20 px, radio de 12 px, sin sombra.
 - Agrupan información relacionada; no hay una tarjeta por dato.
 
 ### 7.4 Tablas
 
-- Encabezado con fondo `card` o `panel`, nunca de color. Texto de 13–14 px.
+- Encabezado sin fondo, de 12 px y en gris. Texto de 13 px. Dentro de una tarjeta, 16 px a cada lado.
 - Separadores horizontales discretos, sin bordes verticales. Filas cómodas, hover en `muted`. Una lista que es toda la
   pantalla va sin tarjeta ([Pacientes y Médicos](#10-módulos-clínicos)).
 - Acciones al final de cada fila y paginación minimalista.
 
-### 7.5 Badges y estados
+### 7.5 Etiquetas y estados
 
-Pequeños y discretos: fondo suave, texto con contraste suficiente, radio de 6 px. Los informativos y de
-selección usan `secondary` con `accent-foreground`; los demás, los [colores de estado](#25-colores-de-estado).
+Las etiquetas (paciente, filtros) van en `secondary`, 12 px y radio de 6 px. Los estados no llevan fondo: siguen
+los [tonos de estado](#25-estados).
 
 ### 7.6 Modales y diálogos
 
-- Fondo `card`, borde suave, sombra discreta, radio de 20 px.
+- Fondo `popover`, sombra, radio de 14 px; borde solo en oscuro.
 - Título claro, descripción breve y acciones al final. Tamaño contenido.
 - Un formulario extenso va en página completa o panel lateral.
 
 ## 8. Iconografía
 
 [Lucide](https://lucide.dev) (`lucide-react`) es la única biblioteca. Íconos outline de trazo uniforme
-(`strokeWidth={1.75}`), de 16–20 px, en `muted-foreground`; `primary` solo para estados activos o acciones
-destacadas. Nada detallado, multicolor o ilustrativo.
+(`strokeWidth={1.75}`), de 14–16 px, en `muted-foreground`; `foreground` solo en lo activo. Nada detallado, multicolor o ilustrativo.
 
 ## 9. Dashboard
 
@@ -268,25 +269,20 @@ Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pa
 - **Es el día a día.** Cuatro tarjetas en dos columnas (3 a 4): cuántas citas hay y cuántas faltan, tres cifras, a quién
   toca y una curva. Debajo, una sola fila con los pendientes y la lista de citas. El análisis completo vive en
   Reportes. Se actualiza solo mientras está a la vista.
-- **Saludo** de 28 px, sin descripción, y un solo botón: **Nuevo**, en `foreground`, con las acciones rápidas del rol.
-  Es la única pantalla con el botón principal en negro; en las demás sigue siendo `primary`.
-- **Escala compacta:** texto de 14 px, títulos de tarjeta de 16 px, cifra principal de 36 px y las demás de 20–28 px;
-  íconos de 16 px y controles de 36 px. En pantallas táctiles los controles crecen a 44 px (`pointer-coarse`).
-- **Tarjetas** con radio de 24 px, borde apenas visible y padding de 20–24 px (`panel-styles.ts`). Solo la primera
-  lleva sombra, muy difusa y sin borde. Una sola idea por tarjeta y un solo tipo de control en la esquina: el periodo
-  (`PeriodSelect`) o botones redondos.
+- **Saludo** de 20 px, sin descripción, y un solo botón: **Nuevo**, con las acciones rápidas del rol.
+- **Escala:** texto y títulos de tarjeta de 13 px, cifras de 20–28 px, íconos de 16 px y controles de 32 px, que
+  crecen a 44 px donde se toca con el dedo.
+- **Tarjetas** como las demás (`panel-styles.ts`). Una sola idea por tarjeta y un solo tipo de control en la esquina: el
+  periodo (`PeriodSelect`) o botones redondos.
 - **Periodo:** se elige por tarjeta, se guarda en la URL y cambia solo esa tarjeta.
-- Cifras hermanas en recuadros `muted` de 20 px de radio (`TilesPanel`): etiqueta, cifra y contra qué se compara.
-- Quien da consulta inicia la de su siguiente paciente desde ahí; es su acción principal y va en `primary`.
-- Una cifra comparada dice siempre contra qué (`Delta`): flecha, cambio y periodo. Verde o rojo según convenga, no
-  según suba o baje. Sin datos previos, se dice.
-- **Colores propios del inicio:** `trend` y `trend-soft` para la curva y su halo; `progress-from` y `progress-to` para
-  el avance. Son decorativos: ningún texto los usa ni significan un estado. No se usan en otras pantallas.
-- En las demás gráficas, neutros con `primary` solo en la serie principal. Rojo y ámbar, solo para estados. Toda
+- Cifras hermanas en recuadros `muted` (`TilesPanel`): etiqueta, cifra y contra qué se compara.
+- Quien da consulta inicia la de su siguiente paciente desde ahí; es su acción principal.
+- Una cifra comparada dice siempre contra qué (`Delta`): flecha, cambio y periodo, sin verde ni rojo. Sin datos previos, se dice.
+- **Gráficas** en negro y grises (`chart-1` a `chart-5`), con el último dato en azul. Toda
   gráfica tiene sus cifras en texto o en una tabla para lectores de pantalla.
 - **Evolución clínica** (`EvolutionChart`): una medición a la vez, con la separación real entre fechas y un eje que no
   parte de cero pero abarca al menos 5 % del valor, para no exagerar cambios mínimos. Las escalas van completas. El
-  cambio se dice sin verde ni rojo: si es bueno o malo lo decide el profesional.
+  cambio se dice sin juzgarlo: si es bueno o malo lo decide el profesional.
 
 ## 10. Módulos clínicos
 
@@ -297,7 +293,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 | **Pacientes** | Listado limpio, búsqueda visible, filtros discretos, lo importante a la vista, perfil por secciones |
 | **Expediente** | Apartados y pestañas cuando convenga; jerarquía entre antecedentes, diagnósticos, tratamientos y notas; sin mostrar todo a la vez; identificación del paciente siempre visible |
 | **Consultas** | Campos agrupados por contexto, secciones diferenciadas, acciones principales visibles, estado de guardado claro |
-| **Agenda** | Calendario minimalista, divisiones suaves, eventos con colores de estado discretos, `primary` para selección y acciones, citas legibles |
+| **Agenda** | Calendario minimalista, divisiones suaves, citas en gris que se distinguen por su ícono y borde, azul solo en la que está en curso |
 
 **Lista de pacientes en detalle** (la de médicos sigue las mismas reglas; abajo, sus diferencias)
 
@@ -307,10 +303,9 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   un menú y se aplica con un botón. El ícono, el texto y el botón del buscador van en fila, no encimados con `absolute`.
 - **Filtros activos** a la vista, en chips `secondary` que se quitan uno por uno, y Quitar filtros. Uno inválido se avisa y
   no se aplica.
-- **Fila:** fotografía redonda de 40 px o, si no hay, la inicial del apellido sobre `muted`; nombre en `foreground` (no en
-  azul), con expediente y etiquetas debajo. Toda la fila abre la ficha y se resalta
-  con esquinas de 10 px; el teléfono se puede seleccionar. Quien no abre fichas no ve resalte.
-- **Estatus** en un chip con ícono: Activo (éxito, `CircleCheck`), Nuevo (información, `CirclePlus`) e Inactivo (neutro,
+- **Fila:** fotografía redonda de 40 px o, si no hay, la inicial del apellido sobre `muted`; nombre en `foreground`, con expediente y etiquetas debajo. Toda la fila abre la ficha y se resalta
+  con esquinas de 8 px; el teléfono se puede seleccionar. Quien no abre fichas no ve resalte.
+- **Estatus:** Activo (`quiet`, `CircleCheck`), Nuevo (`strong`, `CirclePlus`) e Inactivo (`quiet`,
   `CircleX`). Se calcula, no se captura ([regla](../api/referencia.md#get-patients)).
 - **Paginación** al centro, con el mismo control de flechas que la agenda; solo sale si hay más de una página.
 - En móvil quedan paciente y estatus, con la edad junto al expediente y el teléfono bajo el estatus.
@@ -320,7 +315,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - Mismas filas, círculo, estatus y encabezado que la de pacientes. La cédula va bajo el nombre.
 - Sin buscador ni filtros: los planes admiten hasta diez médicos y caben en una pantalla.
 - El círculo lleva la inicial del nombre; todavía no se guarda la fotografía del médico.
-- **Estatus:** Activo (éxito, `CircleCheck`), Ausente (neutro, `CircleMinus`) y Sin horario (aviso, `CircleAlert`). Se
+- **Estatus:** Activo (`quiet`, `CircleCheck`), Ausente (`quiet`, `CircleMinus`) y Sin horario (`strong`, `CircleAlert`). Se
   calcula, no se captura ([regla](../api/referencia.md#get-providers)).
 - En móvil, la especialidad va bajo el nombre y la duración de la consulta bajo el estatus.
 
@@ -339,17 +334,17 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   pantalla que se ensancha más que las demás.
 - Junto al título va una hoja de calendario con la fecha (decorativa; no sale en móvil).
 - Abre en la semana. En pantallas angostas, el día de hoy queda a la vista.
-- **Cita:** fondo suave y translúcido del estado, sin borde, con el nombre en el color del estado y su ícono; la etiqueta
-  completa aparece si cabe. Mientras su detalle está abierto lleva anillo `primary`.
+- **Cita:** el aspecto de su [estado](#25-estados), con el nombre y su ícono; la etiqueta
+  completa aparece si cabe. Mientras su detalle está abierto lleva anillo negro.
 - **Detalle de la cita:** el clic lo abre en un panel a la derecha (en móvil, desde abajo), en cualquier vista: paciente,
   estado, horario, médico, motivo y teléfono. Abajo, una acción principal a todo el ancho y las demás en dos
   columnas con ícono; cancelar va en `destructive` y pide confirmación. La página completa queda en "Cita completa".
 - **Espacio libre:** en blanco; se revela al pasar el cursor o con el teclado. Con el dedo se ve siempre, discreto.
-- **Hoy:** en semana, subrayado en `foreground`; en mes, el número en un círculo `primary`. La hora actual es una línea
-  `foreground` de lado a lado con la hora en su columna.
+- **Hoy:** en semana, subrayado en `foreground`; en mes, el número en un círculo negro. La hora actual es una línea
+  `brand` de lado a lado con la hora en su columna.
 - **Columna izquierda** (desde 1280 px, menos en mes), en dos tarjetas: el mes para saltar de fecha, con un punto en los días con citas, y las
   siguientes citas por atender.
-- **Mes:** hasta tres citas por día (cuatro si solo sobra una) y "+N más", sin fondo: el ícono lleva el color del estado. El
+- **Mes:** hasta tres citas por día (cuatro si solo sobra una) y "+N más", sin fondo: el ícono dice el estado. El
   resto de la celda lleva a ese día. En móvil queda solo cuántas hay.
 
 ## 11. Estados e interacción
@@ -397,9 +392,9 @@ El minimalismo nunca compromete la legibilidad.
 
 ## 15. Qué evitar
 
-- Gradientes decorativos (salvo la luz difusa de la barra lateral y el avance y la curva del inicio), colores saturados en superficies grandes y sombras pronunciadas.
-- Bordes excesivamente redondeados (salvo las tarjetas del inicio) y tarjetas para todo.
-- Muchos colores en una pantalla, colores arbitrarios por módulo u otros tonos de azul sin razón funcional.
+- Gradientes, desenfoques, colores saturados en superficies grandes y sombras pronunciadas.
+- Títulos enormes, tarjetas muy redondeadas y tarjetas para todo.
+- Azul fuera de [sus usos](#23-uso-del-azul), estados con fondo de color y colores por módulo.
 - Íconos multicolor, tipografías decorativas, botones grandes sin necesidad, animaciones excesivas.
 - Información duplicada, interfaces sobrecargadas y decoración sin función.
 - Diseños que parezcan una plantilla genérica de dashboard.
@@ -441,6 +436,8 @@ agrega nada solo para que una pantalla parezca más completa.
 | Gráfica de barras, curva de tendencia | [`bar-chart.tsx`](../../apps/web/components/bar-chart.tsx), [`trend-line.tsx`](../../apps/web/components/trend-line.tsx) |
 | Mediciones de un paciente en el tiempo | [`evolution-chart.tsx`](../../apps/web/components/evolution-chart.tsx) |
 | Citas por día de la semana y hora | [`hour-heatmap.tsx`](../../apps/web/components/hour-heatmap.tsx) |
+| Buscador de pacientes (⌘K) | [`search-palette.tsx`](../../apps/web/app/(clinica)/search-palette.tsx) |
+| Estado de cualquier cosa: ícono, texto y tono | [`status-chip.tsx`](../../apps/web/components/status-chip.tsx) |
 | Estado de una cita | [`appointment-status.tsx`](../../apps/web/components/appointment-status.tsx) |
 | Fotografía redonda o iniciales de una persona | [`person-avatar.tsx`](../../apps/web/components/person-avatar.tsx) |
 | Fila de una lista que se abre completa | [`row-link.tsx`](../../apps/web/components/row-link.tsx) |
@@ -457,7 +454,8 @@ agrega nada solo para que una pantalla parezca más completa.
 - [ ] Un solo botón primario por sección.
 - [ ] Solo tokens: ningún hex ni `text-gray-*` / `bg-blue-*`.
 - [ ] Radios, tamaños y espaciado de este documento.
-- [ ] Estados con ícono, texto y color.
+- [ ] Estados con `StatusChip`: ícono y texto, sin fondo.
+- [ ] Azul solo en lo que pasa ahora y en el foco.
 - [ ] Estados vacío, de carga y de error.
 - [ ] Se ve bien a 375, 768 y 1280 px, en claro y oscuro.
 - [ ] Se puede usar con teclado y el foco se ve.

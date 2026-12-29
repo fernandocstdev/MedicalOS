@@ -1,20 +1,14 @@
 import { CircleAlertIcon, CircleCheckIcon, CircleMinusIcon, type LucideIcon } from 'lucide-react';
 import { PROVIDER_STATUS_LABELS, type ProviderStatusName } from '@medicalos/types';
-import { cn } from '@/lib/utils';
+import { StatusChip, type StatusTone } from '@/components/status-chip';
 
-const STYLES: Record<ProviderStatusName, { icon: LucideIcon; chip: string }> = {
-  ACTIVE:      { icon: CircleCheckIcon, chip: 'bg-success-soft text-success' },
-  ABSENT:      { icon: CircleMinusIcon, chip: 'bg-muted text-muted-foreground' },
-  NO_SCHEDULE: { icon: CircleAlertIcon, chip: 'bg-warning-soft text-warning' },
+const STYLES: Record<ProviderStatusName, { icon: LucideIcon; tone: StatusTone }> = {
+  ACTIVE:      { icon: CircleCheckIcon, tone: 'quiet' },
+  ABSENT:      { icon: CircleMinusIcon, tone: 'quiet' },
+  NO_SCHEDULE: { icon: CircleAlertIcon, tone: 'strong' },
 };
 
-/** Estatus de un médico: ícono + texto + color. */
+/** Estatus de un médico: ícono + texto. */
 export function ProviderStatusChip({ status }: { status: ProviderStatusName }) {
-  const { icon: Icon, chip } = STYLES[status];
-  return (
-    <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap', chip)}>
-      <Icon aria-hidden className="size-3.5" strokeWidth={1.75} />
-      {PROVIDER_STATUS_LABELS[status]}
-    </span>
-  );
+  return <StatusChip {...STYLES[status]}>{PROVIDER_STATUS_LABELS[status]}</StatusChip>;
 }

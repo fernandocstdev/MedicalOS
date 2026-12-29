@@ -25,13 +25,13 @@ export const clerkAppearance: ProviderProps['appearance'] = {
     colorWarning:           'var(--warning)',
     colorRing:              'var(--ring)',
     fontFamily:             'var(--font-sans)',
-    fontSize:               '0.875rem',
+    fontSize:               '0.8125rem',
     borderRadius:           '0.5rem',
   },
 };
 
 // Una línea en vez de recuadro; Clerk dibuja los bordes con sombras y aquí son bordes
-const LINE_INPUT = 'h-11 rounded-none border-0 border-b border-muted-foreground/40 bg-transparent px-0 text-base shadow-none transition-colors duration-150 hover:border-foreground focus:border-primary focus:shadow-[0_1px_0_0_var(--primary)] aria-invalid:border-destructive';
+const LINE_INPUT = 'h-11 rounded-none border-0 border-b border-muted-foreground/40 bg-transparent px-0 text-[16px] shadow-none md:text-sm transition-colors duration-150 hover:border-foreground focus:border-primary focus:shadow-[0_1px_0_0_var(--primary)] aria-invalid:border-destructive';
 // Arriba a la derecha del panel de `AuthShell`: por eso nada entre el panel y este enlace lleva `position`
 const PANEL_CORNER = 'absolute top-7 right-5 m-0 p-0 sm:right-10 lg:top-9 lg:right-12';
 
@@ -45,12 +45,12 @@ export const authAppearance: ProviderProps['appearance'] = {
     cardBox:           'static flex w-full max-w-full flex-1 flex-col overflow-visible rounded-none border-0 bg-transparent shadow-none',
     card:              'static justify-start gap-8 overflow-visible rounded-none border-0 bg-transparent p-0 pt-14 text-left shadow-none lg:pt-[max(3.5rem,calc(50vh-22rem))]',
     header:            'items-start gap-2 text-left',
-    headerTitle:       'text-left text-4xl leading-tight font-medium tracking-[-0.04em] text-balance sm:text-5xl',
+    headerTitle:       'text-left text-4xl font-semibold tracking-[-0.03em] text-balance',
     headerSubtitle:    'text-left',
     formFieldInput:    LINE_INPUT,
-    formButtonPrimary: 'h-11 rounded-lg border-0 bg-primary text-sm font-medium text-primary-foreground shadow-none transition-colors duration-150 hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 after:hidden',
+    formButtonPrimary: 'h-10 rounded-full border-0 bg-primary text-sm font-medium text-primary-foreground shadow-none transition-colors duration-150 hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 after:hidden',
     buttonArrowIcon:   'hidden',
-    socialButtonsBlockButton: 'h-11 rounded-lg border border-input shadow-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+    socialButtonsBlockButton: 'h-10 rounded-full border border-input shadow-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
     footer:            'static m-0 mt-auto bg-transparent bg-none p-0',
     footerAction__signIn: PANEL_CORNER,
     footerAction__signUp: PANEL_CORNER,

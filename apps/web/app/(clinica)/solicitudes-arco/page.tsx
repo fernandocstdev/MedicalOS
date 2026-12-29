@@ -77,7 +77,7 @@ export default async function ArcoRequestsPage(props: PageProps<'/solicitudes-ar
               {requests.map((request) => (
                 <TableRow key={request.id}>
                   <TableCell className="pl-4">
-                    <Link href={`/solicitudes-arco/${request.id}`} className="font-medium text-primary hover:underline">
+                    <Link href={`/solicitudes-arco/${request.id}`} className="font-medium hover:underline">
                       {personName(request.patient)}
                     </Link>
                     {request.patient.deleted && <span className="ml-2 text-xs text-muted-foreground">(dado de baja)</span>}

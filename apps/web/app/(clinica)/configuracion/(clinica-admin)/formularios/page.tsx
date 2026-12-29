@@ -15,9 +15,9 @@ export default async function FormsPage() {
     <>
       <PageHeader
         title="Formularios"
-        description={<>Los campos que se llenan en la consulta, además de la nota. Dependen de la especialidad de cada médico, que se elige en <Link href="/agenda/medicos" className="text-primary hover:underline">Médicos</Link>.</>}
+        description={<>Los campos que se llenan en la consulta, además de la nota. Dependen de la especialidad de cada médico, que se elige en <Link href="/agenda/medicos" className="link">Médicos</Link>.</>}
       />
-      <Card className="py-0">
+      <Card className="py-0 [&_tr>*:first-child]:pl-4 [&_tr>*:last-child]:pr-4">
         <Table>
           <TableHeader>
             <TableRow>

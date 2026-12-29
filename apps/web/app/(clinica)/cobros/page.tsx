@@ -52,7 +52,7 @@ export default async function ChargesPage(props: PageProps<'/cobros'>) {
                 return (
                   <li key={quote.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <span className="min-w-0 wrap-anywhere">
-                      <Link href={`/presupuestos/${quote.id}`} className="font-medium text-primary hover:underline">{name}</Link>
+                      <Link href={`/presupuestos/${quote.id}`} className="font-medium hover:underline">{name}</Link>
                       <span className="block text-muted-foreground tabular-nums">Presupuesto {formatFolio(quote.folio)} · {quote.concept}</span>
                     </span>
                     <span className="flex flex-wrap items-center gap-3 tabular-nums">
@@ -85,7 +85,7 @@ export default async function ChargesPage(props: PageProps<'/cobros'>) {
               {charges.map((charge) => (
                 <TableRow key={charge.id}>
                   <TableCell className="pl-4">
-                    <Link href={`/cobros/${charge.id}`} className="font-medium text-primary hover:underline">{charge.patient.firstName} {charge.patient.lastName}</Link>
+                    <Link href={`/cobros/${charge.id}`} className="font-medium hover:underline">{charge.patient.firstName} {charge.patient.lastName}</Link>
                   </TableCell>
                   <TableCell className="hidden max-w-64 truncate sm:table-cell">{charge.concept}</TableCell>
                   <TableCell className="hidden tabular-nums md:table-cell">{formatDateTime(charge.createdAt, me.tenant.timezone)}</TableCell>

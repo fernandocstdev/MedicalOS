@@ -50,7 +50,7 @@ export default async function UserPage(props: PageProps<'/configuracion/usuarios
         {user.providerId && (
           <p className="text-sm text-muted-foreground">
             Tiene perfil de médico. Su horario y especialidad se editan en{' '}
-            <Link href={`/agenda/medicos/${user.providerId}`} className="text-primary hover:underline">Agenda → Médicos</Link>.
+            <Link href={`/agenda/medicos/${user.providerId}`} className="link">Agenda → Médicos</Link>.
           </p>
         )}
 

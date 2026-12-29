@@ -21,7 +21,7 @@ export default async function UsersPage() {
         description="Quién del equipo entra a MedicalOS y con qué rol. Cada persona usa su propia cuenta."
         actions={<Button asChild><Link href="/configuracion/usuarios/nuevo"><PlusIcon /> Invitar</Link></Button>}
       />
-      <Card className="py-0">
+      <Card className="py-0 [&_tr>*:first-child]:pl-4 [&_tr>*:last-child]:pr-4">
         <Table>
           <TableHeader>
             <TableRow>
@@ -35,7 +35,7 @@ export default async function UsersPage() {
             {users.map((user) => (
               <TableRow key={user.id}>
                 <TableCell>
-                  <Link href={`/configuracion/usuarios/${user.id}`} className="font-medium text-primary hover:underline">
+                  <Link href={`/configuracion/usuarios/${user.id}`} className="font-medium hover:underline">
                     {user.firstName} {user.lastName}
                   </Link>
                   {user.id === me.user.id && <span className="ml-1.5 text-xs text-muted-foreground">(tú)</span>}

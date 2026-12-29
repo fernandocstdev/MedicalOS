@@ -83,7 +83,7 @@ export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id
             <CardTitle>Servicios</CardTitle>
             <CardDescription>
               Sin servicio, la cita dura la consulta estándar ({formatDuration(provider.defaultDuration)}).
-              {isAdmin && <> Los servicios se asignan en <Link href="/configuracion/servicios" className="text-primary hover:underline">Configuración</Link>.</>}
+              {isAdmin && <> Los servicios se asignan en <Link href="/configuracion/servicios" className="link">Configuración</Link>.</>}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -120,7 +120,7 @@ export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id
               <CardTitle>Perfil</CardTitle>
               <CardDescription>
                 Los campos de la consulta dependen de la especialidad. Se cambian en{' '}
-                <Link href="/configuracion/formularios" className="text-primary hover:underline">Configuración → Formularios</Link>.
+                <Link href="/configuracion/formularios" className="link">Configuración → Formularios</Link>.
               </CardDescription>
             </CardHeader>
             <CardContent>
