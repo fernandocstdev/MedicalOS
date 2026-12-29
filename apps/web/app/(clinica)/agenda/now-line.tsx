@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { formatTime, minutesOfDay } from '@/lib/agenda';
+import { minutesOfDay } from '@/lib/agenda';
 
 interface Props {
   /** Hora del servidor al cargar: la primera pintura coincide con la del navegador */
@@ -13,7 +13,7 @@ interface Props {
   pxPerMinute: number;
 }
 
-/** Línea de la hora actual, de lado a lado, con la hora en su columna. Avanza sola; al abrir, se desplaza hasta ella y hasta el día de hoy. */
+/** Línea de la hora actual en la columna de hoy. Avanza sola; al abrir, el calendario se desplaza hasta ella y hasta el día de hoy. */
 export function NowLine({ now, timeZone, start, end, pxPerMinute }: Props) {
   const [iso, setIso] = useState(now);
   const line = useRef<HTMLDivElement>(null);
@@ -37,11 +37,8 @@ export function NowLine({ now, timeZone, start, end, pxPerMinute }: Props) {
   const minutes = minutesOfDay(iso, timeZone);
   if (minutes < start || minutes > end) return <div ref={line} hidden />;
   return (
-    <div ref={line} aria-hidden className="absolute inset-x-0 h-0" style={{ top: `${((minutes - start) * pxPerMinute) / 16}rem` }}>
-      <div className="absolute inset-x-0 z-20 h-px bg-brand" />
-      <span className="sticky left-1 z-30 block w-fit -translate-y-1/2 rounded-full bg-brand px-1.5 py-0.5 text-xs font-medium text-background tabular-nums">
-        {formatTime(iso, timeZone)}
-      </span>
+    <div ref={line} aria-hidden className="pointer-events-none absolute inset-x-0 z-[5] h-px bg-brand" style={{ top: `${((minutes - start) * pxPerMinute) / 16}rem` }}>
+      <span className="absolute -top-[3.5px] -left-1 size-2 rounded-full bg-brand" />
     </div>
   );
 }

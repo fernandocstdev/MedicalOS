@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 
 interface Props {
-  /** Parámetro de la URL que cambia (`medico`, `sucursal`) */
+  /** Parámetro de la URL que cambia (`medico`, `sucursal`, `vista`) */
   param:   string;
   label:   string;
   options: { value: string; label: string }[];
@@ -21,7 +21,8 @@ export function UrlSelect({ param, label, options, value }: Props) {
     <NativeSelect
       aria-label={label}
       value={value}
-      className="w-full sm:w-64 [&_select]:border-transparent [&_select]:bg-muted/60 dark:[&_select]:bg-muted"
+      size="sm"
+      className="w-full sm:w-auto sm:max-w-64 [&_select]:border-transparent [&_select]:bg-muted"
       onChange={(event) => {
         const next = new URLSearchParams(params);
         next.set(param, event.target.value);
