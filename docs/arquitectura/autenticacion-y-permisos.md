@@ -156,7 +156,7 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `GET /patients/:id/changes` | ✓ | ✓ | — | — | — |
 | `GET /patient-tags` | ✓ | ✓ | ✓ | ✓ | — |
 | `POST /patient-tags`, `PATCH`/`DELETE /patient-tags/:id` | ✓ | — | — | — | — |
-| `GET /patients/:id/encounters`, `POST /encounters`, `GET /encounters/:id`, `POST`/`DELETE /encounters/:id/vital-signs` | Ver abajo | Ver abajo | — | — | — |
+| `GET /patients/:id/encounters`, `GET /patients/:id/evolution`, `POST /encounters`, `GET /encounters/:id`, `POST`/`DELETE /encounters/:id/vital-signs` | Ver abajo | Ver abajo | — | — | — |
 | `PATCH /encounters/:id`, `POST /encounters/:id/signature`, `POST /encounters/:id/addenda` | Ver abajo | Ver abajo | — | — | — |
 | `GET /patients/:id/dental-chart` | ✓ | ✓ (no Enfermería) | — | — | — |
 | `POST`/`DELETE /encounters/:id/dental-chart…` | Ver abajo | Ver abajo | — | — | — |
@@ -196,6 +196,9 @@ El rol solo abre la puerta; qué se lee o edita se decide por consulta
 | Enfermería | Signos vitales, antes de firmar | Solo que existe |
 
 El odontograma lo leen Médico y Administrador, y lo cambia quien atiende una consulta dental antes de firmarla.
+
+La evolución sigue la misma tabla: Enfermería ve las gráficas de signos vitales y no las del formulario, y lo medido en
+una consulta confidencial solo aparece a quien puede leerla.
 
 Los documentos (recetas, constancias) los lee quien lee completa la consulta, los emite quien la atiende y
 los cancela quien podría agregarle una adenda.

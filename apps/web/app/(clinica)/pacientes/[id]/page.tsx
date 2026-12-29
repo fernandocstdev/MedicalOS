@@ -19,12 +19,14 @@ import type { DocumentSummary } from '@/lib/documents';
 import type { PatientFile } from '@/lib/files';
 import { defaultDentition, type DentalEntry } from '@/lib/dental';
 import type { SpecialtyRecord } from '@/lib/encounters';
+import { measureGroups, type Evolution } from '@/lib/evolution';
 import { ageText, formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, SEX_LABELS, type PatientTag } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { OpenEncounterButton } from '../../consultas/open-button';
 import { DeletePatientButton } from './delete-button';
 import { DentalCard } from './dental-card';
 import { EncountersCard } from './encounters-card';
+import { EvolutionCard } from './evolution-card';
 import { FilesCard } from './files-card';
 import { loadPatient } from './load';
 import { AllergiesCard, MedicationsCard } from './medical-lists';
@@ -42,7 +44,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
   const seesMedical = hasRole(me.user.role, MEDICAL_INFO_ROLES);
   const seesBilling   = hasRole(me.user.role, BILLING_READ_ROLES);
   const seesDocuments = hasRole(me.user.role, ENCOUNTER_WRITE_ROLES);
-  const [appointments, arcoRequests, medical, specialtyRecords, documents, charges, tags, files, dentalEntries] = await Promise.all([
+  const [appointments, arcoRequests, medical, specialtyRecords, documents, charges, tags, files, dentalEntries, evolution] = await Promise.all([
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
@@ -56,7 +58,9 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
     apiFetch<PatientTag[]>('/patient-tags'),
     apiFetch<PatientFile[]>(`/patients/${encodeURIComponent(patient.id)}/files`),
     seesDocuments ? apiFetch<DentalEntry[]>(`/patients/${encodeURIComponent(patient.id)}/dental-chart`) : Promise.resolve([]),
+    seesMedical ? apiFetch<Evolution>(`/patients/${encodeURIComponent(patient.id)}/evolution`) : Promise.resolve(null),
   ]);
+  const measures = evolution ? measureGroups(evolution) : [];
   const today = todayIn(me.tenant.timezone);
   // Instantes (aceptación, oposición, alta) → fecha en la zona de la clínica, no en UTC
   const localDay = (iso: string) => formatDate(localDateOf(iso, me.tenant.timezone));
@@ -173,6 +177,8 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
       )}
 
       {seesMedical && <EncountersCard records={specialtyRecords} timeZone={me.tenant.timezone} />}
+
+      {measures.length > 0 && <EvolutionCard groups={measures} timeZone={me.tenant.timezone} />}
 
       {dentalEntries.length > 0 && (
         <DentalCard patientId={patient.id} entries={dentalEntries} files={files.filter(({ tooth }) => tooth !== null)} timeZone={me.tenant.timezone}
