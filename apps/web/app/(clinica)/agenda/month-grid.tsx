@@ -67,10 +67,10 @@ export function MonthGrid({ month, today, appointments, timeZone, dayHref }: Pro
                     return (
                       <li key={appointment.id} className="relative z-10">
                         <AppointmentLink appointment={appointment} title={label} aria-label={label}
-                          className="flex h-6 items-center gap-1.5 rounded-md px-1.5 text-xs transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-selected:bg-sidebar-accent">
-                          <Icon aria-hidden className={cn('size-3.5 shrink-0', STATUS_TONES[tone])} strokeWidth={2} />
-                          <span className="shrink-0 text-muted-foreground tabular-nums max-lg:hidden">{time}</span>
-                          <span className={cn('truncate', outside ? 'text-muted-foreground' : 'font-medium')}>{name}</span>
+                          className={cn('flex h-6 items-center gap-1.5 rounded-md px-1.5 text-xs transition-[filter] duration-150 outline-none hover:brightness-[0.97] focus-visible:ring-2 focus-visible:ring-ring data-selected:ring-2 data-selected:ring-foreground dark:hover:brightness-125', STATUS_TONES[tone])}>
+                          <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2} />
+                          <span className="shrink-0 tabular-nums max-lg:hidden">{time}</span>
+                          <span className={cn('truncate', !outside && 'font-medium')}>{name}</span>
                         </AppointmentLink>
                       </li>
                     );

@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.1** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.2** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -13,7 +13,7 @@ componentes discretos.
 
 1. **Minimalismo:** sin elementos visuales innecesarios.
 2. **Claridad:** cada elemento tiene un propósito.
-3. **Neutralidad:** blanco, negro y grises; el azul de la marca, solo en detalles mínimos.
+3. **Neutralidad:** blanco, negro y grises; el azul de la marca, solo en detalles mínimos, y color en los estados.
 4. **Consistencia:** todos los módulos comparten el mismo lenguaje visual.
 5. **Usabilidad:** las acciones importantes se encuentran rápido.
 6. **Elegancia:** espacio, tipografía y proporción.
@@ -41,7 +41,7 @@ token (`bg-card`, `text-muted-foreground`), nunca un hex.
 | `subtle-foreground` | `#6B6B6B` | `#98989E` | Niveles anteriores de la ruta de navegación |
 | `muted` | `#F4F4F5` | `#212124` | Hover, controles sin borde, zonas hundidas |
 | `secondary` / `accent` | `#EEEEF0` | `#2A2A2D` | Etiquetas, pestaña elegida (los dos son el mismo valor) |
-| `sidebar-accent` | `#E6E6E9` | `#242427` | Buscador y hover de la barra lateral, citas en el calendario |
+| `sidebar-accent` | `#E6E6E9` | `#242427` | Buscador y hover de la barra lateral |
 | `border` | `#E8E8EA` | `#28282B` | Tarjetas, divisores, separadores de tablas |
 | `input` | `#D4D4D8` | `#38383C` | Borde de campos y de botones secundarios |
 | `brand` / `ring` | `#0040A8` | `#7AA7FF` | Lo que pasa ahora y el foco ([regla](#23-uso-del-azul)) |
@@ -61,17 +61,17 @@ No se inventan otros blancos o grises ni se agregan sombras para separar niveles
 
 ### 2.3 Uso del azul
 
-`brand` dice "esto está pasando ahora". Nada más.
+`brand` dice "esto está pasando ahora". La única excepción es la gráfica del inicio.
 
 | Sí | No |
 | --- | --- |
 | La consulta en curso | Botones, ni siquiera el principal: van en negro |
 | La línea de la hora actual y el día de hoy en el mes pequeño | Enlaces: se reconocen por el subrayado (`link`) |
-| El último dato de una gráfica | La línea o las barras de una gráfica: van en negro |
+| La línea y los puntos de la gráfica del inicio; en las demás, el último dato | La línea o las barras de las otras gráficas: van en negro |
 | El anillo de foco | Pestañas, filtros y opciones elegidas |
 | "Tratamiento" en el odontograma | Íconos, títulos, fondos y adornos |
 
-Si en una pantalla hay más de dos detalles azules, sobra alguno.
+Si en una pantalla hay más de dos detalles azules, sin contar los estados, sobra alguno.
 
 ### 2.4 Uso de `secondary` y `accent`
 
@@ -79,31 +79,36 @@ Grises suaves con texto en `foreground`: etiquetas de paciente, filtros activos,
 
 ### 2.5 Estados
 
-Un estado es **ícono y texto, sin fondo** ([`StatusChip`](../../apps/web/components/status-chip.tsx)). El ícono distingue
-cada estado; el tono solo dice cuánta atención pide.
+Un estado es **ícono y texto sobre el color de su tono**, en forma de cápsula ([`StatusChip`](../../apps/web/components/status-chip.tsx)).
+El color permite reconocerlo de un vistazo; el ícono y el texto lo dicen también sin color.
 
-| Tono | Color | Se usa para |
-| --- | --- | --- |
-| `quiet` | `muted-foreground` | Ya está resuelto o puede esperar: activo, pagado, cancelado |
-| `strong` | `foreground` | Falta que alguien haga algo: por cobrar, borrador, en espera |
-| `now` | `brand` | Está pasando en este momento: en consulta |
-| `danger` | `destructive` | Se venció un plazo legal (solicitudes ARCO) |
+| Tono | Texto y fondo, claro | Texto y fondo, oscuro | Se usa para |
+| --- | --- | --- | --- |
+| `neutral` | `#5F6168` / `#F4F4F5` | `#B4B4BA` / `#2A2A2D` | Sin nada pendiente o ya no cuenta: programada, inactivo, cancelado |
+| `info` | `#183FA2` / `#DCE7FD` | `#A9C3FF` / `#17264D` | Avanza como se espera: confirmada, nuevo, pago parcial |
+| `warning` | `#824E19` / `#FBF0DE` | `#F2C078` / `#36260F` | Falta que alguien haga algo: en espera, por cobrar, borrador |
+| `success` | `#316442` / `#E6F3EB` | `#8AD3A4` / `#15301F` | Terminó bien: completada, pagado, firmada, activo |
+| `danger` | `#A53224` / `#F9E9E7` | `#FF9E94` / `#3B1A18` | No se cumplió: no asistió, vencido, rechazado |
+| `now` | `panel` / `brand` | igual | Está pasando en este momento: en consulta |
+
+Son los tokens `status-*`, solo para estados: no se usan en botones, títulos ni adornos.
 
 Estados de cita:
 
 | Estado | Tono | Ícono (lucide) | En el calendario |
 | --- | --- | --- | --- |
-| Programada | `quiet` | `CircleDashed` | Borde punteado |
-| Confirmada | `quiet` | `CircleCheck` | Fondo gris |
-| En espera | `strong` | `Clock` | Fondo gris |
+| Programada | `neutral` | `CircleDashed` | Borde punteado, sin fondo |
+| Confirmada | `info` | `CircleCheck` | Color de su tono |
+| En espera | `warning` | `Clock` | Color de su tono |
 | En consulta | `now` | `CircleDot` | Borde y texto azules |
-| Completada | `quiet` | `CircleCheckBig` | Fondo muy suave, texto gris |
-| Cancelada / No asistió | `quiet` | `CircleX` | Fondo muy suave, texto gris |
+| Completada | `success` | `CircleCheckBig` | Color de su tono |
+| Cancelada | `neutral` | `CircleX` | No se muestra |
+| No asistió | `danger` | `CircleX` | Color de su tono |
 
 **Alergias:** etiqueta negra con ícono (`bg-foreground text-background`), igual en la ficha y en la consulta. Es lo más
 contrastado de la pantalla a propósito; nada más usa ese recurso, salvo la severidad "Grave".
 
-**`success` y `warning`** no son estados: quedan para el odontograma y los avisos de un formulario (guardado, revisar).
+**`success` y `warning`** (sin `status-`) no son estados: quedan para el odontograma y los avisos de un formulario (guardado, revisar).
 
 ### 2.6 Modo oscuro
 
@@ -247,8 +252,8 @@ misma sección.
 
 ### 7.5 Etiquetas y estados
 
-Las etiquetas (paciente, filtros) van en `secondary`, 12 px y radio de 6 px. Los estados no llevan fondo: siguen
-los [tonos de estado](#25-estados).
+Las etiquetas (paciente, filtros) van en `secondary`, 12 px y radio de 6 px. Los estados van en
+cápsula, con los [tonos de estado](#25-estados).
 
 ### 7.6 Modales y diálogos
 
@@ -270,9 +275,9 @@ Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pa
   columna de 264 px separada por una línea que va de borde a borde del panel: el paciente que sigue y lo que está por resolver.
 - **Acciones:** a lo más dos botones junto al saludo; el principal, en negro.
 - **Sin tarjetas:** a las secciones las separa el espacio, y a las cifras, una línea vertical (`Figures`): etiqueta, cifra de
-  20 px y una nota. Solo llevan recuadro `muted` la gráfica y los datos del paciente.
-- **Gráfica** (`DayChart`): barras negras y, en azul, la de hoy o la de esta hora. Arriba se lee el total y, al señalar una barra, la suya;
-  las demás se atenúan. Quien ve reportes tiene los últimos 30 días (cobrado y citas); los demás, las citas de hoy por hora.
+  20 px y una nota. Solo llevan recuadro `muted` los datos del paciente.
+- **Gráfica** (`DayChart`): línea azul con un punto por día u hora, directo sobre el panel blanco. El punto de ahora es más grande. Arriba se
+  lee el total y, al señalar un punto, el suyo. Quien ve reportes tiene los últimos 30 días (cobrado y citas); los demás, las citas de hoy por hora.
 - **Lista del día:** elegir una cita la muestra en la columna derecha; en pantallas angostas, abre la cita. La elegida va con fondo gris.
 - **Paciente:** hora, estado, motivo, médico y teléfono. Las alergias y los antecedentes **se piden con un botón**: cada lectura
   queda en la bitácora, y el inicio se actualiza solo. Quien da consulta la inicia desde ahí.
@@ -280,7 +285,7 @@ Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pa
 - **Pantallas angostas:** la columna derecha pasa arriba de las cifras. En el celular el orden es paciente, citas del día,
   por resolver, cifras y gráfica.
 - Una cifra comparada dice siempre contra qué (`Delta`): flecha, cambio y periodo, sin verde ni rojo. Sin datos previos, se dice.
-- **Gráficas** en negro y grises (`chart-1` a `chart-5`), con el dato de ahora en azul. Toda
+- **Las demás gráficas** van en negro y grises (`chart-1` a `chart-5`), con el último dato en azul. Toda
   gráfica tiene sus cifras en texto o en una tabla para lectores de pantalla.
 - **Evolución clínica** (`EvolutionChart`): una medición a la vez, con la separación real entre fechas y un eje que no
   parte de cero pero abarca al menos 5 % del valor, para no exagerar cambios mínimos. Las escalas van completas. El
@@ -295,7 +300,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 | **Pacientes** | Listado limpio, búsqueda visible, filtros discretos, lo importante a la vista, perfil por secciones |
 | **Expediente** | Apartados y pestañas cuando convenga; jerarquía entre antecedentes, diagnósticos, tratamientos y notas; sin mostrar todo a la vez; identificación del paciente siempre visible |
 | **Consultas** | Campos agrupados por contexto, secciones diferenciadas, acciones principales visibles, estado de guardado claro |
-| **Agenda** | Calendario minimalista, divisiones suaves, citas en gris que se distinguen por su ícono y borde, azul solo en la que está en curso |
+| **Agenda** | Calendario minimalista, divisiones suaves, citas con el color y el ícono de su estado |
 
 **Lista de pacientes en detalle** (la de médicos sigue las mismas reglas; abajo, sus diferencias)
 
@@ -307,7 +312,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   no se aplica.
 - **Fila:** fotografía redonda de 40 px o, si no hay, la inicial del apellido sobre `muted`; nombre en `foreground`, con expediente y etiquetas debajo. Toda la fila abre la ficha y se resalta
   con esquinas de 8 px; el teléfono se puede seleccionar. Quien no abre fichas no ve resalte.
-- **Estatus:** Activo (`quiet`, `CircleCheck`), Nuevo (`strong`, `CirclePlus`) e Inactivo (`quiet`,
+- **Estatus:** Activo (`success`, `CircleCheck`), Nuevo (`info`, `CirclePlus`) e Inactivo (`neutral`,
   `CircleX`). Se calcula, no se captura ([regla](../api/referencia.md#get-patients)).
 - **Paginación** al centro, con el mismo control de flechas que la agenda; solo sale si hay más de una página.
 - En móvil quedan paciente y estatus, con la edad junto al expediente y el teléfono bajo el estatus.
@@ -317,7 +322,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - Mismas filas, círculo, estatus y encabezado que la de pacientes. La cédula va bajo el nombre.
 - Sin buscador ni filtros: los planes admiten hasta diez médicos y caben en una pantalla.
 - El círculo lleva la inicial del nombre; todavía no se guarda la fotografía del médico.
-- **Estatus:** Activo (`quiet`, `CircleCheck`), Ausente (`quiet`, `CircleMinus`) y Sin horario (`strong`, `CircleAlert`). Se
+- **Estatus:** Activo (`success`, `CircleCheck`), Ausente (`neutral`, `CircleMinus`) y Sin horario (`warning`, `CircleAlert`). Se
   calcula, no se captura ([regla](../api/referencia.md#get-providers)).
 - En móvil, la especialidad va bajo el nombre y la duración de la consulta bajo el estatus.
 
@@ -346,7 +351,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   `brand` de lado a lado con la hora en su columna.
 - **Columna izquierda** (desde 1280 px, menos en mes), en dos tarjetas: el mes para saltar de fecha, con un punto en los días con citas, y las
   siguientes citas por atender.
-- **Mes:** hasta tres citas por día (cuatro si solo sobra una) y "+N más", sin fondo: el ícono dice el estado. El
+- **Mes:** hasta tres citas por día (cuatro si solo sobra una) y "+N más", con el color y el ícono de su estado. El
   resto de la celda lleva a ese día. En móvil queda solo cuántas hay.
 
 ## 11. Estados e interacción
@@ -396,7 +401,7 @@ El minimalismo nunca compromete la legibilidad.
 
 - Gradientes, desenfoques, colores saturados en superficies grandes y sombras pronunciadas.
 - Títulos enormes, tarjetas muy redondeadas y tarjetas para todo.
-- Azul fuera de [sus usos](#23-uso-del-azul), estados con fondo de color y colores por módulo.
+- Azul fuera de [sus usos](#23-uso-del-azul), colores de estado fuera de `StatusChip` y del calendario, y colores por módulo.
 - Íconos multicolor, tipografías decorativas, botones grandes sin necesidad, animaciones excesivas.
 - Información duplicada, interfaces sobrecargadas y decoración sin función.
 - Diseños que parezcan una plantilla genérica de dashboard.
@@ -455,7 +460,7 @@ agrega nada solo para que una pantalla parezca más completa.
 - [ ] Un solo botón primario por sección.
 - [ ] Solo tokens: ningún hex ni `text-gray-*` / `bg-blue-*`.
 - [ ] Radios, tamaños y espaciado de este documento.
-- [ ] Estados con `StatusChip`: ícono y texto, sin fondo.
+- [ ] Estados con `StatusChip`: ícono, texto y color de su tono.
 - [ ] Azul solo en lo que pasa ahora y en el foco.
 - [ ] Estados vacío, de carga y de error.
 - [ ] Se ve bien a 375, 768 y 1280 px, en claro y oscuro.

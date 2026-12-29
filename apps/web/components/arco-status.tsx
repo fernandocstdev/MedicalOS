@@ -4,9 +4,9 @@ import { deadlineOf, type DeadlineTone } from '@/lib/arco';
 import { StatusChip, type StatusTone } from '@/components/status-chip';
 
 const STATUS_STYLES: Record<ArcoRequestStatusName, { icon: LucideIcon; tone: StatusTone }> = {
-  PENDING:   { icon: CircleDashedIcon,   tone: 'strong' },
-  COMPLETED: { icon: CircleCheckBigIcon, tone: 'quiet' },
-  DENIED:    { icon: CircleSlashIcon,    tone: 'quiet' },
+  PENDING:   { icon: CircleDashedIcon,   tone: 'warning' },
+  COMPLETED: { icon: CircleCheckBigIcon, tone: 'success' },
+  DENIED:    { icon: CircleSlashIcon,    tone: 'danger' },
 };
 
 /** Estado de una solicitud ARCO. */
@@ -16,8 +16,8 @@ export function ArcoStatusChip({ status, className }: { status: ArcoRequestStatu
 
 const DEADLINE_STYLES: Record<DeadlineTone, { icon: LucideIcon; tone: StatusTone }> = {
   overdue: { icon: ClockAlertIcon, tone: 'danger' },
-  soon:    { icon: ClockAlertIcon, tone: 'strong' },
-  ok:      { icon: ClockIcon,      tone: 'quiet' },
+  soon:    { icon: ClockAlertIcon, tone: 'warning' },
+  ok:      { icon: ClockIcon,      tone: 'neutral' },
 };
 
 /** Plazo de una solicitud pendiente: vencida, por vencer o en tiempo. El plazo es legal: vencida va en rojo. */

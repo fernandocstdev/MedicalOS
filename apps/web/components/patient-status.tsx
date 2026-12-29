@@ -3,9 +3,9 @@ import { PATIENT_STATUS_LABELS, type PatientStatusName } from '@medicalos/types'
 import { StatusChip, type StatusTone } from '@/components/status-chip';
 
 const STYLES: Record<PatientStatusName, { icon: LucideIcon; tone: StatusTone }> = {
-  ACTIVE:   { icon: CircleCheckIcon, tone: 'quiet' },
-  NEW:      { icon: CirclePlusIcon,  tone: 'strong' },
-  INACTIVE: { icon: CircleXIcon,     tone: 'quiet' },
+  ACTIVE:   { icon: CircleCheckIcon, tone: 'success' },
+  NEW:      { icon: CirclePlusIcon,  tone: 'info' },
+  INACTIVE: { icon: CircleXIcon,     tone: 'neutral' },
 };
 
 /** Estatus de un paciente: ícono + texto. */

@@ -8,16 +8,16 @@ import { formatFolio, type DocumentSummary } from '@/lib/documents';
 /** Si al consentimiento ya se le ligó el documento firmado en papel. */
 export function SignatureChip({ status }: { status: 'PENDING' | 'SIGNED' }) {
   return status === 'SIGNED'
-    ? <StatusChip icon={CircleCheckBigIcon} tone="quiet">Firmado</StatusChip>
-    : <StatusChip icon={PenLineIcon} tone="strong">Falta la firma</StatusChip>;
+    ? <StatusChip icon={CircleCheckBigIcon} tone="success">Firmado</StatusChip>
+    : <StatusChip icon={PenLineIcon} tone="warning">Falta la firma</StatusChip>;
 }
 
 /** Si ya llegaron los resultados de una orden de estudios. */
 export function StudiesChip({ total, missing, closed }: NonNullable<DocumentSummary['studies']>) {
-  if (missing === 0) return <StatusChip icon={CircleCheckBigIcon} tone="quiet">Con resultados</StatusChip>;
-  if (closed)        return <StatusChip icon={CircleSlashIcon} tone="quiet">Ya no se espera</StatusChip>;
+  if (missing === 0) return <StatusChip icon={CircleCheckBigIcon} tone="success">Con resultados</StatusChip>;
+  if (closed)        return <StatusChip icon={CircleSlashIcon} tone="neutral">Ya no se espera</StatusChip>;
   return (
-    <StatusChip icon={ClockIcon} tone="strong">
+    <StatusChip icon={ClockIcon} tone="warning">
       {total === 1 ? 'Falta el resultado' : missing === total ? 'Faltan los resultados' : `${missing === 1 ? 'Falta' : 'Faltan'} ${missing} de ${total}`}
     </StatusChip>
   );
@@ -40,7 +40,7 @@ export function DocumentList({ documents, timeZone }: { documents: DocumentSumma
             </span>
             {item.signature && <SignatureChip status={item.signature} />}
             {item.studies && <StudiesChip {...item.studies} />}
-            {item.cancelledAt && <StatusChip icon={BanIcon} tone="quiet">Cancelado</StatusChip>}
+            {item.cancelledAt && <StatusChip icon={BanIcon} tone="neutral">Cancelado</StatusChip>}
           </Link>
         </li>
       ))}
