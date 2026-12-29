@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowLeftIcon, PrinterIcon, TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPES, ENCOUNTER_ROLES, hasRole, isClinicalFile, isDentalSpecialty } from '@medicalos/types';
@@ -71,9 +71,12 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
             {specialty.confidential && <ConfidentialChip />}
           </span>
         }
-        actions={encounter.appointment && (
-          <Button asChild variant="outline"><Link href={`/agenda/citas/${encounter.appointment.id}`}>Ver cita</Link></Button>
-        )}
+        actions={
+          <>
+            {encounter.appointment && <Button asChild variant="outline"><Link href={`/agenda/citas/${encounter.appointment.id}`}>Ver cita</Link></Button>}
+            {note && encounter.status === 'SIGNED' && <Button asChild variant="outline"><Link href={`/consultas/${encounter.id}/imprimir`}><PrinterIcon /> Imprimir</Link></Button>}
+          </>
+        }
       />
 
       <div className="flex flex-col gap-4">

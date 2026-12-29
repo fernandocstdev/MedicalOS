@@ -8,6 +8,7 @@ import { ConsentTemplatesController } from './consent-templates.controller';
 import type { StorageService } from '../storage/storage.service';
 import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
+import type { EncounterDto } from './encounter-dto';
 import { EncountersService } from './encounters.service';
 
 const NOW = new Date('2026-12-10T16:00:00Z');
@@ -23,12 +24,12 @@ const error = async (promise: Promise<unknown>) => {
 
 const STORED = { clinicName: 'Clínica', logoKey: 'clinics/t/logo/1' };
 
-function setup({ confidential = false, letterhead = STORED as object, branchId = 'b1' as string | null, branches = [BRANCH], cancelled = false, type = 'CERTIFICATE', content = { body: 'Sano' } as object, signedFiles = [] as object[], linked = 1 } = {}) {
+function setup({ confidential = false, letterhead = STORED as object, branchId = 'b1' as string | null, branches = [BRANCH], cancelled = false, type = 'CERTIFICATE', content = { body: 'Sano' } as object, signedFiles = [] as object[], linked = 1, status = 'DRAFT' } = {}) {
   const encounter = {
-    id: 'e1', providerId: 'prov-doc', branchId,
+    id: 'e1', providerId: 'prov-doc', branchId, status, specialtyRecordId: 'rec',
     specialtyRecord: {
       specialty: { id: 'sp', name: 'X', confidential },
-      patient: { id: 'p1', firstName: 'Eva', lastName: 'Paz', dateOfBirth: new Date('1990-01-02'), sex: 'FEMALE' },
+      patient: { id: 'p1', recordNumber: 12, firstName: 'Eva', lastName: 'Paz', dateOfBirth: new Date('1990-01-02'), sex: 'FEMALE' },
     },
     provider: { id: 'prov-doc', specialtyId: 'sp', user: ana },
   };
@@ -37,7 +38,7 @@ function setup({ confidential = false, letterhead = STORED as object, branchId =
     cancelledAt: cancelled ? NOW : null, cancelReason: null, cancelledBy: null, encounter,
   };
   const db = {
-    encounter: { findFirst: jest.fn().mockResolvedValue(encounter) },
+    encounter: { findFirst: jest.fn().mockResolvedValue(encounter), findMany: jest.fn(), count: jest.fn() },
     patient:   { findFirst: jest.fn().mockResolvedValue({ id: 'p1' }) },
     provider: {
       findUnique:        jest.fn().mockImplementation(({ where }) => Promise.resolve(where.userId === 'u-doc' ? { id: 'prov-doc', specialtyId: 'sp' } : null)),
@@ -66,7 +67,7 @@ describe('DocumentsService', () => {
       type: 'CERTIFICATE', issuedById: 'u-doc',
       letterhead: {
         clinicName: 'Clínica', logoKey: 'clinics/t/logo/1', branch: { address: 'Calle 1' }, provider: { licenseNumber: '123456', degreeInstitution: 'UNAM' },
-        patient: { dateOfBirth: '1990-01-02' },
+        patient: { dateOfBirth: '1990-01-02', recordNumber: 12 },
       },
     });
   });
@@ -107,6 +108,60 @@ describe('DocumentsService', () => {
     });
     expect(await error(service.cancel(client, ADMIN, 'd1', { reason: 'x' }))).toBe('NOT_YOUR_ENCOUNTER');
     expect(await error(service.cancel(setup({ cancelled: true }).client, DOCTOR, 'd1', { reason: 'x' }))).toBe('ALREADY_CANCELLED');
+  });
+});
+
+describe('DocumentsService: hoja de la consulta', () => {
+  const sheet = (options: object, user: typeof DOCTOR | typeof ADMIN = DOCTOR, branchId?: string) => {
+    const { db, client } = setup(options);
+    const encounters = new EncountersService();
+    jest.spyOn(encounters, 'get').mockResolvedValue({ id: 'e1' } as EncounterDto);
+    return { db, result: new DocumentsService(encounters, storage).sheet(client, tenant, user, 'e1', branchId) };
+  };
+
+  it('lleva la consulta y el membrete, sin guardar nada', async () => {
+    const { db, result } = sheet({ status: 'SIGNED' }, ADMIN);
+    expect(await result).toMatchObject({
+      id: 'e1', letterhead: { clinicName: 'Clínica', logoUrl: 'https://ver/clinics/t/logo/1', branch: { address: 'Calle 1' }, patient: { recordNumber: 12 } },
+    });
+    expect(db.clinicalDocument.create).not.toHaveBeenCalled();
+  });
+
+  it('solo firmada, y solo para quien puede leer la nota', async () => {
+    expect(await error(sheet({ status: 'DRAFT' }).result)).toBe('NOT_SIGNED');
+    expect(await error(sheet({ status: 'SIGNED', confidential: true }, ADMIN).result)).toBe('CONFIDENTIAL');
+  });
+
+  it('sin sucursal y con varias activas, pide elegir una', async () => {
+    const options = { status: 'SIGNED', branchId: null, branches: [BRANCH, { ...BRANCH, id: 'b2' }] };
+    expect(await error(sheet(options).result)).toBe('BRANCH_REQUIRED');
+    await expect(sheet(options, DOCTOR, 'b1').result).resolves.toBeDefined();
+  });
+});
+
+describe('DocumentsService: borrador del resumen', () => {
+  it('reúne esta consulta y las firmadas del mismo apartado que puede leer', async () => {
+    const { db, client } = setup();
+    const note = { reason: 'Tos', currentIllness: null, physicalExam: null, prognosis: null, plan: null, diagnoses: [] };
+    db.encounter.count.mockResolvedValue(25);
+    db.encounter.findMany.mockResolvedValue([{
+      id: 'e1', startedAt: NOW, ...note, files: [{ name: 'BH', createdAt: NOW }],
+      documents: [{ type: 'STUDY_ORDER', folio: 3, issuedAt: NOW, content: { items: [{ name: 'BH' }] } }],
+    }]);
+    expect(await service.summarySource(client, DOCTOR, 'e1')).toEqual({
+      total: 25,
+      encounters: [{
+        id: 'e1', date: NOW.toISOString(), note, studies: [{ name: 'BH', createdAt: NOW.toISOString() }],
+        documents: [{ type: 'STUDY_ORDER', folio: 3, issuedAt: NOW.toISOString(), content: { items: [{ name: 'BH' }] } }],
+      }],
+    });
+    expect(db.encounter.findMany.mock.calls[0][0].where).toMatchObject({ specialtyRecordId: 'rec', OR: [{ id: 'e1' }, { status: 'SIGNED' }] });
+  });
+
+  it('solo para quien atiende la consulta', async () => {
+    const { db, client } = setup();
+    expect(await error(service.summarySource(client, ADMIN, 'e1'))).toBe('NOT_YOUR_ENCOUNTER');
+    expect(db.encounter.findMany).not.toHaveBeenCalled();
   });
 });
 
@@ -165,7 +220,7 @@ it('textos de consentimiento: los lee quien atiende y los cambia solo el adminis
 describe('DocumentsController: solo Administrador y Médico', () => {
   const guard = new RolesGuard(new Reflector());
   const roles: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
-  const handlers = ['listByPatient', 'listByEncounter', 'issue', 'get', 'cancel', 'setSignedFile'] as const;
+  const handlers = ['listByPatient', 'listByEncounter', 'sheet', 'summarySource', 'issue', 'get', 'cancel', 'setSignedFile'] as const;
   it.each(handlers.flatMap((h) => roles.map((r) => [h, r] as const)))('%s con rol %s', (handler, role) => {
     const ctx = {
       getHandler: () => DocumentsController.prototype[handler], getClass: () => DocumentsController,

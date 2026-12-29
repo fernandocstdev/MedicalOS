@@ -709,6 +709,8 @@ Errores 409: `NAME_TAKEN` (sin distinguir mayúsculas) y `TEMPLATE_LIMIT` (50 po
 |---|---|---|
 | `GET /patients/:id/documents` | — Los 100 más recientes, sin los de consultas que no puede leer | `patient.documents.read` |
 | `GET /encounters/:id/documents` | — Los de una consulta | `encounter.documents.read` |
+| `GET /encounters/:id/sheet` | `?branchId` opcional. — La consulta firmada (como `GET /encounters/:id`) con su `letterhead`, para imprimirla. No se guarda ni lleva folio | `encounter.sheet.read` |
+| `GET /encounters/:id/summary-source` | — De dónde sale el borrador de un resumen: `total` y las 20 consultas más recientes del mismo apartado (esta y las firmadas), con `note`, recetas y órdenes vigentes (`documents`) y el nombre de sus resultados (`studies`). Solo quien la atiende | `encounter.summary.read` |
 | `POST /encounters/:id/documents` | `type`, `content` y `branchId` opcional (domicilio impreso; sin él, el de la consulta o el de la única sucursal) | `document.issue` |
 | `GET /documents/:id` | — Con `content` y `letterhead`; `letterhead.logoUrl` es un enlace temporal al logotipo con que se emitió, o `null` | `document.read` |
 | `POST /documents/:id/cancellation` | `reason` (300) | `document.cancel` |
@@ -721,12 +723,13 @@ Errores 409: `NAME_TAKEN` (sin distinguir mayúsculas) y `TEMPLATE_LIMIT` (50 po
 `content` según `type`: `PRESCRIPTION` (`items`: `name`, `presentation`, `dose`, `route`, `frequency`,
 `duration`; `notes`), `STUDY_ORDER` (`items`: `name`, `notes`; `notes`), `REST_NOTE` (`startDate`, `days`,
 `body`), `CONSENT` (los campos de `/consent-templates` y `representative`: `name` y `relationship` de quien firma por el
-paciente, o `null`), e `INSTRUCTIONS`, `CERTIFICATE` y `ATTENDANCE` (`body`).
+paciente, o `null`), `SUMMARY` (`currentIllness`, `evolution`, `studies`, `diagnoses`, `treatment`, `prognosis` y, opcional,
+`background`), e `INSTRUCTIONS`, `CERTIFICATE` y `ATTENDANCE` (`body`).
 
 En un consentimiento, `title` es su título y `signature` dice si ya tiene el archivo firmado (`PENDING` o `SIGNED`; `null`
 si se canceló). En los demás tipos ambos son `null`. `GET /documents/:id` agrega `signedFile` y `canSetSignedFile`.
 
-Errores: 409 `BRANCH_REQUIRED`, `ALREADY_CANCELLED`, `NOT_CONSENT`, `FILE_NOT_AVAILABLE` y, en `/consent-templates`,
+Errores: 409 `BRANCH_REQUIRED`, `NOT_SIGNED` (la hoja de una consulta sin firmar), `ALREADY_CANCELLED`, `NOT_CONSENT`, `FILE_NOT_AVAILABLE` y, en `/consent-templates`,
 `NAME_TAKEN`; 403 `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
 
 `GET /specialties` devuelve el catálogo de especialidades (`id`, `name`, `confidential` y `hasForm`: su consulta tiene

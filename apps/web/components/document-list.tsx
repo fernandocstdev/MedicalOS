@@ -16,7 +16,7 @@ export function SignatureChip({ status }: { status: 'PENDING' | 'SIGNED' }) {
   );
 }
 
-/** Recetas, órdenes, constancias y consentimientos emitidos; cada uno abre su versión para imprimir. */
+/** Recetas, órdenes, constancias, consentimientos y resúmenes emitidos; cada uno abre su versión para imprimir. */
 export function DocumentList({ documents, timeZone }: { documents: DocumentSummary[]; timeZone: string }) {
   if (documents.length === 0) return <p className="text-sm text-muted-foreground">Sin documentos emitidos.</p>;
   return (

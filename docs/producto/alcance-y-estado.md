@@ -152,7 +152,9 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
   emitidos desde la consulta, con folio, cancelación e historial. El PDF se guarda desde la impresión.
   Llevan el logotipo de la clínica.
 - Hecho: consentimientos informados a partir de los textos de la clínica, con aviso mientras falta el archivo firmado.
-- Falta: plantillas propias de los demás documentos, planes alimenticios, rutinas y resúmenes.
+- Hecho: hoja imprimible de la consulta firmada, con sus adendas, y resumen clínico que parte de lo que ya está en el
+  expediente de la especialidad.
+- Falta: plantillas propias de los demás documentos, planes alimenticios y rutinas.
 - Alcance completo: recetas, órdenes de laboratorio y estudios, certificados médicos, incapacidades,
   constancias de asistencia, planes alimenticios, rutinas de ejercicios, indicaciones
   postoperatorias y resúmenes de consulta.

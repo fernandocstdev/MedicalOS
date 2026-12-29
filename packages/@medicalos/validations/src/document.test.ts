@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SUMMARY_FIELDS } from '@medicalos/types';
 import { cancelDocumentSchema, consentTemplateSchema, issueDocumentSchema } from './document';
 
 const item = { name: 'Paracetamol', presentation: '', dose: '500 mg', route: 'Oral', frequency: 'Cada 8 h', duration: '3 días' };
@@ -36,6 +37,22 @@ describe('consentimiento', () => {
   it('si firma otra persona, con su nombre y parentesco', () => {
     const consent = (representative?: unknown) => ok({ type: 'CONSENT', content: { ...text, representative } });
     expect([consent(), consent(null), consent({ name: 'Eva Paz', relationship: 'Madre' }), consent({ name: 'Eva Paz', relationship: '' })]).toEqual([true, true, true, false]);
+  });
+});
+
+describe('resumen clínico', () => {
+  const content = Object.fromEntries(SUMMARY_FIELDS.map(({ name }) => [name, 'x']));
+
+  it('exige lo mínimo de la norma; los antecedentes no', () => {
+    expect(ok({ type: 'SUMMARY', content })).toBe(true);
+    for (const { name, optional } of SUMMARY_FIELDS) expect([name, ok({ type: 'SUMMARY', content: { ...content, [name]: ' ' } })]).toEqual([name, optional]);
+  });
+
+  it('los largos son los que ofrece la pantalla', () => {
+    for (const { name, max } of SUMMARY_FIELDS) {
+      const sized = (length: number) => ok({ type: 'SUMMARY', content: { ...content, [name]: 'x'.repeat(length) } });
+      expect([name, sized(max), sized(max + 1)]).toEqual([name, true, false]);
+    }
   });
 });
 

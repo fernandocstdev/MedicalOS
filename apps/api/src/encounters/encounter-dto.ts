@@ -10,7 +10,7 @@ export const ENCOUNTER_INCLUDE = {
   specialtyRecord: {
     include: {
       specialty: { select: { id: true, name: true, confidential: true } },
-      patient:   { select: { id: true, firstName: true, lastName: true, dateOfBirth: true, sex: true } },
+      patient:   { select: { id: true, recordNumber: true, firstName: true, lastName: true, dateOfBirth: true, sex: true } },
     },
   },
   provider:    { select: { id: true, specialtyId: true, licenseNumber: true, user: NAME } },
@@ -89,7 +89,7 @@ export interface AddendumDto { id: string; reason: string; content: string; crea
 export interface PreviousEncounterDto { id: string; date: string; provider: PersonName }
 
 export interface EncounterDto extends Omit<EncounterSummaryDto, 'reason' | 'diagnoses'> {
-  patient:     { id: string; firstName: string; lastName: string; dateOfBirth: string; sex: string };
+  patient:     { id: string; recordNumber: number; firstName: string; lastName: string; dateOfBirth: string; sex: string };
   appointment: { id: string; startsAt: string; status: string } | null;
   licenseNumber: string;
   vitalSigns:  VitalSignsDto[];

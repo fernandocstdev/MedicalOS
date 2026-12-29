@@ -6,7 +6,8 @@ export interface LetterheadDto {
   clinicName: string;
   branch:     { name: string; address: string | null; phone: string | null };
   provider:   { firstName: string; lastName: string; specialty: string; licenseNumber: string; degreeInstitution: string | null };
-  patient:    { firstName: string; lastName: string; dateOfBirth: string; sex: string };
+  /** Lo emitido antes de imprimir el número de expediente no lo trae */
+  patient:    { firstName: string; lastName: string; dateOfBirth: string; sex: string; recordNumber?: number };
   /** Enlace temporal al logotipo con que se emitió */
   logoUrl:    string | null;
 }
@@ -18,7 +19,7 @@ export function buildLetterhead({ tenant, branch, provider, patient }: {
   tenant:   Pick<Tenant, 'name' | 'logoKey'>;
   branch:   Pick<Branch, 'name' | 'address' | 'phone'>;
   provider: Pick<Provider, 'specialty' | 'licenseNumber' | 'degreeInstitution'> & { user: Pick<User, 'firstName' | 'lastName'> };
-  patient:  Pick<Patient, 'firstName' | 'lastName' | 'dateOfBirth' | 'sex'>;
+  patient:  Pick<Patient, 'firstName' | 'lastName' | 'dateOfBirth' | 'sex' | 'recordNumber'>;
 }): Prisma.InputJsonObject {
   const letterhead: StoredLetterhead = {
     clinicName: tenant.name,
@@ -28,7 +29,10 @@ export function buildLetterhead({ tenant, branch, provider, patient }: {
       firstName: provider.user.firstName, lastName: provider.user.lastName,
       specialty: provider.specialty, licenseNumber: provider.licenseNumber, degreeInstitution: provider.degreeInstitution,
     },
-    patient:    { firstName: patient.firstName, lastName: patient.lastName, dateOfBirth: patient.dateOfBirth.toISOString().slice(0, 10), sex: patient.sex },
+    patient:    {
+      firstName: patient.firstName, lastName: patient.lastName, dateOfBirth: patient.dateOfBirth.toISOString().slice(0, 10), sex: patient.sex,
+      recordNumber: patient.recordNumber,
+    },
   };
   return letterhead as unknown as Prisma.InputJsonObject;
 }

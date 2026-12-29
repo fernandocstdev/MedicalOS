@@ -56,6 +56,16 @@ export const DOCUMENT_CONTENT_SCHEMAS = {
     /** Quien firma por el paciente (menor de edad o que no puede hacerlo); sin él, firma el paciente */
     representative: z.object({ name: required(200, 'Escribe el nombre'), relationship: required(60, 'Escribe el parentesco') }).strict().nullable().default(null),
   }).strict(),
+  /** Los mismos apartados y largos que `SUMMARY_FIELDS` de @medicalos/types */
+  SUMMARY: z.object({
+    background:     optionalText(5000),
+    currentIllness: required(5000, 'Escribe el padecimiento actual'),
+    evolution:      required(15000, 'Escribe la evolución'),
+    studies:        required(5000, 'Escribe los estudios, o que no los hubo'),
+    diagnoses:      required(5000, 'Escribe los diagnósticos'),
+    treatment:      required(10000, 'Escribe los tratamientos'),
+    prognosis:      required(2000, 'Escribe el pronóstico'),
+  }).strict(),
 } as const;
 
 /** Sucursal cuyo domicilio se imprime; sin ella, la de la consulta. */
@@ -69,7 +79,11 @@ export const issueDocumentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('REST_NOTE'),    content: DOCUMENT_CONTENT_SCHEMAS.REST_NOTE,    branchId }).strict(),
   z.object({ type: z.literal('ATTENDANCE'),   content: DOCUMENT_CONTENT_SCHEMAS.ATTENDANCE,   branchId }).strict(),
   z.object({ type: z.literal('CONSENT'),      content: DOCUMENT_CONTENT_SCHEMAS.CONSENT,      branchId }).strict(),
+  z.object({ type: z.literal('SUMMARY'),      content: DOCUMENT_CONTENT_SCHEMAS.SUMMARY,      branchId }).strict(),
 ]);
+
+/** Hoja imprimible de una consulta: con qué domicilio, si la consulta no tiene sucursal y hay varias. */
+export const encounterSheetQuerySchema = z.object({ branchId }).strict();
 
 export const cancelDocumentSchema = z.object({ reason: required(300, 'Escribe el motivo') }).strict();
 
@@ -78,5 +92,6 @@ export const signedFileSchema = z.object({ fileId: z.string().uuid() }).strict()
 
 export type ConsentTemplateInput = z.infer<typeof consentTemplateSchema>;
 export type SignedFileInput      = z.infer<typeof signedFileSchema>;
+export type EncounterSheetQuery = z.infer<typeof encounterSheetQuerySchema>;
 export type IssueDocumentInput  = z.infer<typeof issueDocumentSchema>;
 export type CancelDocumentInput = z.infer<typeof cancelDocumentSchema>;

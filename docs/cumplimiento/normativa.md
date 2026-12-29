@@ -16,7 +16,7 @@ accede o modifica la información.
 | Bitácora no alterable | Hecho | Trigger append-only en `audit_logs` |
 | Consulta de la bitácora | Hecho | Por persona, paciente, tipo y fechas; solo administradores. [Auditoría](../arquitectura/auditoria.md#consultarla) |
 | Catálogos oficiales (CIE-10, CLUES, etc.) | Pendiente | El diagnóstico acepta un código CIE-10, sin compararlo con el catálogo |
-| Firma electrónica de documentos clínicos | Pendiente | Recetas y constancias se firman a mano al imprimirlas |
+| Firma electrónica de documentos clínicos | Pendiente | Recetas, constancias, resúmenes y notas se firman a mano al imprimirlos |
 
 ## NOM-004-SSA3-2012 — Del expediente clínico
 
@@ -24,6 +24,8 @@ accede o modifica la información.
 |---|---|---|
 | Conservar el expediente al menos 5 años desde el último acto médico | Parcial | Baja lógica de pacientes (`deleted_at`); no hay purga. Ver [retención](#retención-de-5-años-pendiente) |
 | Contenido mínimo del expediente (historia clínica, notas de evolución, etc.) | Parcial | Antecedentes en la ficha y nota de evolución por consulta |
+| Datos de cada nota: nombre, edad, sexo y número de expediente (5.9); fecha, hora, quien la elabora y su firma (5.10) | Hecho, con firma en papel | Hoja imprimible de la consulta firmada. La edad es la del día de la consulta y deja el espacio para la firma autógrafa |
+| Resumen clínico (4.10) | Hecho, con firma en papel | Se emite desde la consulta y exige padecimiento actual, evolución, estudios, diagnósticos, tratamientos y pronóstico. El borrador sale del expediente y el médico lo ajusta. Debe solicitarse por escrito (5.6): el sistema lo recuerda, pero no impide emitirlo sin la solicitud |
 | Carta de consentimiento informado (10.1) | Hecho, con firma en papel | Se emite desde la consulta con lo que pide el 10.1.1: establecimiento, lugar y fecha, título, acto autorizado, riesgos y beneficios, autorización para contingencias, y espacios de firma del paciente o quien lo representa, el médico y dos testigos. El sistema no decide cuándo es obligatoria (10.1.2) ni impide seguir sin ella; los textos son de la clínica y debe revisarlos un abogado |
 | Documentos del expediente (estudios, consentimientos firmados) | Hecho | [Archivos adjuntos](../arquitectura/archivos.md) en la ficha; quitarlos no los borra |
 | Identificación del médico con cédula profesional | Hecho | Cédula del médico en la consulta firmada |

@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { ENCOUNTER_WRITE_ROLES } from '@medicalos/types';
 import {
-  cancelDocumentSchema, issueDocumentSchema, signedFileSchema, type CancelDocumentInput, type IssueDocumentInput, type SignedFileInput,
+  cancelDocumentSchema, encounterSheetQuerySchema, issueDocumentSchema, signedFileSchema,
+  type CancelDocumentInput, type EncounterSheetQuery, type IssueDocumentInput, type SignedFileInput,
 } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
@@ -11,7 +12,7 @@ import { DocumentsService } from './documents.service';
 
 const uuid = new ParseUUIDPipe({ version: '4' });
 
-/** Recetas, órdenes, constancias y consentimientos emitidos desde una consulta. */
+/** Recetas, órdenes, constancias, consentimientos y resúmenes emitidos desde una consulta, y la hoja de la consulta. */
 @Controller()
 @Roles(...ENCOUNTER_WRITE_ROLES)
 export class DocumentsController {
@@ -27,6 +28,22 @@ export class DocumentsController {
   @Audit({ action: 'encounter.documents.read', entityType: 'Encounter' })
   listByEncounter(@CurrentContext() { db, user }: RequestContext, @Param('id', uuid) id: string) {
     return this.documents.listByEncounter(db, user, id);
+  }
+
+  @Get('encounters/:id/sheet')
+  @Audit({ action: 'encounter.sheet.read', entityType: 'Encounter' })
+  sheet(
+    @CurrentContext() { db, tenant, user }: RequestContext,
+    @Param('id', uuid) id: string,
+    @Query(new ZodValidationPipe(encounterSheetQuerySchema)) { branchId }: EncounterSheetQuery,
+  ) {
+    return this.documents.sheet(db, tenant, user, id, branchId);
+  }
+
+  @Get('encounters/:id/summary-source')
+  @Audit({ action: 'encounter.summary.read', entityType: 'Encounter' })
+  summarySource(@CurrentContext() { db, user }: RequestContext, @Param('id', uuid) id: string) {
+    return this.documents.summarySource(db, user, id);
   }
 
   @Post('encounters/:id/documents')

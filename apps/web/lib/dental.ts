@@ -34,6 +34,9 @@ function text(condition: DentalCondition, status: DentalStatus, tooth: number, s
 }
 export const entryText = ({ condition, status, tooth, surface }: DentalEntry) => text(condition, status, tooth, surface ? [surface] : []);
 
+/** `Pieza 16: Caries oclusal · nota`, para lo impreso. */
+export const dentalEntryLine = (entry: DentalEntry) => [`Pieza ${entry.tooth}: ${entryText(entry)}`, entry.note].filter(Boolean).join(' · ');
+
 /** Lo de una pieza, con las superficies de lo mismo juntas. */
 export function toothTexts(entries: DentalEntry[]): string[] {
   const groups = new Map<string, DentalEntry[]>();

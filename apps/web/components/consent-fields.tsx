@@ -1,7 +1,7 @@
 import { CONSENT_FIELDS, type ConsentFieldName } from '@medicalos/types';
+import { TextFields } from '@/components/text-fields';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 
 export type ConsentValues = Record<'title' | ConsentFieldName, string>;
 
@@ -24,13 +24,7 @@ export function ConsentFields({ values, onChange, errors = {}, disabled }: Props
         <Input {...props('title')} maxLength={120} placeholder="Extracción dental" autoComplete="off" onChange={(event) => onChange({ ...values, title: event.target.value })} />
         {errors.title && <FieldError id="title-error">{errors.title}</FieldError>}
       </Field>
-      {CONSENT_FIELDS.map(({ name, label, max, optional }) => (
-        <Field key={name} data-invalid={errors[name] ? true : undefined}>
-          <FieldLabel htmlFor={name}><span>{label}{optional && <span className="font-normal text-muted-foreground"> (opcional)</span>}</span></FieldLabel>
-          <Textarea {...props(name)} rows={name === 'risks' ? 5 : 3} maxLength={max} onChange={(event) => onChange({ ...values, [name]: event.target.value })} />
-          {errors[name] && <FieldError id={`${name}-error`}>{errors[name]}</FieldError>}
-        </Field>
-      ))}
+      <TextFields fields={CONSENT_FIELDS} values={values} errors={errors} disabled={disabled} onChange={(name, value) => onChange({ ...values, [name]: value })} />
     </>
   );
 }
