@@ -1,11 +1,13 @@
 import { hasRole, MEDICAL_INFO_ROLES, PATIENT_RECORD_ROLES, type UserRoleName } from './roles';
 
 /** Tipos de archivo adjunto, en el orden en que se ofrecen. */
-export const PATIENT_FILE_CATEGORIES = ['STUDY', 'CLINICAL', 'CONSENT', 'IDENTIFICATION', 'INSURANCE', 'OTHER'] as const;
+export const PATIENT_FILE_CATEGORIES = ['STUDY', 'XRAY', 'PHOTO', 'CLINICAL', 'CONSENT', 'IDENTIFICATION', 'INSURANCE', 'OTHER'] as const;
 export type PatientFileCategoryName = (typeof PATIENT_FILE_CATEGORIES)[number];
 
 export const PATIENT_FILE_CATEGORY_LABELS: Record<PatientFileCategoryName, string> = {
   STUDY:          'Estudio o resultado',
+  XRAY:           'Radiografía o imagen de diagnóstico',
+  PHOTO:          'Fotografía clínica',
   CLINICAL:       'Otro documento clínico',
   CONSENT:        'Consentimiento firmado',
   IDENTIFICATION: 'Identificación',
@@ -13,14 +15,16 @@ export const PATIENT_FILE_CATEGORY_LABELS: Record<PatientFileCategoryName, strin
   OTHER:          'Otro documento administrativo',
 };
 
-/** Información médica: estos archivos solo los ve `MEDICAL_INFO_ROLES`. */
-export const CLINICAL_FILE_CATEGORIES = ['STUDY', 'CLINICAL', 'CONSENT'] as const satisfies readonly PatientFileCategoryName[];
+/** Información médica: estos archivos solo los ve `MEDICAL_INFO_ROLES`, y son los únicos que se ligan a una consulta. */
+export const CLINICAL_FILE_CATEGORIES = ['STUDY', 'XRAY', 'PHOTO', 'CLINICAL', 'CONSENT'] as const satisfies readonly PatientFileCategoryName[];
+
+export const isClinicalFile = (category: PatientFileCategoryName) => (CLINICAL_FILE_CATEGORIES as readonly string[]).includes(category);
 
 /** Categorías que puede ver un rol. Subir puede cualquiera que abra fichas: recepción escanea lo que trae el paciente. */
 export function visibleFileCategories(role: UserRoleName): PatientFileCategoryName[] {
   if (hasRole(role, MEDICAL_INFO_ROLES)) return [...PATIENT_FILE_CATEGORIES];
   if (!hasRole(role, PATIENT_RECORD_ROLES)) return [];
-  return PATIENT_FILE_CATEGORIES.filter((category) => !(CLINICAL_FILE_CATEGORIES as readonly string[]).includes(category));
+  return PATIENT_FILE_CATEGORIES.filter((category) => !isClinicalFile(category));
 }
 
 /** Formatos que se aceptan. Sin Office: puede traer macros y el navegador no lo muestra. */

@@ -50,6 +50,8 @@ export interface PatientExport {
   historyVersions: HistoryVersion[];
   /** Archivos adjuntos, también los quitados */
   files: FileExport[];
+  /** Cuántos más hay en consultas confidenciales que quien exporta no puede leer */
+  confidentialFiles: number;
   appointments: {
     startsAt: string; endsAt: string; status: string; reason: string | null;
     cancelledAt: string | null; cancellationReason: string | null;

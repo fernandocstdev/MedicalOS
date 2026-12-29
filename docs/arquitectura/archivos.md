@@ -52,15 +52,28 @@ Mientras dura, quien tenga el enlace puede abrir el archivo sin sesión: por eso
 
 | Tipo | Quién lo ve |
 |---|---|
-| Estudio o resultado, otro documento clínico, consentimiento firmado | Administrador, Médico y Enfermería (`MEDICAL_INFO_ROLES`) |
+| Estudio o resultado, radiografía, fotografía clínica, otro documento clínico, consentimiento firmado | Administrador, Médico y Enfermería (`MEDICAL_INFO_ROLES`) |
 | Identificación, seguro o póliza, otro documento administrativo | Todos los que abren fichas (`PATIENT_RECORD_ROLES`) |
 
 - Puede **subir** cualquier tipo quien abre fichas: Recepción escanea lo que trae el paciente, aunque después no vea
   los clínicos.
 - **Quita** un archivo quien lo subió o el administrador.
 - La **fotografía** la ven todos los que abren fichas, en la ficha y en la lista de pacientes. El contador no la recibe.
-- Los archivos son de la ficha, no de una consulta: **no** heredan la lectura reservada de
-  [psicología](autenticacion-y-permisos.md#consultas). No deben subirse aquí notas confidenciales.
+- Los subidos en la ficha **no** son confidenciales. Los de una consulta heredan su
+  [lectura reservada](autenticacion-y-permisos.md#consultas).
+
+## De una consulta
+
+Los clínicos se pueden agregar desde la consulta, o ligar uno que ya estaba en la ficha. En una dental se puede indicar
+la pieza, y el archivo aparece en su historia del odontograma.
+
+- **Si la especialidad es confidencial, solo los ven sus profesionales** y quien la atendió. Al administrador, a
+  Enfermería y a otros médicos no les aparecen ni en la ficha ni por enlace directo; la copia de datos (ARCO) solo
+  dice cuántos son.
+- Los agrega, liga o saca quien puede ver al menos una parte de la consulta. Sacarlo de una confidencial lo deja
+  visible como los demás de la ficha; el portal lo advierte.
+- También después de firmarla: los resultados suelen llegar luego y no cambian la nota. Todo queda en la bitácora.
+- Los que ya estaban en la ficha antes de esta función siguen igual hasta que alguien los ligue.
 
 ## Quitar
 
@@ -95,7 +108,7 @@ Lo sube el administrador en Configuración → Documentos, con los mismos pasos.
 | Reglas de adjuntos y fotografía | [`patient-files.ts`](../../apps/api/src/patients/patient-files.ts) |
 | Tipos, límites y permisos por categoría | [`files.ts`](../../packages/@medicalos/types/src/files.ts) |
 | Logotipo | [`clinic.service.ts`](../../apps/api/src/clinic/clinic.service.ts), [`logo-field.tsx`](<../../apps/web/app/(clinica)/configuracion/(clinica-admin)/documentos/logo-field.tsx>) |
-| Pantallas | [`files-card.tsx`](<../../apps/web/app/(clinica)/pacientes/[id]/files-card.tsx>), [`patient-photo.tsx`](<../../apps/web/app/(clinica)/pacientes/[id]/patient-photo.tsx>) |
+| Pantallas | [`patient-files.tsx`](../../apps/web/components/patient-files.tsx), [`encounter-files-card.tsx`](<../../apps/web/app/(clinica)/consultas/[id]/encounter-files-card.tsx>), [`patient-photo.tsx`](<../../apps/web/app/(clinica)/pacientes/[id]/patient-photo.tsx>) |
 
 Sin las variables `S3_*` la API arranca y avisa en el log; subir o abrir archivos responde 503 `STORAGE_DISABLED`.
 
@@ -103,4 +116,4 @@ Sin las variables `S3_*` la API arranca y avisa en el log; subir o abrir archivo
 
 - No analiza virus. Solo se aceptan PDF e imágenes, y se sirven desde otro dominio que el del portal.
 - No acepta Word, Excel ni HEIC (fotos de iPhone sin convertir).
-- No adjunta archivos a una consulta ni muestra radiografías DICOM.
+- No muestra radiografías DICOM ni miniaturas de las fotografías.

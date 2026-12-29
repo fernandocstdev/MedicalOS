@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, PrismaClient, Tenant, User } from '@medicalos/db';
 import {
-  ARCO_ROLES, hasRole, MAX_FILE_BYTES, MAX_PHOTO_BYTES, PHOTO_CONTENT_TYPES, visibleFileCategories,
+  ARCO_ROLES, hasRole, isClinicalFile, isDentalSpecialty, MAX_FILE_BYTES, MAX_PHOTO_BYTES, PHOTO_CONTENT_TYPES, visibleFileCategories,
   type PatientFileCategoryName,
 } from '@medicalos/types';
-import type { FileUploadInput, PatientFileInput } from '@medicalos/validations';
+import type { FilePlacementInput, FileUploadInput, PatientFileInput } from '@medicalos/validations';
+import { encounterAccess, readableConfidentiality, viewerOf, type Viewer as EncounterViewer } from '../encounters/encounter-access';
 import { acceptUpload, orDiscard } from '../storage/accept-upload';
 import { StorageService } from '../storage/storage.service';
 
@@ -23,6 +24,10 @@ export interface PatientFileDto {
   uploadedBy:  PersonName;
   /** Quien pregunta puede quitarlo: lo subió o es administrador */
   canRemove:   boolean;
+  /** Consulta a la que pertenece; `null` si es solo de la ficha */
+  encounter:   { id: string; date: string; specialty: string } | null;
+  /** Pieza dental (FDI) */
+  tooth:       number | null;
 }
 
 /** Al subir un clínico, recepción lo registra pero no lo ve: por eso la respuesta dice si quedará en su lista. */
@@ -37,6 +42,8 @@ export interface FileExportDto {
   createdAt: string;
   removedAt: string | null;
 }
+/** `confidentialFiles`: cuántos son de una consulta que quien exporta no puede leer; no van en la lista. */
+export interface FilesExportDto { files: FileExportDto[]; confidentialFiles: number }
 
 const NAME = { select: { firstName: true, lastName: true } } as const;
 
@@ -57,32 +64,59 @@ export class PatientFilesService {
   async list(db: PrismaClient, patientId: string, viewer: Viewer): Promise<PatientFileDto[]> {
     await requirePatient(db, patientId);
     const rows = await db.patientFile.findMany({
-      where:   { patientId, removedAt: null, category: { in: visibleFileCategories(viewer.role) } },
+      where:   { patientId, removedAt: null, ...visibleTo(await viewerOf(db, viewer)) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: { uploadedBy: NAME },
+      include: {
+        uploadedBy: NAME,
+        encounter:  { select: { id: true, startedAt: true, createdAt: true, specialtyRecord: { select: { specialty: { select: { name: true } } } } } },
+      },
     });
     return rows.map((row) => ({
       id: row.id, category: row.category, name: row.name, contentType: row.contentType, sizeBytes: row.sizeBytes,
       createdAt: row.createdAt.toISOString(), uploadedBy: row.uploadedBy, canRemove: canRemove(row, viewer),
+      encounter: row.encounter && {
+        id: row.encounter.id, date: (row.encounter.startedAt ?? row.encounter.createdAt).toISOString(), specialty: row.encounter.specialtyRecord.specialty.name,
+      },
+      tooth: row.tooth,
     }));
   }
 
   async add(db: PrismaClient, tenant: Clinic, patientId: string, viewer: Viewer, input: PatientFileInput): Promise<AddedFileDto> {
     await requirePatient(db, patientId);
+    const { encounterId = null, tooth = null } = input;
+    if (encounterId) await requireEncounter(db, patientId, await viewerOf(db, viewer), encounterId, tooth);
     const id = randomUUID();
     const storageKey = `patients/${tenant.id}/${patientId}/files/${id}`;
     const { contentType, size } = await acceptUpload(this.storage, uploadKey(tenant, patientId, input.uploadId), storageKey, MAX_FILE_BYTES);
     await orDiscard(this.storage, storageKey, () => db.patientFile.create({
-      data: { id, patientId, category: input.category, name: input.name, contentType, sizeBytes: size, storageKey, uploadedById: viewer.id },
+      data: { id, patientId, encounterId, tooth, category: input.category, name: input.name, contentType, sizeBytes: size, storageKey, uploadedById: viewer.id },
     }));
     return { id, visible: visibleFileCategories(viewer.role).includes(input.category) };
+  }
+
+  /**
+   * Liga un archivo de la ficha a una consulta, o lo saca de ella. Cambia quién lo lee si la especialidad es
+   * confidencial: por eso hay que poder leer la consulta de donde sale y aquella a la que va.
+   */
+  async place(db: PrismaClient, patientId: string, fileId: string, user: Viewer, { encounterId, tooth }: FilePlacementInput): Promise<{ id: string }> {
+    await requirePatient(db, patientId);
+    const viewer = await viewerOf(db, user);
+    const file = await db.patientFile.findFirst({ where: { id: fileId, patientId, removedAt: null, ...visibleTo(viewer) } });
+    if (!file) throw new NotFoundException('File not found');
+    if (!isClinicalFile(file.category)) throw new ConflictException({ code: 'NOT_CLINICAL', message: 'Administrative files do not belong to an encounter' });
+    if (file.encounterId) await requireEncounter(db, patientId, viewer, file.encounterId, null);
+    if (encounterId) await requireEncounter(db, patientId, viewer, encounterId, tooth);
+    // Si alguien lo movió mientras tanto, lo que se revisó ya no vale
+    const { count } = await db.patientFile.updateMany({ where: { id: fileId, encounterId: file.encounterId, removedAt: null }, data: { encounterId, tooth } });
+    if (count === 0) throw new NotFoundException('File not found');
+    return { id: fileId };
   }
 
   /** Quitar conserva el archivo: es parte del expediente (NOM-004). */
   async remove(db: PrismaClient, patientId: string, fileId: string, viewer: Viewer): Promise<{ id: string }> {
     await requirePatient(db, patientId);
     const file = await db.patientFile.findFirst({
-      where: { id: fileId, patientId, removedAt: null, category: { in: visibleFileCategories(viewer.role) } },
+      where: { id: fileId, patientId, removedAt: null, ...visibleTo(await viewerOf(db, viewer)) },
     });
     if (!file) throw new NotFoundException('File not found');
     if (!canRemove(file, viewer)) throw new ForbiddenException('Only the uploader or an administrator can remove this file');
@@ -94,7 +128,7 @@ export class PatientFilesService {
   async link(db: PrismaClient, fileId: string, viewer: Viewer, download: boolean): Promise<{ id: string; url: string }> {
     const file = await db.patientFile.findFirst({
       where: {
-        id: fileId, category: { in: visibleFileCategories(viewer.role) },
+        id: fileId, ...visibleTo(await viewerOf(db, viewer)),
         ...(hasRole(viewer.role, ARCO_ROLES) ? {} : { removedAt: null, patient: { deletedAt: null } }),
       },
     });
@@ -123,12 +157,37 @@ export class PatientFilesService {
   }
 }
 
-/** Todos los archivos del paciente, con los quitados. */
-export async function exportFiles(db: PrismaClient, patientId: string): Promise<FileExportDto[]> {
-  const rows = await db.patientFile.findMany({ where: { patientId }, orderBy: { createdAt: 'desc' } });
-  return rows.map(({ id, category, name, sizeBytes, createdAt, removedAt }) => ({
+/** Los archivos del paciente, con los quitados. */
+export async function exportFiles(db: PrismaClient, patientId: string, user: Viewer): Promise<FilesExportDto> {
+  const viewer = await viewerOf(db, user);
+  const [rows, total] = await Promise.all([
+    db.patientFile.findMany({ where: { patientId, ...notConfidentialTo(viewer) }, orderBy: { createdAt: 'desc' } }),
+    db.patientFile.count({ where: { patientId } }),
+  ]);
+  const files = rows.map(({ id, category, name, sizeBytes, createdAt, removedAt }) => ({
     id, category, name, sizeBytes, createdAt: createdAt.toISOString(), removedAt: removedAt?.toISOString() ?? null,
   }));
+  return { files, confidentialFiles: total - files.length };
+}
+
+/** Sin los de una consulta confidencial que no puede leer. Tampoco el administrador (ADR 0007). */
+const notConfidentialTo = (viewer: EncounterViewer) =>
+  ({ OR: [{ encounterId: null }, { encounter: readableConfidentiality(viewer) }] }) satisfies Prisma.PatientFileWhereInput;
+
+/** Los que puede ver: por su tipo y por la consulta a la que pertenecen. */
+const visibleTo = (viewer: EncounterViewer) =>
+  ({ category: { in: visibleFileCategories(viewer.user.role) }, ...notConfidentialTo(viewer) }) satisfies Prisma.PatientFileWhereInput;
+
+/** La consulta es de ese paciente y quien pregunta ve al menos una parte. Firmada también: los resultados llegan después. */
+async function requireEncounter(db: PrismaClient, patientId: string, viewer: EncounterViewer, id: string, tooth: number | null): Promise<void> {
+  const encounter = await db.encounter.findFirst({
+    where:  { id, specialtyRecord: { patientId } },
+    select: { providerId: true, specialtyRecord: { select: { specialty: { select: { id: true, name: true, confidential: true } } } } },
+  });
+  if (!encounter) throw new NotFoundException('Encounter not found');
+  const { specialty } = encounter.specialtyRecord;
+  if (encounterAccess(viewer, { providerId: encounter.providerId, specialty }) === 'NONE') throw new ForbiddenException('Encounter not accessible');
+  if (tooth !== null && !isDentalSpecialty(specialty.name)) throw new ConflictException({ code: 'NOT_DENTAL', message: 'Only dental encounters have teeth' });
 }
 
 /** La clave lleva clínica y paciente: un `uploadId` de otro no encuentra nada. */

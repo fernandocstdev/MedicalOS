@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPES, ENCOUNTER_ROLES, hasRole } from '@medicalos/types';
+import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPES, ENCOUNTER_ROLES, hasRole, isClinicalFile, isDentalSpecialty } from '@medicalos/types';
 import { DocumentList } from '@/components/document-list';
 import { ConfidentialChip, EncounterStatusChip } from '@/components/encounter-status';
 import { PageHeader } from '@/components/page-header';
@@ -12,12 +12,14 @@ import { doctorName, formatDateTime } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import type { DocumentSummary } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote } from '@/lib/encounters';
+import type { PatientFile } from '@/lib/files';
 import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
 import { defaultDentition } from '@/lib/dental';
 import { formSections, type EncounterForm } from '@/lib/specialty-form';
 import { ageText, SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { AddendumForm } from './addendum-form';
+import { EncounterFilesCard } from './encounter-files-card';
 import { NoteForm } from './note-form';
 import { OdontogramCard } from './odontogram-card';
 import { VitalsCard } from './vitals-card';
@@ -42,9 +44,10 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
   }
   const timeZone = me.tenant.timezone;
   const { patient, provider, specialty, note, can } = encounter;
-  const [medical, documents] = await Promise.all([
+  const [medical, documents, files] = await Promise.all([
     apiFetch<MedicalRecord>(`/patients/${patient.id}/medical`),
     note ? apiFetch<DocumentSummary[]>(`/encounters/${encounter.id}/documents`) : Promise.resolve([]),
+    apiFetch<PatientFile[]>(`/patients/${patient.id}/files`),
   ]);
   const issues = provider.id === me.user.providerId;
 
@@ -85,6 +88,10 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
             Firmada por {encounter.signedBy.firstName} {encounter.signedBy.lastName}, cédula {encounter.licenseNumber}, el {formatDateTime(encounter.signedAt, timeZone)}.
           </p>
         )}
+
+        <EncounterFilesCard patientId={patient.id} encounter={encounter} dental={isDentalSpecialty(specialty.name)} timeZone={timeZone}
+          files={files.filter((file) => file.encounter?.id === encounter.id)}
+          unplaced={files.filter((file) => !file.encounter && isClinicalFile(file.category))} />
 
         {note && (
           <Card>

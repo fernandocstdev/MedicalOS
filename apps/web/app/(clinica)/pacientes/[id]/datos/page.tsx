@@ -171,11 +171,16 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
           )}
         </section>
 
-        {data.files.length > 0 && (
+        {(data.files.length > 0 || data.confidentialFiles > 0) && (
           <section>
             <h2 className="mb-2 text-base font-semibold">Archivos adjuntos ({data.files.length})</h2>
-            <p className="mb-2 text-muted-foreground print:hidden">No salen en la impresión: ábrelos para entregar una copia de cada uno.</p>
-            <ul className="flex flex-col gap-1 rounded-lg border p-4 tabular-nums">
+            {data.confidentialFiles > 0 && (
+              <p className="mb-2">
+                Además hay {data.confidentialFiles} en consultas confidenciales: la copia la entrega un profesional de la especialidad.
+              </p>
+            )}
+            {data.files.length > 0 && <p className="mb-2 text-muted-foreground print:hidden">No salen en la impresión: ábrelos para entregar una copia de cada uno.</p>}
+            <ul className="flex flex-col gap-1 rounded-lg border p-4 tabular-nums empty:hidden">
               {data.files.map((file) => (
                 <li key={file.id}>
                   <a href={fileHref(patient.id, file.id)} target="_blank" rel="noreferrer" className="font-medium underline-offset-3 hover:underline">{file.name}</a>

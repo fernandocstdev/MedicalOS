@@ -6,14 +6,16 @@ import { toothName } from '@medicalos/types';
 import { DentalChart, DentalSummary, DentitionPicker } from '@/components/dental-chart';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDateTime } from '@/lib/agenda';
+import { fileHref, type PatientFile } from '@/lib/files';
 import { entryText, type DentalEntry, type DentitionView } from '@/lib/dental';
 
 /** Odontograma actual del paciente y la historia de cada pieza. Se cambia desde una consulta dental. */
-export function DentalCard({ entries, initialView, timeZone }: { entries: DentalEntry[]; initialView: DentitionView; timeZone: string }) {
+export function DentalCard({ patientId, entries, files, initialView, timeZone }: { patientId: string; entries: DentalEntry[]; files: PatientFile[]; initialView: DentitionView; timeZone: string }) {
   const [view, setView]   = useState(initialView);
   const [tooth, setTooth] = useState<number | null>(null);
   const open    = entries.filter(({ closedAt }) => closedAt === null);
   const history = entries.filter((entry) => entry.tooth === tooth);
+  const images  = files.filter((file) => file.tooth === tooth);
 
   return (
     <Card className="mt-4">
@@ -37,6 +39,16 @@ export function DentalCard({ entries, initialView, timeZone }: { entries: Dental
                       <Link href={`/consultas/${entry.encounterId}`} className="hover:text-foreground hover:underline">{formatDateTime(entry.recordedAt, timeZone)}</Link> · {entry.recordedBy.firstName} {entry.recordedBy.lastName}
                       {entry.closedAt && ` · dejó de aplicar el ${formatDateTime(entry.closedAt, timeZone)}`}
                     </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {images.length > 0 && (
+              <ul aria-label="Archivos de la pieza" className="mt-3 flex flex-col gap-1 border-t pt-3">
+                {images.map((file) => (
+                  <li key={file.id} className="wrap-anywhere">
+                    <a href={fileHref(patientId, file.id)} target="_blank" rel="noreferrer" className="font-medium hover:underline">{file.name}</a>
+                    <span className="text-muted-foreground"> · {formatDateTime(file.createdAt, timeZone)}</span>
                   </li>
                 ))}
               </ul>

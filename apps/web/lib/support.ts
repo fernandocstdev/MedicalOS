@@ -173,8 +173,9 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         question: '¿Qué archivos puedo adjuntar y quién los ve?',
         roles: PATIENT_RECORD_ROLES,
         answer: [
-          'PDF, JPG, PNG o WebP de hasta 20 MB, en “Archivos adjuntos” de la ficha. Las fotos HEIC del iPhone hay que convertirlas antes a JPG.',
-          'Los estudios, documentos clínicos y consentimientos firmados solo los ven Administrador, Médico y Enfermería. Las identificaciones, pólizas y demás documentos administrativos los ve quien abre fichas. No subas aquí notas confidenciales de psicología.',
+          'PDF, JPG, PNG o WebP de hasta 20 MB, en “Archivos adjuntos” de la ficha o en “Archivos” de una consulta. Las fotos HEIC del iPhone hay que convertirlas antes a JPG.',
+          'Los estudios, radiografías, fotografías clínicas, documentos clínicos y consentimientos firmados solo los ven Administrador, Médico y Enfermería. Las identificaciones, pólizas y demás documentos administrativos los ve quien abre fichas.',
+          'Los de una consulta confidencial, como psicología, solo los ven los profesionales de esa especialidad. Súbelos desde la consulta: los que se suben en la ficha no son confidenciales.',
         ],
         keywords: 'subir documentos imágenes radiografía laboratorio foto',
       },

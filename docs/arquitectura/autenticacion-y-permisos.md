@@ -148,6 +148,7 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `PATCH /patients/:id` | ✓ | ✓ | ✓ | ✓ | — |
 | `POST /patients/:id/uploads`, `/files`; `PUT`, `DELETE /patients/:id/photo` | ✓ | ✓ | ✓ | ✓ | — |
 | `GET /patients/:id/files`, `GET /patient-files/:id/link` | ✓ | ✓ | administrativos | administrativos | — |
+| `PATCH /patients/:id/files/:fileId` | Según la [consulta](#consultas) | Según la consulta | — | — | — |
 | `DELETE /patients/:id/files/:fileId` | ✓ | los que subió | los administrativos que subió | los administrativos que subió | — |
 | `DELETE /patients/:id` | ✓ | — | — | — | — |
 | `GET /patients/:id/export` | ✓ | — | — | — | — |
@@ -198,6 +199,9 @@ El odontograma lo leen Médico y Administrador, y lo cambia quien atiende una co
 
 Los documentos (recetas, constancias) los lee quien lee completa la consulta, los emite quien la atiende y
 los cancela quien podría agregarle una adenda.
+
+Los [archivos de una consulta](archivos.md#de-una-consulta) los ven Médico, Administrador y Enfermería; si es
+confidencial, solo quien lee la consulta completa.
 
 Un administrador con perfil de médico cuenta como profesional de su especialidad. Como cambiar la
 especialidad de un perfil da acceso a su apartado, ese cambio queda en la bitácora (`provider.update`).

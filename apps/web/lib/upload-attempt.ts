@@ -7,6 +7,8 @@ const MESSAGES: Record<string, string> = {
   UPLOAD_NOT_FOUND:      'El archivo no terminó de subirse. Intenta de nuevo.',
   FILE_TYPE_NOT_ALLOWED: 'El archivo no es un PDF, JPG, PNG o WebP válido.',
   FILE_TOO_LARGE:        'El archivo es demasiado grande.',
+  NOT_CLINICAL:          'Los documentos administrativos van en la ficha, no en una consulta.',
+  NOT_DENTAL:            'La pieza solo se indica en consultas dentales.',
 };
 
 /** Ejecuta una llamada de archivos y devuelve el motivo si la API la rechaza. */
