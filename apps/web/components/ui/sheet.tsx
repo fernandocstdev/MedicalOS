@@ -8,6 +8,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import { Button } from "@/components/ui/button"
 
 const Sheet = DialogPrimitive.Root
+const SheetTrigger = DialogPrimitive.Trigger
 const SheetTitle = DialogPrimitive.Title
 const SheetDescription = DialogPrimitive.Description
 
@@ -37,4 +38,4 @@ function SheetContent({ className, children, ...props }: React.ComponentProps<ty
   )
 }
 
-export { Sheet, SheetContent, SheetDescription, SheetTitle }
+export { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger }

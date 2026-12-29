@@ -37,7 +37,7 @@ export function PatientTags({ patientId, tags, catalog, canManage }: Props) {
   // Sin etiquetas en la clínica, solo el administrador puede hacer algo
   if (catalog.length === 0 && !canManage) return null;
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2" aria-busy={pending}>
+    <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
       {catalog.filter((tag) => selected.includes(tag.id)).map((tag) => <TagChip key={tag.id} name={tag.name} />)}
       {catalog.length === 0 ? (
         <Button asChild variant="ghost" size="sm"><Link href="/configuracion/etiquetas"><TagIcon /> Crear etiquetas</Link></Button>

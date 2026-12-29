@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { createContext, useContext, useEffect, useRef, useState, useTransition, type ComponentProps, type ReactNode } from 'react';
 import type { UserRoleName } from '@medicalos/types';
 import { AppointmentStatusChip } from '@/components/appointment-status';
+import { AllergyChip } from '@/components/allergy-chip';
 import { PersonAvatar } from '@/components/person-avatar';
+import { Fact, Facts, Section } from '@/components/section';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { appointmentMinutes, canEditAppointment, capitalize, doctorName, encounterAction, formatDay, formatTime, initials, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
@@ -111,16 +113,6 @@ export function AppointmentAside({ full }: { full: boolean }) {
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="max-w-full min-w-0 wrap-anywhere tabular-nums">{children}</dd>
-    </div>
-  );
-}
-const FACTS = 'divide-y rounded-xl bg-muted px-4';
-
 /** Los datos de la cita que no se dicen en otra parte del detalle. */
 function AppointmentFacts({ appointment, showDay }: { appointment: Appointment; showDay?: boolean }) {
   const { timeZone, branches } = useContext(Agenda)!;
@@ -162,10 +154,10 @@ function AppointmentSummary({ appointment, className }: { appointment: Appointme
         <h2 className="text-lg font-semibold tracking-[-0.01em] wrap-anywhere">{patient.firstName} {patient.lastName}</h2>
         <AppointmentStatusChip status={appointment.status} />
       </header>
-      <dl className={FACTS}>
+      <Facts>
         <Fact label="Motivo">{reason ?? <span className="text-muted-foreground">Sin registrar</span>}</Fact>
         <AppointmentFacts appointment={appointment} showDay />
-      </dl>
+      </Facts>
       <div className="flex flex-col gap-2">
         {openLabel && <div className="[&_button]:w-full"><OpenEncounterButton target={{ appointmentId: appointment.id }} label={openLabel} /></div>}
         <StatusActions {...status}>
@@ -176,10 +168,6 @@ function AppointmentSummary({ appointment, className }: { appointment: Appointme
       </div>
     </div>
   );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <section><h3 className="mb-2 font-semibold">{title}</h3>{children}</section>;
 }
 
 /** La ficha para atender: quién es, a qué viene, qué hay que saber antes y sus consultas anteriores. */
@@ -211,17 +199,15 @@ function AppointmentFull({ appointment }: { appointment: Appointment }) {
       {seesHistory && (
         <Section title="Antes de atender">
           {history ? (
-            <dl className={FACTS}>
+            <Facts>
               <Fact label="Alergias">
                 {history.allergies.length > 0 ? (
-                  <span className="inline-flex items-center gap-1 rounded-2xl bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                    <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />{history.allergies.join(', ')}
-                  </span>
+                  <AllergyChip>{history.allergies.join(', ')}</AllergyChip>
                 ) : history.noAllergies}
               </Fact>
               <Fact label="Medicamentos">{history.medications}</Fact>
               <Fact label="Enfermedades">{history.conditions}</Fact>
-            </dl>
+            </Facts>
           ) : (
             <div className="rounded-xl bg-muted px-4 py-1.5">
               <button type="button" disabled={loading} onClick={() => startLoading(async () => setHistory(await loadHistory(patient.id, appointment.encounter?.id).catch(() => null)))}
@@ -253,7 +239,7 @@ function AppointmentFull({ appointment }: { appointment: Appointment }) {
       )}
 
       <Section title="Cita">
-        <dl className={cn(FACTS, 'mb-3')}><Fact label="Estado"><AppointmentStatusChip status={appointment.status} /></Fact><AppointmentFacts appointment={appointment} /></dl>
+        <Facts className="mb-3"><Fact label="Estado"><AppointmentStatusChip status={appointment.status} /></Fact><AppointmentFacts appointment={appointment} /></Facts>
         <StatusActions {...status}>
           {canEditAppointment(appointment) && <Button asChild variant="ghost" className={ACTION_ITEM}><Link href={`/agenda/citas/${appointment.id}/editar`}><CalendarClockIcon />Cambiar horario</Link></Button>}
           <Button asChild variant="ghost" className={ACTION_ITEM}><Link href={`/agenda/citas/${appointment.id}`}><FileTextIcon />Cita completa</Link></Button>

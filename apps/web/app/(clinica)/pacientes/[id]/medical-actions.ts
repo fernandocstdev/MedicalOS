@@ -94,7 +94,7 @@ export async function updateHistory(
 ): Promise<MedicalFormState> {
   const values  = read(formData, HISTORY_FIELDS);
   const changed = Object.fromEntries(Object.entries(values).filter(([field, value]) => value.trim() !== (original[field] ?? '').trim()));
-  if (Object.keys(changed).length === 0) redirect(`/pacientes/${patientId}`);
+  if (Object.keys(changed).length === 0) redirect(`/pacientes/${patientId}?vista=datos`);
 
   const parsed = updateMedicalHistorySchema.safeParse(changed);
   if (!parsed.success) return { values, fieldErrors: firstErrorPerField(parsed.error.issues) };
@@ -104,5 +104,5 @@ export async function updateHistory(
     return { values, formError: errorMessage(error) };
   }
   revalidatePath(`/pacientes/${patientId}`);
-  redirect(`/pacientes/${patientId}`);
+  redirect(`/pacientes/${patientId}?vista=datos`);
 }

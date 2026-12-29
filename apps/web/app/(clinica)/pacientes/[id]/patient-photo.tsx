@@ -50,10 +50,10 @@ export function PatientPhoto({ patientId, firstName, lastName, hasPhoto, photoUr
         onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
       <DropdownMenu.Root>
         <DropdownMenu.Trigger disabled={pending} aria-busy={pending} aria-label={pending ? 'Guardando la fotografía' : `Fotografía de ${firstName} ${lastName}: cambiar`}
-          className="relative size-16 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60">
-          <PersonAvatar photoUrl={photoUrl} initials={`${firstName.charAt(0)}${lastName.charAt(0)}`} className="size-16 bg-secondary text-lg text-accent-foreground" />
-          <span aria-hidden className="absolute -right-0.5 -bottom-0.5 flex size-6 items-center justify-center rounded-full border bg-background text-muted-foreground">
-            <CameraIcon className="size-3.5" strokeWidth={1.75} />
+          className="group/photo relative size-12 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60">
+          <PersonAvatar photoUrl={photoUrl} initials={`${firstName.charAt(0)}${lastName.charAt(0)}`} className="size-12 bg-secondary text-base" />
+          <span aria-hidden className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border bg-card text-muted-foreground transition-opacity duration-150 group-hover/photo:opacity-100 group-focus-visible/photo:opacity-100 group-data-[state=open]/photo:opacity-100 pointer-fine:opacity-0">
+            <CameraIcon className="size-3" strokeWidth={1.75} />
           </span>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>

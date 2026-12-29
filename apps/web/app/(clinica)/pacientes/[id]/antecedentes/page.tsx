@@ -23,7 +23,7 @@ export default async function MedicalHistoryPage(props: PageProps<'/pacientes/[i
         action={updateHistory.bind(null, patient.id, initial)}
         initial={initial}
         showObstetric={patient.sex !== 'MALE' || hasObstetric}
-        cancelHref={`/pacientes/${patient.id}`}
+        cancelHref={`/pacientes/${patient.id}?vista=datos`}
       />
     </>
   );
