@@ -1,8 +1,8 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { PATIENT_RECORD_ROLES } from '@medicalos/types';
 import {
-  fileLinkQuerySchema, fileUploadSchema, patientFileSchema, patientPhotoSchema,
-  type FileLinkQuery, type FileUploadInput, type PatientFileInput, type PatientPhotoInput,
+  fileLinkQuerySchema, filePlacementSchema, fileUploadSchema, patientFileSchema, patientPhotoSchema,
+  type FileLinkQuery, type FilePlacementInput, type FileUploadInput, type PatientFileInput, type PatientPhotoInput,
 } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
@@ -12,7 +12,7 @@ import { PatientFilesService } from './patient-files';
 
 const uuid = new ParseUUIDPipe({ version: '4' });
 
-/** Archivos adjuntos y fotografía. El rol abre la puerta; qué archivos ve cada quien depende de su categoría. */
+/** Archivos adjuntos y fotografía. El rol abre la puerta; qué archivos ve cada quien depende de su categoría y su consulta. */
 @Controller('patients/:id')
 @Roles(...PATIENT_RECORD_ROLES)
 export class PatientFilesController {
@@ -42,6 +42,18 @@ export class PatientFilesController {
     @Body(new ZodValidationPipe(patientFileSchema)) input: PatientFileInput,
   ) {
     return this.files.add(db, tenant, id, user, input);
+  }
+
+  /** Ligarlo a una consulta o sacarlo de ella */
+  @Patch('files/:fileId')
+  @Audit({ action: 'patient.file.place', entityType: 'Patient' })
+  place(
+    @CurrentContext() { db, user }: RequestContext,
+    @Param('id', uuid) id: string,
+    @Param('fileId', uuid) fileId: string,
+    @Body(new ZodValidationPipe(filePlacementSchema)) input: FilePlacementInput,
+  ) {
+    return this.files.place(db, id, fileId, user, input);
   }
 
   @Delete('files/:fileId')

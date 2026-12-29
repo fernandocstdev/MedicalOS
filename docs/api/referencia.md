@@ -281,28 +281,29 @@ Catálogo de la clínica para organizar pacientes. No son información médica: 
 
 ### Archivos: `/patients/:id/files` y `/patients/:id/photo`
 
-Fotografía y adjuntos de la ficha. Todos los roles salvo Contador; los tipos `STUDY`, `CLINICAL` y `CONSENT` solo los
-ven `MEDICAL_INFO_ROLES`. Cómo funciona: [archivos](../arquitectura/archivos.md).
+Fotografía y adjuntos de la ficha. Todos los roles salvo Contador; los tipos `STUDY`, `XRAY`, `PHOTO`, `CLINICAL` y
+`CONSENT` solo los ven `MEDICAL_INFO_ROLES`, y los de una consulta confidencial, solo quien puede leerla. Cómo funciona: [archivos](../arquitectura/archivos.md).
 
 | Ruta | Cuerpo | Auditoría |
 |---|---|---|
 | `POST /patients/:id/uploads` | `contentType` (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`), `size` (bytes, hasta 20 MB). Responde `{ uploadId, url }`: el archivo se sube a `url` con `PUT` y ese mismo `Content-Type` en los siguientes 15 minutos | — |
-| `GET /patients/:id/files` | — Los que puede ver quien pregunta, sin los quitados, con `canRemove` | `patient.files.read` |
-| `POST /patients/:id/files` | `uploadId`, `category` (`STUDY`, `CLINICAL`, `CONSENT`, `IDENTIFICATION`, `INSURANCE`, `OTHER`), `name` (150). Responde `{ id, visible }`; `visible: false` si quien lo subió no puede verlo | `patient.file.add` |
+| `GET /patients/:id/files` | — Los que puede ver quien pregunta, sin los quitados, con `canRemove`, `tooth` y `encounter` (`{ id, date, specialty }` o `null`) | `patient.files.read` |
+| `POST /patients/:id/files` | `uploadId`, `category` (`STUDY`, `XRAY`, `PHOTO`, `CLINICAL`, `CONSENT`, `IDENTIFICATION`, `INSURANCE`, `OTHER`), `name` (150). Opcionales: `encounterId` (solo tipos clínicos) y `tooth` (FDI, solo en consulta dental). 403 si no puede leer la consulta. Responde `{ id, visible }`; `visible: false` si quien lo subió no puede verlo | `patient.file.add` |
+| `PATCH /patients/:id/files/:fileId` | `encounterId` (`null` lo saca de la consulta) y `tooth`. 403 si no puede leer la consulta de donde sale o a la que va | `patient.file.place` |
 | `DELETE /patients/:id/files/:fileId` | — Marca `removed_at`. Solo quien lo subió o el administrador (403) | `patient.file.remove` |
 | `PUT /patients/:id/photo` | `uploadId` (imagen, hasta 2 MB). Reemplaza y borra la anterior | `patient.photo.set` |
 | `DELETE /patients/:id/photo` | — | `patient.photo.remove` |
 | `GET /patient-files/:id/link?download=0\|1` | — `{ id, url }`: enlace de 5 minutos para abrirlo o descargarlo. 404 si no puede verlo; los quitados y los de pacientes dados de baja, solo el administrador | `patient-file.read` |
 
 409 con `code`: `UPLOAD_NOT_FOUND` (no se subió o ya se usó), `FILE_TYPE_NOT_ALLOWED` (el contenido no es de un formato
-aceptado), `FILE_TOO_LARGE`. 503 `STORAGE_DISABLED` si faltan las variables `S3_*`.
+aceptado), `FILE_TOO_LARGE`, `NOT_CLINICAL` (los administrativos no van en una consulta), `NOT_DENTAL`. 503 `STORAGE_DISABLED` si faltan las variables `S3_*`.
 
 ### `GET /patients/:id/export`
 
 Solo `CLINIC_ADMIN`. Copia de los datos personales para atender el derecho de acceso; incluye
 pacientes dados de baja (`deletedAt`). Incluye `medical` (el `MedicalRecord`, con las alergias y
 medicamentos quitados y su `removedAt`), `historyVersions` (como en `/changes`, sin límite), `files` (los datos de los
-adjuntos, también los quitados; se abren con `/patient-files/:id/link`), el `photoUrl` del paciente y `encounters` (las confidenciales que el administrador no puede
+adjuntos, también los quitados; se abren con `/patient-files/:id/link`), `confidentialFiles` (cuántos más hay en consultas que no puede leer), el `photoUrl` del paciente y `encounters` (las confidenciales que el administrador no puede
 leer van con `detail: null`). Auditado (`patient.export`). 404 si no existe.
 
 ```json

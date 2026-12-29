@@ -30,7 +30,7 @@ function mockDb() {
     findUnique: jest.fn(),
   };
   const patientTag = { count: jest.fn().mockResolvedValue(0) };
-  const empty = { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) };
+  const empty = { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) };
   // Visitas y citas por venir de la lista
   const $queryRaw = jest.fn().mockResolvedValue([]);
   return {

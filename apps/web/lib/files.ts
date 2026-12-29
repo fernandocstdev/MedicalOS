@@ -10,6 +10,10 @@ export interface PatientFile {
   createdAt:   string;
   uploadedBy:  { firstName: string; lastName: string };
   canRemove:   boolean;
+  /** Consulta a la que pertenece; `null` si es solo de la ficha */
+  encounter:   { id: string; date: string; specialty: string } | null;
+  /** Pieza dental (FDI) */
+  tooth:       number | null;
 }
 
 /** En la copia de datos (ARCO): también los quitados. */

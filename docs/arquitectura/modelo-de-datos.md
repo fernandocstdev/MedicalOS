@@ -207,6 +207,10 @@ Datos de los [archivos adjuntos](archivos.md): categoría, nombre, formato, tama
 está en el almacenamiento (`storage_key`). El contenido no está en Postgres. Quitar marca `removed_at` y conserva el
 archivo. La fotografía no es un adjunto: su clave está en `patients.photo_key`.
 
+`encounter_id` lo liga a una consulta y decide quién lo lee si la especialidad es confidencial; vacío, es solo de la
+ficha. `tooth` es la pieza (FDI) y solo va en los de una consulta dental. No los congela la firma: los resultados
+suelen llegar después.
+
 ### `appointments`
 Cita entre un médico y un paciente. Estados (`AppointmentStatus`):
 

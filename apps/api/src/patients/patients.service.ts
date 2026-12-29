@@ -6,7 +6,7 @@ import { exportEncounters, type EncounterExportDto } from '../encounters/encount
 import { exportCharges, type ChargeExportDto } from '../billing/charge-export';
 import { nextDate, zonedToUtc } from '../agenda/zoned-time';
 import { StorageService } from '../storage/storage.service';
-import { exportFiles, type FileExportDto } from './patient-files';
+import { exportFiles, type FilesExportDto } from './patient-files';
 import { readMedicalRecord, type MedicalRecordDto } from './medical-record';
 import { readHistoryVersions, type HistoryVersionDto } from './patient-changes';
 
@@ -50,7 +50,7 @@ export type AllergyStatus = 'HAS' | 'NONE' | 'UNKNOWN';
  * Todo lo que la clínica guarda de un paciente, para responder una solicitud de acceso (ARCO).
  * Incluye a pacientes dados de baja: sus datos siguen guardados por retención.
  */
-export interface PatientExportDto {
+export interface PatientExportDto extends FilesExportDto {
   generatedAt: string;
   clinic:      { name: string; legalName: string | null };
   patient:     PatientDetailDto & { deletedAt: string | null };
@@ -71,8 +71,6 @@ export interface PatientExportDto {
   medical:      MedicalRecordDto;
   /** Versiones de los antecedentes, la más reciente primero */
   historyVersions: HistoryVersionDto[];
-  /** Archivos adjuntos, también los quitados; se abren con `/patient-files/:id/link` */
-  files:        FileExportDto[];
 }
 
 /** Resumen para listas y búsquedas: sin CURP ni correo. */
@@ -285,7 +283,7 @@ export class PatientsService {
       })),
       medical:    await readMedicalRecord(db, id, { includeRemoved: true }),
       historyVersions: await readHistoryVersions(db, id),
-      files:      await exportFiles(db, id),
+      ...await exportFiles(db, id, viewer),
       encounters: await exportEncounters(db, id, viewer),
       charges:    await exportCharges(db, id),
     };

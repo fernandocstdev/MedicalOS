@@ -115,9 +115,9 @@ captura la información clínica, el diagnóstico o evaluación y el tratamiento
 finaliza → programa la siguiente cita si corresponde. Cada consulta queda en el historial del paciente.
 
 - Hecho: consulta desde la cita o sin cita, signos vitales (también Enfermería), nota de evolución,
-  diagnósticos, firma y adendas; historial en la ficha del paciente.
-- Falta: plantillas, diagnósticos frecuentes, reutilizar datos de consultas anteriores, fotos y
-  documentos dentro de la consulta, y programar la siguiente cita al terminar.
+  diagnósticos, firma y adendas; historial en la ficha del paciente. Fotografías, radiografías y estudios dentro de la
+  consulta, reservados si es confidencial ([detalle](../arquitectura/archivos.md#de-una-consulta)).
+- Falta: plantillas, diagnósticos frecuentes, reutilizar datos de consultas anteriores y programar la siguiente cita al terminar.
 
 ### 5. Agenda y gestión de citas — Parcial
 

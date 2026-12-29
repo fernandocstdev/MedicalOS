@@ -175,7 +175,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
       {seesMedical && <EncountersCard records={specialtyRecords} timeZone={me.tenant.timezone} />}
 
       {dentalEntries.length > 0 && (
-        <DentalCard entries={dentalEntries} timeZone={me.tenant.timezone}
+        <DentalCard patientId={patient.id} entries={dentalEntries} files={files.filter(({ tooth }) => tooth !== null)} timeZone={me.tenant.timezone}
           initialView={defaultDentition(patient.dateOfBirth, today, dentalEntries.filter(({ closedAt }) => closedAt === null))} />
       )}
 

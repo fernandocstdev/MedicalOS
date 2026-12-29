@@ -28,6 +28,7 @@ const ACTION_LABELS: Record<string, string> = {
   'patient.medication.add':    'Medicamento agregado',
   'patient.medication.remove': 'Medicamento quitado',
   'patient.file.add':          'Archivo agregado',
+  'patient.file.place':        'Archivo ligado o sacado de una consulta',
   'patient.file.remove':       'Archivo quitado',
   'patient.photo.set':         'Fotografía guardada',
   'patient.photo.remove':      'Fotografía quitada',

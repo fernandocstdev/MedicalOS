@@ -496,9 +496,13 @@ model PatientTag {
   @@map("patient_tags")
 }
 
-/// Clínicos (STUDY, CLINICAL, CONSENT): solo `MEDICAL_INFO_ROLES`. El resto, quien abre fichas.
+/// Clínicos (STUDY, XRAY, PHOTO, CLINICAL, CONSENT): solo `MEDICAL_INFO_ROLES`. El resto, quien abre fichas.
 enum PatientFileCategory {
   STUDY
+  /// Radiografía u otra imagen de diagnóstico
+  XRAY
+  /// Fotografía clínica (lesión, evolución); la del rostro que identifica va en `patients.photo_key`
+  PHOTO
   CLINICAL
   CONSENT
   IDENTIFICATION
@@ -511,6 +515,10 @@ enum PatientFileCategory {
 model PatientFile {
   id           String              @id @default(uuid()) @db.Uuid
   patientId    String              @map("patient_id") @db.Uuid
+  /// Consulta a la que pertenece; vacía si es solo de la ficha. Decide quién lo lee si la especialidad es confidencial
+  encounterId  String?             @map("encounter_id") @db.Uuid
+  /// Pieza dental (FDI); solo en consultas dentales
+  tooth        Int?                @db.SmallInt
   category     PatientFileCategory
   name         String              @db.VarChar(150)
   /// Detectado por la API a partir del contenido, no el que declaró el navegador
@@ -522,11 +530,13 @@ model PatientFile {
   removedAt    DateTime?           @map("removed_at") @db.Timestamptz(3)
   removedById  String?             @map("removed_by_id") @db.Uuid
 
-  patient    Patient @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  uploadedBy User    @relation("FileUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
-  removedBy  User?   @relation("FileRemovedBy", fields: [removedById], references: [id], onDelete: Restrict)
+  patient    Patient    @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  encounter  Encounter? @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+  uploadedBy User       @relation("FileUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  removedBy  User?      @relation("FileRemovedBy", fields: [removedById], references: [id], onDelete: Restrict)
 
   @@index([patientId, createdAt])
+  @@index([encounterId])
   @@map("patient_files")
 }
 
@@ -687,6 +697,7 @@ model Encounter {
   diagnoses       EncounterDiagnosis[]
   addenda         EncounterAddendum[]
   documents       ClinicalDocument[]
+  files           PatientFile[]
   form            FormResponse?
   dentalEntries   DentalChartEntry[]     @relation("DentalEntryRecordedIn")
   dentalClosures  DentalChartEntry[]     @relation("DentalEntryClosedIn")

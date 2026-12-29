@@ -1,4 +1,4 @@
-import type { Provider, PrismaClient, User } from '@medicalos/db';
+import type { Prisma, Provider, PrismaClient, User } from '@medicalos/db';
 import { ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
 
 /**
@@ -31,4 +31,16 @@ export function encounterAccess(
   if (encounter.specialty.confidential) return provider?.specialtyId === encounter.specialty.id ? 'FULL' : 'NONE';
   if (hasRole(user.role, ENCOUNTER_WRITE_ROLES)) return 'FULL';
   return user.role === 'NURSE' ? 'VITALS' : 'NONE';
+}
+
+/**
+ * Consultas cuya confidencialidad no le impide leer algo ligado a ellas. Es el filtro de `encounterAccess` para
+ * especialidades confidenciales; el permiso por rol se revisa aparte.
+ */
+export function readableConfidentiality({ provider }: Viewer): Prisma.EncounterWhereInput {
+  return { OR: [
+    { specialtyRecord: { specialty: { confidential: false } } },
+    ...(provider ? [{ providerId: provider.id }] : []),
+    ...(provider?.specialtyId ? [{ specialtyRecord: { specialtyId: provider.specialtyId } }] : []),
+  ] };
 }
