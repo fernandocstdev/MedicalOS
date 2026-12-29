@@ -138,8 +138,7 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 - Falta:
   - Reprogramar arrastrando la cita en el calendario.
   - Citas recurrentes y lista de espera.
-  - Automatizaciones: recordatorios por WhatsApp, confirmación automática, enlaces seguros
-    para cancelar o reprogramar, página pública de reservaciones y avisos internos cuando se libera
+  - Automatizaciones: recordatorios por WhatsApp, página pública de reservaciones y avisos internos cuando se libera
     un horario.
 
 ### 6. Recetas, indicaciones y documentos — Parcial
@@ -287,7 +286,8 @@ SaaS
 - Formularios dinámicos para lo propio de cada especialidad: definición del formulario con
   **versiones** y respuestas en JSON validadas contra la versión con la que se capturaron, para que
   cambiar un formulario no altere expedientes anteriores.
-- Componentes propios donde un formulario no alcanza (odontograma).
+- Componentes propios donde un formulario no alcanza: odontograma por pieza y superficie, permanente y temporal, con la
+  historia de cada pieza en la ficha.
 - Fotografías, radiografías y documentos en almacenamiento de objetos con acceso controlado
   ([ADR 0008](../adr/0008-almacenamiento-de-archivos.md)).
 - Autorización en la API en cada operación, no solo en la interfaz.
@@ -342,7 +342,7 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
    medicamentos actuales, fotografía y archivos adjuntos.
 8. ~~**Consultas y expediente general**~~: hecho. Notas, signos vitales, diagnósticos, firma y adendas,
    con lectura reservada en psicología. Formularios de medicina general, nutrición y
-   psicología, y editor por clínica. Quedan para después los de fábrica de otras especialidades, el odontograma y el
+   psicología, y editor por clínica. Quedan para después los de fábrica de otras especialidades y el
    catálogo CIE-10.
 9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas.
 10. ~~**Cobros y caja**~~: hecho. Quedan para después el CFDI, los paquetes, las promociones y las tarifas

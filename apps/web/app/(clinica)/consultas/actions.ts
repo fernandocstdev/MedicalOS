@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createAddendumSchema, createVitalSignsSchema, updateEncounterSchema, VITAL_NAMES } from '@medicalos/validations';
+import { createAddendumSchema, createDentalEntrySchema, createVitalSignsSchema, updateEncounterSchema, VITAL_NAMES, type z } from '@medicalos/validations';
 import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import type { FormChanges } from '@/lib/specialty-form';
 import { REQUIRED_LABELS, type Diagnosis, type Encounter, type NoteFieldName } from '@/lib/encounters';
@@ -13,6 +13,9 @@ const MESSAGES: Record<string, string> = {
   NOT_SIGNED:          'La consulta aún no está firmada: corrige la nota directamente.',
   NO_PROVIDER_PROFILE: 'Solo quien tiene perfil de médico puede iniciar una consulta.',
   NOT_YOUR_ENCOUNTER:  'Solo el profesional que atiende puede hacer esto.',
+  ALREADY_RECORDED:    'Ya está registrado en el odontograma.',
+  LATER_CHANGES:       'Algo registrado después en esa pieza lo reemplazó. Quita primero lo más reciente.',
+  OTHER_ENCOUNTER:     'Se registró en otra consulta y ya no se puede deshacer desde esta.',
   CONFIDENTIAL:        'La especialidad es confidencial: solo la ven sus profesionales.',
 };
 
@@ -21,8 +24,9 @@ function errorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) throw error;
   const blocked = blockedMessage(error);
   if (blocked) return blocked;
-  const body = error.body as { code?: string; missing?: string[] } | undefined;
+  const body = error.body as { code?: string; missing?: string[]; teeth?: number[] } | undefined;
   if (body?.code === 'INCOMPLETE') return `Falta para firmar: ${(body.missing ?? []).map((field) => REQUIRED_LABELS[field] ?? field).join(', ')}.`;
+  if (body?.code === 'TOOTH_STATE') return `No aplica a ${body.teeth?.length === 1 ? 'la pieza' : 'las piezas'} ${(body.teeth ?? []).join(', ')} como está${body.teeth?.length === 1 ? '' : 'n'} en el odontograma.`;
   if (body?.code && MESSAGES[body.code]) return MESSAGES[body.code];
   if (error.status === 403) return 'Tu rol no puede hacer esto.';
   if (error.status === 404) return 'Ya no existe. Recarga la página.';
@@ -127,6 +131,31 @@ export async function addAddendum(id: string, _prev: EncounterFormState, formDat
 export async function removeVitalSigns(id: string, vitalSignsId: string): Promise<string | null> {
   try {
     refresh(await apiSend<Encounter>('DELETE', `${path(id)}/vital-signs/${encodeURIComponent(vitalSignsId)}`));
+  } catch (error) {
+    return errorMessage(error);
+  }
+  return null;
+}
+
+/** Registra algo en el odontograma. Devuelve un mensaje si falla. */
+export async function addDentalEntry(id: string, input: z.input<typeof createDentalEntrySchema>): Promise<string | null> {
+  const parsed = createDentalEntrySchema.safeParse(input);
+  if (!parsed.success) return `${parsed.error.issues[0].message}.`;
+  try {
+    refresh(await apiSend<Encounter>('POST', `${path(id)}/dental-chart`, parsed.data));
+  } catch (error) {
+    return errorMessage(error);
+  }
+  return null;
+}
+
+/** `undo`: quitar lo de esta consulta · `close`: ya no aplica · `reopen`: deshacer ese cierre */
+export type DentalChange = 'undo' | 'close' | 'reopen';
+
+export async function changeDentalEntry(id: string, entryId: string, change: DentalChange): Promise<string | null> {
+  const entry = `${path(id)}/dental-chart/${encodeURIComponent(entryId)}`;
+  try {
+    refresh(await apiSend<Encounter>(change === 'close' ? 'POST' : 'DELETE', change === 'undo' ? entry : `${entry}/closure`));
   } catch (error) {
     return errorMessage(error);
   }

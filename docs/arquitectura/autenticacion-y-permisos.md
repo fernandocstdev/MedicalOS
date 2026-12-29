@@ -157,6 +157,8 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `POST /patient-tags`, `PATCH`/`DELETE /patient-tags/:id` | ✓ | — | — | — | — |
 | `GET /patients/:id/encounters`, `POST /encounters`, `GET /encounters/:id`, `POST`/`DELETE /encounters/:id/vital-signs` | Ver abajo | Ver abajo | — | — | — |
 | `PATCH /encounters/:id`, `POST /encounters/:id/signature`, `POST /encounters/:id/addenda` | Ver abajo | Ver abajo | — | — | — |
+| `GET /patients/:id/dental-chart` | ✓ | ✓ (no Enfermería) | — | — | — |
+| `POST`/`DELETE /encounters/:id/dental-chart…` | Ver abajo | Ver abajo | — | — | — |
 | `GET /patients/:id/documents`, `GET`/`POST /encounters/:id/documents`, `GET /documents/:id`, `POST /documents/:id/cancellation` | Ver abajo | Ver abajo | — | — | — |
 | `GET /specialties` | ✓ | ✓ | ✓ | ✓ | — |
 | `PATCH /clinic/privacy-notice`, `PATCH /clinic/settings`, `GET` y `PATCH /clinic/reminders`, `/clinic/logo`, `/forms`, `GET /clinic/onboarding`, `POST /clinic/onboarding/*` | ✓ | — | — | — | — |
@@ -191,6 +193,8 @@ El rol solo abre la puerta; qué se lee o edita se decide por consulta
 | Otro profesional de la misma especialidad | Lee y agrega adendas | Lee y agrega adendas |
 | Otro médico, Administrador | Lee | Solo que existe |
 | Enfermería | Signos vitales, antes de firmar | Solo que existe |
+
+El odontograma lo leen Médico y Administrador, y lo cambia quien atiende una consulta dental antes de firmarla.
 
 Los documentos (recetas, constancias) los lee quien lee completa la consulta, los emite quien la atiende y
 los cancela quien podría agregarle una adenda.

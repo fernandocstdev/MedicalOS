@@ -665,6 +665,16 @@ completa, salvo la lista.
 | `POST /encounters/:id/vital-signs` | `weightKg`, `heightCm`, `systolic` y `diastolic` (juntas), `heartRate`, `respiratoryRate`, `temperatureC`, `spo2`, `glucose`; al menos uno | `encounter.vitals.add` |
 | `DELETE /encounters/:id/vital-signs/:vitalSignsId` | — Antes de firmar | `encounter.vitals.remove` |
 | `POST /encounters/:id/addenda` | `reason` (300), `content` (5000). Solo firmadas | `encounter.addendum.add` |
+| `GET /patients/:id/dental-chart` | — Odontograma con su historia, lo más reciente primero; lo vigente tiene `closedAt: null` | `patient.dental.read` |
+| `POST /encounters/:id/dental-chart` | `teeth` (FDI, hasta 32), `condition`, `status`, `surfaces` (solo caries, obturación y sellador), `note` (300). Cierra lo que reemplaza | `encounter.dental.add` |
+| `DELETE /encounters/:id/dental-chart/:entryId` | — Quita algo de esta consulta y devuelve lo que había reemplazado | `encounter.dental.remove` |
+| `POST /encounters/:id/dental-chart/:entryId/closure` | — Ya no aplica, sin reemplazo | `encounter.dental.close` |
+| `DELETE /encounters/:id/dental-chart/:entryId/closure` | — Deshace ese cierre, en la misma consulta | `encounter.dental.reopen` |
+
+`dentalChart` es `{ entries, closed }` en una consulta de especialidad dental que se puede leer y `null` en las demás. En
+borrador es el estado actual; firmada, el de ese día. `closed` es lo que dejó de aplicar en esa consulta. Solo lo cambia
+quien atiende y antes de firmar. Errores 409 propios: `TOOTH_STATE` (con `teeth`), `ALREADY_RECORDED`, `LATER_CHANGES`,
+`OTHER_ENCOUNTER` y `NOT_DENTAL`.
 
 `form` es el formulario de la especialidad, `{ version, definition, data }`, o `null` si no tiene. `definition` trae las
 secciones y campos de la versión con que se abrió la consulta

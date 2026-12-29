@@ -255,7 +255,7 @@ el texto no está en el catálogo, la agrega. Psicología y psiquiatría nacen `
 
 ### `encounters`, `vital_signs`, `encounter_diagnoses`, `encounter_addenda`
 La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especialidad.md)). Estados `DRAFT` y
-`SIGNED`. El odontograma del ADR aún no existe.
+`SIGNED`.
 
 - `appointment_id` es único y opcional (paciente sin cita). `started_at` vacío: Enfermería la abrió para
   tomar signos vitales y el médico aún no empieza.
@@ -328,12 +328,24 @@ Solicitudes de derechos ARCO de un paciente (también de pacientes dados de baja
   `arco_requests_due_check` impide un plazo anterior a la recepción.
 - Resolver es optimista: solo se actualiza si sigue `PENDING` (409 `ALREADY_RESOLVED` si no).
 
+### `dental_chart_entries`
+Odontograma: un hallazgo o tratamiento por pieza (FDI) y superficie, con estado `EXISTING`, `PLANNED` o `DONE`. El
+catálogo y las reglas (qué va por superficie, qué deja de aplicar) están en
+[`dental.ts`](../../packages/@medicalos/types/src/dental.ts).
+
+- Es **del paciente**, no de un apartado: una sola boca aunque lo atiendan ortodoncia y endodoncia.
+- No se edita. Lo vigente es lo que no tiene `closed_at`; al registrar algo se cierra lo que reemplaza
+  (`closed_by_entry_id`) y también se puede cerrar a mano (una lesión que sanó).
+- Un trigger impide registrar, quitar, cerrar o reabrir desde una consulta firmada. Así, el odontograma de una consulta
+  firmada se reconstruye como quedó ese día.
+- Índices únicos parciales: lo mismo no está vigente dos veces en el mismo lugar.
+
 ### `audit_logs`
 Bitácora append-only. Ver [auditoría](auditoria.md).
 
 ## Fuera del modelo por ahora
 
-Odontograma, archivos por consulta y facturas.
+Archivos por consulta y facturas.
 
 ## Tipos duplicados
 

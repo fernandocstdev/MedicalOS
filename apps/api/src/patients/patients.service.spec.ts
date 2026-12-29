@@ -34,7 +34,7 @@ function mockDb() {
   // Visitas y citas por venir de la lista
   const $queryRaw = jest.fn().mockResolvedValue([]);
   return {
-    db: { $queryRaw, patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, patientHistoryVersion: empty, patientTag, encounter: empty, clinicalDocument: empty, charge: empty, provider: empty, patientFile: empty } as unknown as PrismaClient,
+    db: { $queryRaw, patient, patientMedicalHistory: empty, patientAllergy: empty, patientMedication: empty, patientHistoryVersion: empty, patientTag, encounter: empty, clinicalDocument: empty, charge: empty, dentalChartEntry: empty, provider: empty, patientFile: empty } as unknown as PrismaClient,
     patient, patientTag, $queryRaw,
   };
 }

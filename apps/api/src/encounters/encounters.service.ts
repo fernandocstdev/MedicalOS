@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException } 
 import { Prisma, type PrismaClient, type User } from '@medicalos/db';
 import type { CreateAddendumInput, CreateVitalSignsInput, FormAnswers, OpenEncounterInput, UpdateEncounterInput } from '@medicalos/validations';
 import { resolveSpecialtyId } from '../agenda/specialties';
+import { encounterDentalChart } from './dental-chart';
 import { encounterAccess, viewerOf, type Viewer } from './encounter-access';
 import {
   accessTo, canAmend, ENCOUNTER_DETAIL_INCLUDE, ENCOUNTER_INCLUDE, toDetail, toForm, toSummary,
@@ -17,11 +18,17 @@ import { applyFormChanges, attachForm, parseFormChanges } from './encounter-form
  * - INCOMPLETE: faltan datos obligatorios para firmar (`missing`)
  * - BRANCH_REQUIRED: hay que elegir con qué domicilio se emite el documento
  * - ALREADY_CANCELLED: el documento ya estaba cancelado
+ * - TOOTH_STATE: no aplica a la pieza como está (`teeth`), p. ej. caries en una ausente
+ * - ALREADY_RECORDED: ya está en el odontograma
+ * - LATER_CHANGES: algo registrado después lo reemplazó
+ * - OTHER_ENCOUNTER: se registró en otra consulta, no se puede deshacer desde esta
+ * - NOT_DENTAL: la especialidad no lleva odontograma
  * - NO_PROVIDER_PROFILE / NOT_YOUR_ENCOUNTER / CONFIDENTIAL: permisos (403)
  */
 export type EncounterErrorCode =
   | 'APPOINTMENT_CLOSED' | 'SIGNED' | 'NOT_SIGNED' | 'INCOMPLETE'
   | 'BRANCH_REQUIRED' | 'ALREADY_CANCELLED'
+  | 'TOOTH_STATE' | 'ALREADY_RECORDED' | 'LATER_CHANGES' | 'OTHER_ENCOUNTER' | 'NOT_DENTAL'
   | 'NO_PROVIDER_PROFILE' | 'NOT_YOUR_ENCOUNTER' | 'CONFIDENTIAL';
 
 export const conflict  = (code: EncounterErrorCode, message: string, extra: object = {}) => new ConflictException({ code, message, ...extra });
@@ -101,7 +108,8 @@ export class EncountersService {
 
   async get(db: PrismaClient, user: Actor, id: string): Promise<EncounterDto> {
     const { viewer, row } = await this.load(db, user, id);
-    return toDetail(viewer, row);
+    const detail = toDetail(viewer, row);
+    return { ...detail, dentalChart: detail.access === 'FULL' ? await encounterDentalChart(db, row) : null };
   }
 
   /**
@@ -281,7 +289,8 @@ export class EncountersService {
     return loaded;
   }
 
-  private async loadEditable(db: PrismaClient, user: Actor, id: string) {
+  /** La consulta, si quien pregunta la atiende y aún no está firmada. */
+  async loadEditable(db: PrismaClient, user: Actor, id: string) {
     const loaded = await this.load(db, user, id);
     if (loaded.viewer.provider?.id !== loaded.row.providerId) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only the treating provider can edit it');
     if (loaded.row.status !== 'DRAFT') throw conflict('SIGNED', 'The encounter is already signed');

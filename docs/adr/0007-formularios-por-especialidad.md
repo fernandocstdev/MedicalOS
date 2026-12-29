@@ -123,6 +123,12 @@ El odontograma no se guarda en el JSON del formulario. Tiene sus tablas:
 - Los tratamientos `PLANNED` son la base del presupuesto por pieza y se ligarán a `services` y a
   cobros (tarea 10).
 
+> **Al construirlo (2026-12-28)** cambiaron dos cosas. Los registros son del **paciente**, no del apartado: ortodoncia y
+> endodoncia ven la misma boca. Y «el último estado» no bastaba, porque una pieza tiene varias cosas a la vez (endodoncia
+> y corona): cada registro sigue vigente hasta que se **cierra**, solo o porque otro lo reemplaza. No se edita y su
+> historia se conserva. El componente se muestra en toda consulta de una especialidad dental, sin campo en el formulario.
+> Detalle en el [modelo de datos](../arquitectura/modelo-de-datos.md#dental_chart_entries).
+
 El formulario dental conserva lo demás (anamnesis, higiene, notas) como cualquier especialidad e
 incluye un campo `{ "type": "component", "component": "odontogram" }` que indica **dónde** se
 muestra el componente, sin guardar sus datos. El mismo mecanismo sirve para otros componentes

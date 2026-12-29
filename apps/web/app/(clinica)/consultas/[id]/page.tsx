@@ -13,11 +13,13 @@ import { ApiError, apiFetch } from '@/lib/api-client';
 import type { DocumentSummary } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote } from '@/lib/encounters';
 import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
+import { defaultDentition } from '@/lib/dental';
 import { formSections, type EncounterForm } from '@/lib/specialty-form';
 import { ageText, SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { AddendumForm } from './addendum-form';
 import { NoteForm } from './note-form';
+import { OdontogramCard } from './odontogram-card';
 import { VitalsCard } from './vitals-card';
 
 /** `null`: sin permiso para leerla (confidencial o rol sin acceso). */
@@ -68,6 +70,11 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
       <div className="flex flex-col gap-4">
         <PatientContext medical={medical} />
         <VitalsCard encounterId={encounter.id} vitalSigns={encounter.vitalSigns} canRecord={can.recordVitals} timeZone={timeZone} />
+
+        {encounter.dentalChart && (
+          <OdontogramCard encounterId={encounter.id} chart={encounter.dentalChart} canEdit={can.edit}
+            initialView={defaultDentition(patient.dateOfBirth, encounter.date, encounter.dentalChart.entries)} />
+        )}
 
         {note && (can.edit ? <NoteForm encounterId={encounter.id} note={note} form={encounter.form} specialty={specialty.name} />
           : <ReadOnlyNote note={note} form={encounter.form} specialty={specialty.name} />)}

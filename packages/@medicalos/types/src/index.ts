@@ -105,6 +105,7 @@ export * from './arco';
 export * from './specialties';
 export * from './time-zones';
 export * from './subscription';
+export * from './dental';
 export * from './documents';
 export * from './billing';
 export * from './files';

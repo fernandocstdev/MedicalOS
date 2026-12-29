@@ -161,6 +161,7 @@ model User {
   encountersSigned        Encounter[]
   vitalSignsRecorded      VitalSigns[]
   addendaWritten          EncounterAddendum[]
+  dentalEntriesRecorded   DentalChartEntry[]
   filesUploaded           PatientFile[]           @relation("FileUploadedBy")
   filesRemoved            PatientFile[]           @relation("FileRemovedBy")
   documentsIssued         ClinicalDocument[]      @relation("DocumentIssuedBy")
@@ -421,6 +422,7 @@ model Patient {
   medications      PatientMedication[]
   historyVersions  PatientHistoryVersion[]
   specialtyRecords PatientSpecialtyRecord[]
+  dentalEntries    DentalChartEntry[]
   tags             PatientTag[]
   files            PatientFile[]
 
@@ -589,11 +591,11 @@ model Appointment {
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  provider  Provider   @relation(fields: [providerId], references: [id], onDelete: Restrict)
-  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  branch    Branch     @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  room      Room?      @relation(fields: [roomId], references: [id], onDelete: Restrict)
-  service   Service?   @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  provider  Provider              @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  patient   Patient               @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  branch    Branch                @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  room      Room?                 @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  service   Service?              @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   charges   Charge[]
   encounter Encounter?
   reminders AppointmentReminder[]
@@ -686,6 +688,8 @@ model Encounter {
   addenda         EncounterAddendum[]
   documents       ClinicalDocument[]
   form            FormResponse?
+  dentalEntries   DentalChartEntry[]     @relation("DentalEntryRecordedIn")
+  dentalClosures  DentalChartEntry[]     @relation("DentalEntryClosedIn")
 
   @@index([specialtyRecordId, createdAt])
   @@index([providerId, createdAt])
@@ -952,4 +956,75 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([userId, createdAt])
   @@map("audit_logs")
+}
+
+/// Oclusal también es la incisal de los anteriores; lingual, la palatina de los superiores
+enum DentalSurface {
+  MESIAL
+  DISTAL
+  OCCLUSAL
+  VESTIBULAR
+  LINGUAL
+}
+
+/// Catálogo y reglas en dental.ts de @medicalos/types
+enum DentalCondition {
+  CARIES
+  FRACTURE
+  PERIAPICAL
+  MOBILITY
+  ROOT_REMNANT
+  UNERUPTED
+  ABSENT
+  RESTORATION
+  SEALANT
+  CROWN
+  ENDODONTICS
+  EXTRACTION
+  IMPLANT
+  PONTIC
+  DENTURE
+}
+
+enum DentalStatus {
+  /// El paciente ya lo tenía
+  EXISTING
+  PLANNED
+  DONE
+}
+
+/// Hallazgo o tratamiento de una pieza (odontograma). Es del paciente: una sola boca aunque lo atiendan varias
+/// especialidades dentales. No se edita: se cierra cuando deja de aplicar. Un trigger lo congela con la firma.
+model DentalChartEntry {
+  id                String          @id @default(uuid()) @db.Uuid
+  patientId         String          @map("patient_id") @db.Uuid
+  /// Consulta en que se registró
+  encounterId       String          @map("encounter_id") @db.Uuid
+  /// Notación FDI: 11–48 permanentes, 51–85 temporales
+  tooth             Int             @db.SmallInt
+  /// Vacía: la pieza completa
+  surface           DentalSurface?
+  condition         DentalCondition
+  status            DentalStatus
+  note              String?         @db.VarChar(300)
+  recordedById      String          @map("recorded_by_id") @db.Uuid
+  recordedAt        DateTime        @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  /// Cuándo y en qué consulta dejó de aplicar; vacío, sigue vigente
+  closedAt          DateTime?       @map("closed_at") @db.Timestamptz(3)
+  closedEncounterId String?         @map("closed_encounter_id") @db.Uuid
+  /// Lo que lo reemplazó; vacío si se cerró a mano
+  closedByEntryId   String?         @map("closed_by_entry_id") @db.Uuid
+
+  patient         Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  encounter       Encounter          @relation("DentalEntryRecordedIn", fields: [encounterId], references: [id], onDelete: Restrict)
+  closedEncounter Encounter?         @relation("DentalEntryClosedIn", fields: [closedEncounterId], references: [id], onDelete: Restrict)
+  recordedBy      User               @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  closedByEntry   DentalChartEntry?  @relation("DentalEntryReplacement", fields: [closedByEntryId], references: [id], onDelete: Restrict)
+  replaced        DentalChartEntry[] @relation("DentalEntryReplacement")
+
+  @@index([patientId, tooth, recordedAt])
+  @@index([encounterId])
+  @@index([closedEncounterId])
+  @@index([closedByEntryId])
+  @@map("dental_chart_entries")
 }
