@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.4** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.5** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -189,7 +189,7 @@ panel lateral. Las tarjetas se separan con su borde.
 
 **Encabezado:** en escritorio no hay; el contenido empieza arriba. En móvil es una fila con menú, logo y buscar.
 
-**Ruta de navegación:** primera línea del panel, menos en el inicio. Los niveles anteriores van en `subtle-foreground`
+**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda y pacientes, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
 y la página actual en `foreground` sobre gris con `rounded-md`. Empieza con el ícono de
 la sección y todo se separa con `ChevronRight`.
 
@@ -247,7 +247,7 @@ misma sección.
 
 - Encabezado sin fondo, de 12 px y en gris. Texto de 13 px. Dentro de una tarjeta, 16 px a cada lado.
 - Separadores horizontales discretos, sin bordes verticales. Filas cómodas, hover en `muted`. Una lista que es toda la
-  pantalla va sin tarjeta ([Pacientes y Médicos](#10-módulos-clínicos)).
+  pantalla va sin tarjeta ([Médicos](#10-módulos-clínicos)).
 - Acciones al final de cada fila y paginación minimalista.
 
 ### 7.5 Etiquetas y estados
@@ -288,7 +288,8 @@ Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pa
 - Una cifra comparada dice siempre contra qué (`Delta`): flecha, cambio y periodo, sin verde ni rojo. Sin datos previos, se dice.
 - **Las demás gráficas** van en negro y grises (`chart-1` a `chart-5`), con el último dato en azul. Toda
   gráfica tiene sus cifras en texto o en una tabla para lectores de pantalla.
-- **Evolución clínica** (`EvolutionChart`): una medición a la vez, con la separación real entre fechas y un eje que no
+- **Evolución clínica** (`EvolutionChart`): una medición a la vez, sobre un recuadro `muted`, con la separación real entre fechas y
+  la cifra junto a cada punto mientras quepa; la última, en azul. La escala no
   parte de cero pero abarca al menos 5 % del valor, para no exagerar cambios mínimos. Las escalas van completas. El
   cambio se dice sin juzgarlo: si es bueno o malo lo decide el profesional.
 
@@ -298,29 +299,44 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 
 | Módulo | Reglas |
 | --- | --- |
-| **Pacientes** | Listado limpio, búsqueda visible, filtros discretos, lo importante a la vista, perfil por secciones |
+| **Pacientes** | Lista y ficha lado a lado, filtro visible, lo importante a la vista, ficha por apartados |
 | **Expediente** | Apartados y pestañas cuando convenga; jerarquía entre antecedentes, diagnósticos, tratamientos y notas; sin mostrar todo a la vez; identificación del paciente siempre visible |
 | **Consultas** | Campos agrupados por contexto, secciones diferenciadas, acciones principales visibles, estado de guardado claro |
 | **Agenda** | Calendario minimalista, divisiones suaves, citas con el color y el ícono de su estado |
 
-**Lista de pacientes en detalle** (la de médicos sigue las mismas reglas; abajo, sus diferencias)
+**Pacientes en detalle**
 
-- **Sin marcos:** la tabla va directo sobre el panel, sin tarjeta; una línea muy tenue separa las filas. Bajo el título,
-  cuántos pacientes o resultados hay.
-- **Una sola fila de controles**, con fondo `muted` y sin borde: el buscador, con su botón adentro, y Filtros, que se abre en
-  un menú y se aplica con un botón. El ícono, el texto y el botón del buscador van en fila, no encimados con `absolute`.
-- **Filtros activos** a la vista, en chips `secondary` que se quitan uno por uno, y Quitar filtros. Uno inválido se avisa y
-  no se aplica.
-- **Fila:** fotografía redonda de 40 px o, si no hay, la inicial del apellido sobre `muted`; nombre en `foreground`, con expediente y etiquetas debajo. Toda la fila abre la ficha y se resalta
-  con esquinas de 8 px; el teléfono se puede seleccionar. Quien no abre fichas no ve resalte.
-- **Estatus:** Activo (`success`, `CircleCheck`), Nuevo (`info`, `CirclePlus`) e Inactivo (`neutral`,
-  `CircleX`). Se calcula, no se captura ([regla](../api/referencia.md#get-patients)).
-- **Paginación** al centro, con el mismo control de flechas que la agenda; solo sale si hay más de una página.
-- En móvil quedan paciente y estatus, con la edad junto al expediente y el teléfono bajo el estatus.
+- **De borde a borde del panel**, sin ruta: a la izquierda la lista y a la derecha, desde 1280 px, la ficha, separadas por una
+  línea. Cada zona se desplaza por dentro. En pantallas angostas se ve una u otra, con un enlace para regresar.
+- **La lista no se recarga** al abrir otra ficha, y filtrar o cambiar de apartado **no vuelve a leer la ficha**: cada lectura
+  queda en la bitácora. Por lo mismo, al entrar no se abre ninguna sola.
+- **Filtro:** un campo `muted` que se aplica al escribir, con los demás filtros en un ícono. Los activos salen debajo, en chips
+  que se quitan uno por uno. Uno inválido se avisa y no se aplica.
+- **Fila:** fotografía de 32 px o iniciales, nombre, y edad con sexo. La elegida, con fondo gris. El estatus solo sale si es
+  Nuevo (`info`, `CirclePlus`) o Inactivo (`neutral`, `CircleX`); se calcula, no se captura ([regla](../api/referencia.md#get-patients)).
+- **Páginas** de 50, al pie de la lista; solo si hay más de una.
+- **Quien no abre fichas** ve solo la lista, con el teléfono, y sus filas no se pueden elegir.
+
+**Ficha del paciente**
+
+- **Encabezado:** fotografía de 48 px, nombre de 20 px, edad, sexo y expediente; Agendar cita e Iniciar consulta. Debajo, sus etiquetas.
+- **Tres apartados** en un control segmentado: **Resumen** (información médica, una gráfica y las tres últimas consultas),
+  **Consultas** (todas, citas, odontograma, documentos y archivos) y **Datos** (generales, etiquetas, antecedentes, presupuestos,
+  cobros, privacidad y acciones del expediente). Quien no ve información médica tiene solo Datos y Citas, y el aviso de que hay alergias.
+- **Sin tarjetas:** cada sección es un título de 13 px con su acción a la derecha (`Section`); los datos van en un recuadro
+  `muted` (`Facts`) y las listas, separadas por líneas. Un dato vacío se omite, salvo los que la clínica debe tener.
+- **Editar** alergias y medicamentos abre un panel; lo demás, su página.
+
+**Registrar o editar un paciente** (modelo para los formularios largos)
+
+- Título y botones en una fila que se queda fija arriba. Abajo, secciones separadas por una línea: a la izquierda su título y
+  para qué sirve; a la derecha los campos, en dos columnas. En móvil, una sola.
+- Lo opcional se dice en la etiqueta. Al fallar, se va al primer campo con error o al aviso.
 
 **Lista de médicos**
 
-- Mismas filas, círculo, estatus y encabezado que la de pacientes. La cédula va bajo el nombre.
+- **Sin marcos:** la tabla va directo sobre el panel, con una línea muy tenue entre filas. Toda la fila abre al médico y se
+  resalta con esquinas de 8 px; el círculo mide 40 px y la cédula va bajo el nombre.
 - Sin buscador ni filtros: los planes admiten hasta diez médicos y caben en una pantalla.
 - El círculo lleva la inicial del nombre; todavía no se guarda la fotografía del médico.
 - **Estatus:** Activo (`success`, `CircleCheck`), Ausente (`neutral`, `CircleMinus`) y Sin horario (`warning`, `CircleAlert`). Se
@@ -447,7 +463,9 @@ agrega nada solo para que una pantalla parezca más completa.
 | Fotografía redonda o iniciales de una persona | [`person-avatar.tsx`](../../apps/web/components/person-avatar.tsx) |
 | Fila de una lista que se abre completa | [`row-link.tsx`](../../apps/web/components/row-link.tsx) |
 | Estatus de un paciente, de un médico | [`patient-status.tsx`](../../apps/web/components/patient-status.tsx), [`provider-status.tsx`](../../apps/web/components/provider-status.tsx) |
-| Buscador con filtros en un menú | [`patient-search.tsx`](../../apps/web/app/(clinica)/pacientes/patient-search.tsx) |
+| Sección sin tarjeta y recuadro de datos | [`section.tsx`](../../apps/web/components/section.tsx) |
+| Etiqueta de alergias | [`allergy-chip.tsx`](../../apps/web/components/allergy-chip.tsx) |
+| Lista con filtro y detalle al lado | [`patients-panel.tsx`](../../apps/web/app/(clinica)/pacientes/patients-panel.tsx) |
 | Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-panel.tsx`](../../apps/web/app/(clinica)/agenda/appointment-panel.tsx) |
 | Calendario por horas, mes | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx) |
 | Error de carga | [`load-error.tsx`](../../apps/web/components/load-error.tsx) |

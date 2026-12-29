@@ -79,12 +79,16 @@ export interface PatientPage {
   pageSize: number;
 }
 
+/** Filtros de la lista de pacientes, como van en la dirección. */
+export const PATIENT_FILTERS = ['tagId', 'sex', 'registeredFrom', 'registeredTo'] as const;
+export type PatientFilter = (typeof PATIENT_FILTERS)[number];
+
 export const SEX_LABELS: Record<Sex, string> = { FEMALE: 'Femenino', MALE: 'Masculino', OTHER: 'Otro' };
 
-/** Edad a partir de `AAAA-MM-DD`: en años, en meses hasta cumplir dos años y en días el primer mes. */
 /** Aún no cumple 18 años en `today`; ambas, `AAAA-MM-DD`. */
 export const isMinor = (dateOfBirth: string, today: string) => `${Number(dateOfBirth.slice(0, 4)) + 18}${dateOfBirth.slice(4)}` > today;
 
+/** Edad a partir de `AAAA-MM-DD`: en años, en meses hasta cumplir dos años y en días el primer mes. */
 export function ageText(dateOfBirth: string, today = new Date()): string {
   const [year, month, day] = dateOfBirth.split('-').map(Number);
   const months = (today.getFullYear() - year) * 12 + today.getMonth() + 1 - month - (today.getDate() < day ? 1 : 0);
@@ -93,6 +97,13 @@ export function ageText(dateOfBirth: string, today = new Date()): string {
   if (months >= 1) return unit(months, 'mes', 'meses');
   const days = Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(year, month - 1, day)) / 864e5);
   return unit(Math.max(0, days), 'día', 'días');
+}
+
+/** `41 años, mujer`; a los menores, `3 años, femenino`. */
+export function ageSexText({ dateOfBirth, sex }: Pick<PatientSummary, 'dateOfBirth' | 'sex'>): string {
+  const minor = isMinor(dateOfBirth, new Date().toISOString().slice(0, 10));
+  const words = { FEMALE: minor ? 'femenino' : 'mujer', MALE: minor ? 'masculino' : 'hombre', OTHER: 'otro sexo' };
+  return `${ageText(dateOfBirth)}, ${words[sex]}`;
 }
 
 /** Dos letras o más; un número de expediente vale desde una cifra. */

@@ -2,9 +2,9 @@
 
 import { XIcon } from 'lucide-react';
 import { useActionState, useState, useTransition, type ReactNode } from 'react';
+import { Section } from '@/components/section';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -38,16 +38,15 @@ function RecordList<T extends { id: string }>({ patientId, kind, title, status, 
   const denyField = kind === 'allergies' ? 'noKnownAllergies' : 'noCurrentMedications';
 
   return (
-    <Card>
-      <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <Section title={title}>
+      <div className="flex flex-col gap-4">
         {message && <Alert variant="destructive"><AlertDescription>{message}</AlertDescription></Alert>}
         {items.length > 0 ? (
-          <ul className="flex flex-col divide-y rounded-lg border">
+          <ul className="flex flex-col divide-y rounded-xl bg-muted px-4">
             {items.map((item) => {
               const { primary, secondary } = render(item);
               return (
-                <li key={item.id} className="flex items-start justify-between gap-2 px-3 py-2 text-sm">
+                <li key={item.id} className="flex items-start justify-between gap-2 py-2.5">
                   <div>
                     <p className="font-medium">{primary}</p>
                     {secondary && <p className="text-muted-foreground">{secondary}</p>}
@@ -71,8 +70,8 @@ function RecordList<T extends { id: string }>({ patientId, kind, title, status, 
           </Field>
         )}
         {form}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 
@@ -96,7 +95,7 @@ function useAddForm(action: (prev: MedicalFormState, formData: FormData) => Prom
   return { state, formAction, pending, control, field, key };
 }
 
-export function AllergiesCard({ patientId, status, allergies }: { patientId: string; status: RecordStatus; allergies: Allergy[] }) {
+export function AllergiesList({ patientId, status, allergies }: { patientId: string; status: RecordStatus; allergies: Allergy[] }) {
   const { state, formAction, pending, control, field, key } = useAddForm(addAllergy.bind(null, patientId));
   return (
     <RecordList
@@ -108,7 +107,7 @@ export function AllergiesCard({ patientId, status, allergies }: { patientId: str
         secondary: [ALLERGY_CATEGORY_LABELS[allergy.category], allergy.reaction].filter(Boolean).join(' · '),
       })}
       form={
-        <form action={formAction} key={key} noValidate className="flex flex-col gap-3 border-t pt-4">
+        <form action={formAction} key={key} noValidate className="flex flex-col gap-3">
           {state.formError && <Alert variant="destructive"><AlertDescription>{state.formError}</AlertDescription></Alert>}
           <div className="grid gap-3 sm:grid-cols-2">
             {field('substance', 'Alérgico a', <Input {...control('substance')} maxLength={200} placeholder="Penicilina, nuez…" />)}
@@ -139,7 +138,7 @@ export function AllergiesCard({ patientId, status, allergies }: { patientId: str
   );
 }
 
-export function MedicationsCard({ patientId, status, medications }: { patientId: string; status: RecordStatus; medications: Medication[] }) {
+export function MedicationsList({ patientId, status, medications }: { patientId: string; status: RecordStatus; medications: Medication[] }) {
   const { state, formAction, pending, control, field, key } = useAddForm(addMedication.bind(null, patientId));
   return (
     <RecordList
@@ -148,7 +147,7 @@ export function MedicationsCard({ patientId, status, medications }: { patientId:
       label={(medication) => medication.name}
       render={(medication) => ({ primary: medication.name, secondary: medication.dosage })}
       form={
-        <form action={formAction} key={key} noValidate className="flex flex-col gap-3 border-t pt-4">
+        <form action={formAction} key={key} noValidate className="flex flex-col gap-3">
           {state.formError && <Alert variant="destructive"><AlertDescription>{state.formError}</AlertDescription></Alert>}
           <div className="grid gap-3 sm:grid-cols-2">
             {field('name', 'Medicamento', <Input {...control('name')} maxLength={200} placeholder="Metformina…" />)}

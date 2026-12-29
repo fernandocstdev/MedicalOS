@@ -147,7 +147,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         question: '¿Cómo registro a un paciente?',
         roles: PATIENT_RECORD_ROLES,
         answer: [
-          'En Pacientes, elige “Registrar paciente”, captura sus datos y marca que recibió el aviso de privacidad.',
+          'En Pacientes, elige el botón “+”, captura sus datos, marca que aceptó el aviso de privacidad y elige “Guardar paciente”.',
           'Si ya hay alguien parecido, verás un aviso para que no abras dos expedientes de la misma persona.',
         ],
         link: { href: '/pacientes/nuevo', label: 'Registrar paciente' },
@@ -155,7 +155,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       },
       {
         question: '¿Cómo encuentro a un paciente?',
-        answer: ['Búscalo por nombre, teléfono, correo, CURP o número de expediente, en el buscador de arriba o en Pacientes. Ahí también puedes filtrar por sexo y fecha de registro y, si abres fichas, por etiqueta.'],
+        answer: ['Búscalo por nombre, teléfono, correo, CURP o número de expediente, con “Buscar” o en la lista de Pacientes. En el ícono de filtros de la lista también puedes filtrar por sexo y fecha de registro y, si abres fichas, por etiqueta.'],
         link: { href: '/pacientes', label: 'Ir a Pacientes' },
         keywords: 'buscar filtrar lista',
       },
@@ -183,14 +183,14 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       {
         question: '¿Dónde registro alergias, medicamentos y antecedentes?',
         roles: MEDICAL_INFO_ROLES,
-        answer: ['En la ficha del paciente, en “Información médica”. Las alergias y los medicamentos actuales quedan a la vista al atender una consulta. Cada cambio se guarda en “Historial de cambios”, con quién lo hizo.'],
+        answer: ['Alergias y medicamentos: en la ficha del paciente, en “Información médica”, elige “Editar”. Quedan a la vista al atender una consulta.', 'Antecedentes y enfermedades: en “Datos”, en “Antecedentes”.', 'Cada cambio se guarda en “Historial de cambios”, al final de “Datos”, con quién lo hizo.'],
         keywords: 'historia clínica enfermedades expediente tipo de sangre',
       },
       {
         question: '¿Cómo doy de baja a un paciente? ¿Se borra su expediente?',
         roles: PATIENT_DELETE_ROLES,
         answer: [
-          'En su ficha, elige “Dar de baja”. Deja de aparecer en la lista, pero su expediente se conserva, como pide la norma del expediente clínico.',
+          'En su ficha, al final de “Datos”, elige “Dar de baja”. Deja de aparecer en la lista, pero su expediente se conserva, como pide la norma del expediente clínico.',
           'Por ahora no se puede reactivar desde el sistema, así que confirma que sea la persona correcta.',
         ],
         keywords: 'eliminar borrar quitar reactivar',
@@ -273,7 +273,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         question: '¿Dónde veo cómo ha cambiado un paciente?',
         roles: MEDICAL_INFO_ROLES,
         answer: [
-          'En su ficha, en “Evolución”: elige qué ver, como peso, presión o dolor. Aparece lo que se midió al menos dos veces.',
+          'En su ficha, en “Resumen”: toca el título de la gráfica para elegir qué ver, como peso, presión o dolor. Aparece lo que se midió al menos dos veces.',
           'Enfermería ve los signos vitales. Lo de una consulta confidencial, como psicología, solo lo ven los profesionales de esa especialidad.',
         ],
         keywords: 'gráfica evolución progreso peso imc presión dolor',
@@ -342,7 +342,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         answer: [
           [
             'En la consulta, marca en el odontograma los tratamientos como “Por hacer”.',
-            'En la ficha del paciente, en “Presupuestos dentales”, elige “Nuevo presupuesto”.',
+            'En la ficha del paciente, en “Datos”, busca “Presupuestos dentales” y elige “Nuevo presupuesto”.',
             'Elige el servicio de cada tratamiento, ajusta el precio y agrega otros conceptos si hacen falta.',
             'Revisa la vigencia, elige “Crear presupuesto” y después “Imprimir o guardar PDF”.',
           ],
@@ -382,7 +382,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         roles: BILLING_WRITE_ROLES,
         answer: [
           [
-            'Abre la cita completa o la ficha del paciente y elige “Cobrar”. También puedes usar “Nuevo cobro” en Cobros.',
+            'Abre la cita completa, o la ficha del paciente en “Datos”, y elige “Cobrar”. También puedes usar “Nuevo cobro” en Cobros.',
             'Revisa los conceptos, agrega un descuento si aplica y elige “Continuar al pago”.',
             'Captura el monto y la forma de pago, y elige “Registrar pago”.',
           ],
@@ -517,7 +517,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       {
         question: 'Un paciente ya no quiere recibir recordatorios, ¿qué hago?',
         roles: PATIENT_RECORD_ROLES,
-        answer: ['En su ficha elige “Editar” y marca “No desea recibir recordatorios ni avisos”. Sus citas se siguen agendando igual.'],
+        answer: ['En su ficha, en “Datos”, elige “Editar” y marca “No desea recibir recordatorios ni avisos”. Sus citas se siguen agendando igual.'],
         keywords: 'oposición correo desactivar cancelar suscripción',
       },
       {
@@ -525,7 +525,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         roles: ARCO_ROLES,
         answer: [
           'Es una solicitud ARCO (acceso, rectificación, cancelación u oposición). Regístrala en Solicitudes ARCO: el sistema calcula la fecha límite, de 20 días hábiles, y guarda la respuesta que le diste.',
-          'Para entregarle una copia, usa “Datos del paciente” en su ficha e imprímela o guárdala en PDF.',
+          'Para entregarle una copia, usa “Datos del paciente”, al final de “Datos” en su ficha, e imprímela o guárdala en PDF.',
         ],
         link: { href: '/solicitudes-arco', label: 'Ir a Solicitudes ARCO' },
         keywords: 'derechos ley protección expediente copia',

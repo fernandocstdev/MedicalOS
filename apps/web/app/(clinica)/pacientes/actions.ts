@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { createPatientSchema, updatePatientSchema } from '@medicalos/validations';
 import { ApiError, apiFetch, apiSend, blockedMessage } from '@/lib/api-client';
 import { canSearchPatients, type Patient, type PatientPage, type PatientRef, type PatientSummary } from '@/lib/patients';
+import { loadPatientList, type PatientList } from './load-list';
 
 export interface PatientFormState {
   /** Valores enviados, para no perder lo capturado si hay errores */
@@ -81,7 +82,7 @@ export async function createPatient(_prev: PatientFormState, formData: FormData)
   } catch (error) {
     return { ...apiErrorState(error, values), ignored };
   }
-  revalidatePath('/pacientes');
+  revalidatePath('/pacientes', 'layout');
   if (formData.get('withPhoto') === 'on') return { values, createdId: patient.id };
   redirect(`/pacientes/${patient.id}`);
 }
@@ -100,7 +101,8 @@ export async function updatePatient(
   const changed = Object.fromEntries(
     Object.entries(values).filter(([field, value]) => value.trim() !== (original[field] ?? '').trim()),
   );
-  if (Object.keys(changed).length === 0) redirect(`/pacientes/${id}`);
+  const record = `/pacientes/${id}?vista=datos`;
+  if (Object.keys(changed).length === 0) redirect(record);
 
   const parsed = updatePatientSchema.safeParse(withOptOut(changed));
   if (!parsed.success) return { values, fieldErrors: firstErrorPerField(parsed.error.issues) };
@@ -110,8 +112,8 @@ export async function updatePatient(
   } catch (error) {
     return apiErrorState(error, values);
   }
-  revalidatePath('/pacientes');
-  redirect(`/pacientes/${id}`);
+  revalidatePath('/pacientes', 'layout');
+  redirect(record);
 }
 
 /** Reemplaza las etiquetas del paciente; devuelve el motivo si no se pudo. */
@@ -141,8 +143,13 @@ export async function deletePatient(id: string): Promise<{ error?: string }> {
     if (blocked) return { error: blocked };
     throw error;
   }
-  revalidatePath('/pacientes');
+  revalidatePath('/pacientes', 'layout');
   redirect('/pacientes');
+}
+
+/** Lista de pacientes con el texto y los filtros de la dirección, para actualizarla sin volver a cargar la ficha abierta. */
+export async function listPatients(query: string): Promise<PatientList> {
+  return loadPatientList(query);
 }
 
 /** Búsqueda de pacientes activos para los selectores (mismos criterios que la lista). Al navegador solo llega lo que muestran. */
