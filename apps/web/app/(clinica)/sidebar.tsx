@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDaysIcon, ChartColumnIcon, ChevronDownIcon, HouseIcon, PanelLeftIcon, SettingsIcon, ShieldCheckIcon, UsersIcon, WalletIcon, type LucideIcon } from 'lucide-react';
+import { CalendarDaysIcon, ChartColumnIcon, ChevronDownIcon, HouseIcon, LifeBuoyIcon, PanelLeftIcon, SettingsIcon, ShieldCheckIcon, UsersIcon, WalletIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId, useState } from 'react';
@@ -44,6 +44,7 @@ function navItems({ isAdmin, showAgenda, showBilling, showReports }: NavAccess):
         { href: '/configuracion/plan', label: 'Plan' },
         { href: '/configuracion/apariencia', label: 'Apariencia' },
       ] : undefined },
+      { href: '/soporte', label: 'Soporte', icon: LifeBuoyIcon },
     ],
   };
 }
