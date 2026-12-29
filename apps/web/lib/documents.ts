@@ -1,4 +1,4 @@
-import { CONSENT_FIELDS, type ConsentFieldName, type DocumentTypeName } from '@medicalos/types';
+import { CONSENT_FIELDS, SUMMARY_FIELDS, type ConsentFieldName, type DocumentTypeName, type SummaryFieldName } from '@medicalos/types';
 import { ageText, type Sex } from './patients';
 
 type PersonName = { firstName: string; lastName: string };
@@ -31,6 +31,7 @@ export type DocumentBody =
   | { type: 'STUDY_ORDER'; content: { items: StudyItem[]; notes?: string | null } }
   | { type: 'REST_NOTE'; content: { startDate: string; days: number; body: string } }
   | { type: 'CONSENT'; content: ConsentContent }
+  | { type: 'SUMMARY'; content: Record<Exclude<SummaryFieldName, 'background'>, string> & { background?: string | null } }
   | { type: 'INSTRUCTIONS' | 'CERTIFICATE' | 'ATTENDANCE'; content: { body: string } };
 
 /** `GET /documents/:id` */
@@ -42,7 +43,7 @@ export type ClinicalDocument = Omit<DocumentSummary, 'type'> & DocumentBody & {
     logoUrl:    string | null;
     branch:     { name: string; address: string | null; phone: string | null };
     provider:   PersonName & { specialty: string; licenseNumber: string; degreeInstitution: string | null };
-    patient:    PersonName & { dateOfBirth: string; sex: Sex };
+    patient:    PersonName & { dateOfBirth: string; sex: Sex; recordNumber?: number };
   };
   cancelReason: string | null;
   cancelledBy:  PersonName | null;
@@ -73,6 +74,8 @@ export function documentText({ type, content }: DocumentBody): string {
         content.title, ...CONSENT_FIELDS.flatMap(({ name, label }) => (content[name] ? [`${label}: ${content[name]}`] : [])),
         content.representative && `Firma por el paciente: ${content.representative.name} (${content.representative.relationship})`,
       ].filter(Boolean).join('\n');
+    case 'SUMMARY':
+      return SUMMARY_FIELDS.flatMap(({ name, label }) => (content[name] ? [`${label}: ${content[name]}`] : [])).join('\n');
     default:
       return content.body;
   }

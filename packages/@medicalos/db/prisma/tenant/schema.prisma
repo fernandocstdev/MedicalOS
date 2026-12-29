@@ -59,6 +59,8 @@ enum DocumentType {
   ATTENDANCE
   /// Consentimiento informado (NOM-004, 10.1): se firma en papel y se le liga el archivo
   CONSENT
+  /// Resumen clínico (NOM-004, 4.10)
+  SUMMARY
 }
 
 enum PaymentMethod {

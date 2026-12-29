@@ -232,7 +232,7 @@ const canCancel = (user: Actor, { provider }: { provider: { userId: string } }) 
 
 async function findPatient(db: PrismaClient, id: string) {
   const patient = await db.patient.findFirst({
-    where: { id, deletedAt: null }, select: { firstName: true, lastName: true, dateOfBirth: true, sex: true },
+    where: { id, deletedAt: null }, select: { firstName: true, lastName: true, dateOfBirth: true, sex: true, recordNumber: true },
   });
   if (!patient) throw new NotFoundException('Patient not found');
   return patient;

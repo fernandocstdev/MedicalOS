@@ -1,6 +1,6 @@
 import type { NOTE_TEMPLATE_FIELDS, VitalName } from '@medicalos/validations';
 import type { DentalChartData, DentalEntry } from './dental';
-import type { DocumentBody } from './documents';
+import type { ClinicalDocument, DocumentBody } from './documents';
 import type { EncounterForm } from './specialty-form';
 import { searchText } from './utils';
 
@@ -54,7 +54,7 @@ export interface Addendum { id: string; reason: string; content: string; created
 
 /** `GET /encounters/:id` */
 export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'> {
-  patient:       { id: string; firstName: string; lastName: string; dateOfBirth: string; sex: 'MALE' | 'FEMALE' | 'OTHER' };
+  patient:       { id: string; recordNumber: number; firstName: string; lastName: string; dateOfBirth: string; sex: 'MALE' | 'FEMALE' | 'OTHER' };
   appointment:   { id: string; startsAt: string; status: string } | null;
   licenseNumber: string;
   vitalSigns:    VitalSigns[];
@@ -70,6 +70,9 @@ export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'
   addenda:       Addendum[];
   can:           { edit: boolean; recordVitals: boolean; amend: boolean };
 }
+
+/** `GET /encounters/:id/sheet`: una consulta firmada, para imprimirla */
+export type EncounterSheet = Encounter & { letterhead: ClinicalDocument['letterhead'] };
 
 /** Consulta en la copia ARCO; `detail` es `null` si es confidencial para quien la genera. */
 export interface EncounterExport extends Pick<EncounterSummary, 'date' | 'status' | 'specialty' | 'provider'> {

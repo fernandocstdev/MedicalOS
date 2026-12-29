@@ -16,7 +16,7 @@ import {
 import { documentText, formatFolio, type DocumentBody } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, vitalRows } from '@/lib/encounters';
 import { fileHref, formatBytes } from '@/lib/files';
-import { entryText } from '@/lib/dental';
+import { dentalEntryLine } from '@/lib/dental';
 import { formSections } from '@/lib/specialty-form';
 import { formatPrice } from '@/lib/services';
 import { formatDate, formatPhone, formatRecordNumber, MARITAL_STATUS_LABELS, SEX_LABELS } from '@/lib/patients';
@@ -146,7 +146,7 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
                           title, rows.map(([label, text]) => `${label}: ${text}`).join('\n'),
                         ] as const),
                         ['Odontograma', detail.dentalEntries.map((entry) => [
-                          `Pieza ${entry.tooth}: ${entryText(entry)}`, entry.note, entry.closedAt && `dejó de aplicar el ${dateTime(entry.closedAt)}`,
+                          dentalEntryLine(entry), entry.closedAt && `dejó de aplicar el ${dateTime(entry.closedAt)}`,
                         ].filter(Boolean).join(' · ')).join('\n')] as const,
                         ...detail.vitalSigns.map((vitals) => [
                           `Signos vitales (${dateTime(vitals.measuredAt)})`, vitalRows(vitals).map((row) => row.join(': ')).join(' · '),

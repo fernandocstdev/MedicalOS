@@ -41,6 +41,8 @@ export const AUDIT_ACTION_LABELS = {
   'appointment.status.update': 'Cambió el estado de una cita',
 
   'encounter.read':            'Vio una consulta',
+  'encounter.sheet.read':      'Abrió la hoja para imprimir de una consulta',
+  'encounter.summary.read':    'Reunió las consultas para un resumen clínico',
   'encounter.open':            'Inició una consulta',
   'encounter.update':          'Cambió la nota de una consulta',
   'encounter.sign':            'Firmó una consulta',

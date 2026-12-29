@@ -15,7 +15,7 @@ import { applyFormChanges, attachForm, parseFormChanges } from './encounter-form
  * Por qué no se pudo, para que el web muestre un mensaje claro.
  * - APPOINTMENT_CLOSED: la cita está cancelada o el paciente no asistió
  * - SIGNED: la consulta ya está firmada
- * - NOT_SIGNED: solo una consulta firmada lleva adendas
+ * - NOT_SIGNED: solo una consulta firmada lleva adendas o se imprime
  * - INCOMPLETE: faltan datos obligatorios para firmar (`missing`)
  * - BRANCH_REQUIRED: hay que elegir con qué domicilio se emite el documento
  * - ALREADY_CANCELLED: el documento ya estaba cancelado

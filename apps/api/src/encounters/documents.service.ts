@@ -4,8 +4,8 @@ import type { CancelDocumentInput, IssueDocumentInput } from '@medicalos/validat
 import { resolveBranch } from '../branches/resolve-branch';
 import { buildLetterhead, readLetterhead, type LetterheadDto } from '../common/letterhead';
 import { StorageService } from '../storage/storage.service';
-import { viewerOf } from './encounter-access';
-import { accessTo, canAmend, ENCOUNTER_INCLUDE } from './encounter-dto';
+import { readableConfidentiality, viewerOf } from './encounter-access';
+import { accessTo, canAmend, ENCOUNTER_INCLUDE, type EncounterDetailRow, type EncounterDto, type EncounterNoteDto } from './encounter-dto';
 import { conflict, EncountersService, forbidden } from './encounters.service';
 
 const NAME = { select: { firstName: true, lastName: true } } as const;
@@ -44,7 +44,28 @@ export interface DocumentDto extends DocumentSummaryDto {
   canSetSignedFile: boolean;
 }
 
-/** Recetas, órdenes, constancias y consentimientos. Los lee quien puede leer completa la consulta de la que salen. */
+/** Una consulta firmada, tal como se imprime. */
+export type EncounterSheetDto = EncounterDto & { letterhead: LetterheadDto };
+
+/** De dónde sale el borrador de un resumen clínico: las consultas del mismo apartado, la más reciente primero. */
+export interface SummarySourceDto {
+  /** Cuántas hay; `encounters` trae solo las más recientes */
+  total:      number;
+  encounters: {
+    id:        string;
+    date:      string;
+    note:      EncounterNoteDto;
+    /** Recetas y órdenes de estudios vigentes */
+    documents: { type: DocumentRow['type']; folio: number; issuedAt: string; content: Prisma.JsonValue }[];
+    /** Resultados e imágenes de diagnóstico: solo su nombre */
+    studies:   { name: string; createdAt: string }[];
+  }[];
+}
+
+/** Consultas de las que se parte para un resumen. */
+const SUMMARY_LIMIT = 20;
+
+/** Recetas, órdenes, constancias, consentimientos y resúmenes. Los lee quien puede leer completa la consulta de la que salen. */
 @Injectable()
 export class DocumentsService {
   constructor(private readonly encounters: EncountersService, private readonly storage: StorageService) {}
@@ -83,18 +104,62 @@ export class DocumentsService {
   async issue(db: PrismaClient, tenant: Pick<Tenant, 'name' | 'logoKey'>, user: Actor, encounterId: string, input: IssueDocumentInput): Promise<DocumentDto> {
     const { viewer, row } = await this.encounters.load(db, user, encounterId);
     if (viewer.provider?.id !== row.providerId) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only the treating provider can issue documents');
-    const [provider, branch] = await Promise.all([
-      db.provider.findUniqueOrThrow({ where: { id: row.providerId }, include: { user: NAME } }),
-      resolveBranch(db, input.branchId ?? row.branchId),
-    ]);
+    const letterhead = await this.letterheadOf(db, tenant, row, input.branchId);
     const { id } = await db.clinicalDocument.create({
-      data: {
-        encounterId, type: input.type, issuedById: user.id,
-        content: input.content as Prisma.InputJsonValue, letterhead: buildLetterhead({ tenant, branch, provider, patient: row.specialtyRecord.patient }),
-      },
+      data: { encounterId, type: input.type, issuedById: user.id, content: input.content as Prisma.InputJsonValue, letterhead },
       select: { id: true },
     });
     return this.get(db, user, id);
+  }
+
+  /** Hoja de una consulta firmada. No se guarda: la nota ya no cambia y las adendas llevan su fecha. */
+  async sheet(db: PrismaClient, tenant: Pick<Tenant, 'name' | 'logoKey'>, user: Actor, encounterId: string, branchId?: string): Promise<EncounterSheetDto> {
+    const { viewer, row } = await this.encounters.load(db, user, encounterId);
+    if (accessTo(viewer, row) !== 'FULL') throw forbidden('CONFIDENTIAL', 'No access to this encounter');
+    if (row.status !== 'SIGNED') throw conflict('NOT_SIGNED', 'Only a signed encounter can be printed');
+    const [encounter, letterhead] = await Promise.all([this.encounters.get(db, user, encounterId), this.letterheadOf(db, tenant, row, branchId)]);
+    return { ...encounter, letterhead: await readLetterhead(this.storage, letterhead as Prisma.JsonObject) };
+  }
+
+  /** Esta consulta y las firmadas del mismo apartado que puede leer. Solo para quien puede emitir el resumen. */
+  async summarySource(db: PrismaClient, user: Actor, encounterId: string): Promise<SummarySourceDto> {
+    const { viewer, row } = await this.encounters.load(db, user, encounterId);
+    if (viewer.provider?.id !== row.providerId) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only the treating provider can issue documents');
+    const where: Prisma.EncounterWhereInput = {
+      AND: [readableConfidentiality(viewer)],
+      specialtyRecordId: row.specialtyRecordId, startedAt: { not: null }, OR: [{ id: encounterId }, { status: 'SIGNED' }],
+    };
+    const [total, rows] = await Promise.all([
+      db.encounter.count({ where }),
+      db.encounter.findMany({
+        where, orderBy: { startedAt: 'desc' }, take: SUMMARY_LIMIT,
+        select: {
+          id: true, startedAt: true, reason: true, currentIllness: true, physicalExam: true, prognosis: true, plan: true,
+          diagnoses: { select: { cie10Code: true, description: true, isPrimary: true }, orderBy: { position: 'asc' } },
+          documents: {
+            where: { type: { in: ['PRESCRIPTION', 'STUDY_ORDER'] }, cancelledAt: null },
+            select: { type: true, folio: true, issuedAt: true, content: true }, orderBy: { issuedAt: 'asc' },
+          },
+          files: { where: { category: { in: ['STUDY', 'XRAY'] }, removedAt: null }, select: { name: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
+        },
+      }),
+    ]);
+    return {
+      total,
+      encounters: rows.map(({ id, startedAt, documents, files, ...note }) => ({
+        id, date: startedAt!.toISOString(), note,
+        documents: documents.map((item) => ({ ...item, issuedAt: item.issuedAt.toISOString() })),
+        studies:   files.map((item) => ({ ...item, createdAt: item.createdAt.toISOString() })),
+      })),
+    };
+  }
+
+  private async letterheadOf(db: PrismaClient, tenant: Pick<Tenant, 'name' | 'logoKey'>, row: EncounterDetailRow, branchId?: string) {
+    const [provider, branch] = await Promise.all([
+      db.provider.findUniqueOrThrow({ where: { id: row.providerId }, include: { user: NAME } }),
+      resolveBranch(db, branchId ?? row.branchId),
+    ]);
+    return buildLetterhead({ tenant, branch, provider, patient: row.specialtyRecord.patient });
   }
 
   /** Cancela un documento emitido por error; queda en el historial. */

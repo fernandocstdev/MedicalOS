@@ -43,6 +43,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   nueva: 'Nueva',
   pacientes: 'Pacientes',
   nuevo: 'Nuevo',
+  imprimir: 'Imprimir',
   editar: 'Editar',
   configuracion: 'Configuración',
   recordatorios: 'Recordatorios',

@@ -310,7 +310,8 @@ crea el de otra especialidad, en Configuración → Formularios. Sin formulario 
 - `data` guarda solo lo contestado, por clave. La base no conoce su forma: la valida la API con `formChangesSchema`.
 
 ### `clinical_documents`
-Recetas, órdenes de estudios, indicaciones, certificados, constancias y consentimientos informados, siempre de una consulta.
+Recetas, órdenes de estudios, indicaciones, certificados, constancias, consentimientos informados y resúmenes clínicos, siempre de una
+consulta. La hoja de la propia consulta no se guarda aquí: la nota firmada ya no cambia.
 
 - `content` es JSON según `type` ([`document.ts`](../../packages/@medicalos/validations/src/document.ts)) y
   `letterhead` copia los datos impresos (clínica, logotipo, domicilio, profesional y paciente) al emitir: así una

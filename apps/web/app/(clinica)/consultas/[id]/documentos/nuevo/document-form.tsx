@@ -32,7 +32,7 @@ const COLUMNS: Record<'PRESCRIPTION' | 'STUDY_ORDER', Column[]> = {
 
 interface Props {
   encounterId:    string;
-  type:           Exclude<DocumentTypeName, 'CONSENT'>;
+  type:           Exclude<DocumentTypeName, 'CONSENT' | 'SUMMARY'>;
   initial:        string;
   today:          string;
   branches:       BranchOption[];
