@@ -5,11 +5,13 @@ import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
 import { EncountersController } from './encounters.controller';
 import { EncountersService } from './encounters.service';
+import { EvolutionController } from './evolution.controller';
+import { EvolutionService } from './evolution.service';
 import { FormsController } from './forms.controller';
 import { FormsService } from './forms.service';
 
 @Module({
-  controllers: [EncountersController, DentalChartController, DocumentsController, FormsController],
-  providers:   [EncountersService, DentalChartService, DocumentsService, FormsService],
+  controllers: [EncountersController, DentalChartController, DocumentsController, EvolutionController, FormsController],
+  providers:   [EncountersService, DentalChartService, DocumentsService, EvolutionService, FormsService],
 })
 export class EncountersModule {}

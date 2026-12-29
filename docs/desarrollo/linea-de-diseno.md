@@ -284,6 +284,9 @@ Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pa
   el avance. Son decorativos: ningún texto los usa ni significan un estado. No se usan en otras pantallas.
 - En las demás gráficas, neutros con `primary` solo en la serie principal. Rojo y ámbar, solo para estados. Toda
   gráfica tiene sus cifras en texto o en una tabla para lectores de pantalla.
+- **Evolución clínica** (`EvolutionChart`): una medición a la vez, con la separación real entre fechas y un eje que no
+  parte de cero pero abarca al menos 5 % del valor, para no exagerar cambios mínimos. Las escalas van completas. El
+  cambio se dice sin verde ni rojo: si es bueno o malo lo decide el profesional.
 
 ## 10. Módulos clínicos
 
@@ -436,6 +439,7 @@ agrega nada solo para que una pantalla parezca más completa.
 | Cambio entre claro y oscuro | [`theme-toggle.tsx`](../../apps/web/components/theme-toggle.tsx) |
 | Cambio contra otro periodo | [`delta.tsx`](../../apps/web/components/delta.tsx) |
 | Gráfica de barras, curva de tendencia | [`bar-chart.tsx`](../../apps/web/components/bar-chart.tsx), [`trend-line.tsx`](../../apps/web/components/trend-line.tsx) |
+| Mediciones de un paciente en el tiempo | [`evolution-chart.tsx`](../../apps/web/components/evolution-chart.tsx) |
 | Citas por día de la semana y hora | [`hour-heatmap.tsx`](../../apps/web/components/hour-heatmap.tsx) |
 | Estado de una cita | [`appointment-status.tsx`](../../apps/web/components/appointment-status.tsx) |
 | Fotografía redonda o iniciales de una persona | [`person-avatar.tsx`](../../apps/web/components/person-avatar.tsx) |

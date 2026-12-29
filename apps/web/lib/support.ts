@@ -242,6 +242,15 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         keywords: 'presión peso talla temperatura enfermería',
       },
       {
+        question: '¿Dónde veo cómo ha cambiado un paciente?',
+        roles: MEDICAL_INFO_ROLES,
+        answer: [
+          'En su ficha, en “Evolución”: elige qué ver, como peso, presión o dolor. Aparece lo que se midió al menos dos veces.',
+          'Enfermería ve los signos vitales. Lo de una consulta confidencial, como psicología, solo lo ven los profesionales de esa especialidad.',
+        ],
+        keywords: 'gráfica evolución progreso peso imc presión dolor',
+      },
+      {
         question: '¿Cómo cambio los campos que se llenan en la consulta?',
         roles: CLINIC_SETTINGS_ROLES,
         answer: ['En Configuración → Formularios, abre la especialidad y elige “Editar campos” o “Crear formulario”. El cambio aplica a las consultas nuevas; las anteriores conservan los campos con que se llenaron.'],
