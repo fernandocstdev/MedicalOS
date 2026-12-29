@@ -209,8 +209,8 @@ export default async function HomePage() {
     return { label: now ? 'Hoy' : formatPeriod(row.period), when: now ? 'hoy, hasta ahora' : `el ${formatPeriod(row.period)}`, value: value(row), now };
   });
   const series: ChartSeries[] = [
-    ...(income ? [{ title: lastDays, tab: 'Cobrado', kind: 'money' as const, points: byDay(income.series, ({ amount }) => Number(amount)) }] : []),
-    ...(activity ? [{ title: lastDays, tab: 'Citas', kind: 'appointments' as const, points: byDay(activity.series, (row) => row.appointments).map((point) => (point.now ? { ...point, when: 'hoy' } : point)) }] : []),
+    ...(income ? [{ title: lastDays, tab: 'Cobrado', kind: 'money' as const, byWeek: true, points: byDay(income.series, ({ amount }) => Number(amount)) }] : []),
+    ...(activity ? [{ title: lastDays, tab: 'Citas', kind: 'appointments' as const, byWeek: true, points: byDay(activity.series, (row) => row.appointments).map((point) => (point.now ? { ...point, when: 'hoy' } : point)) }] : []),
   ];
   if (series.length === 0) {
     const hourOf = (iso: string) => Math.floor(minutesOfDay(iso, timeZone) / 60);
