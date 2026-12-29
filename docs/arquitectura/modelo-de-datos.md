@@ -270,8 +270,8 @@ La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especiali
 
 ### `form_templates`, `form_template_versions`, `form_responses`
 El formulario propio de cada especialidad ([ADR 0007](../adr/0007-formularios-por-especialidad.md)). De fábrica lo
-tienen medicina general, nutrición y psicología; el administrador los cambia, o crea el de otra especialidad, en
-Configuración → Formularios. Sin formulario se atiende solo con la nota.
+tienen medicina general, nutrición, psicología, fisioterapia y odontología; el administrador los cambia, o
+crea el de otra especialidad, en Configuración → Formularios. Sin formulario se atiende solo con la nota.
 
 - Los de fábrica viven en código
   ([`base-forms.ts`](../../packages/@medicalos/validations/src/base-forms.ts)). La API los copia a la clínica la
