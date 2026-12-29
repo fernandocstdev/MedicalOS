@@ -121,8 +121,7 @@ El odontograma no se guarda en el JSON del formulario. Tiene sus tablas:
   sobre las entradas). El odontograma de una fecha pasada se reconstruye con las entradas hasta esa
   fecha.
 - Los tratamientos `PLANNED` son la base del
-  [presupuesto](../arquitectura/modelo-de-datos.md#quotes-quote_items-y-quote_item_entries) por pieza, ligado a `services`.
-  Falta ligarlo a cobros.
+  [presupuesto](../arquitectura/modelo-de-datos.md#quotes-quote_items-y-quote_item_entries) por pieza, ligado a `services` y a cobros.
 
 > **Al construirlo (2026-12-28)** cambiaron dos cosas. Los registros son del **paciente**, no del apartado: ortodoncia y
 > endodoncia ven la misma boca. Y «el último estado» no bastaba, porque una pieza tiene varias cosas a la vez (endodoncia

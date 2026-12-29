@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ChargeStatusChip } from '@/components/charge-status';
 import { QuoteStatusChip } from '@/components/quote-status';
 import { localDateOf } from '@/lib/agenda';
 import { formatFolio } from '@/lib/documents';
@@ -19,7 +20,10 @@ export function QuoteList({ quotes, timeZone }: { quotes: QuoteSummary[]; timeZo
                 {formatFolio(quote.folio)} · {formatDate(localDateOf(quote.createdAt, timeZone))}{quote.status === 'PENDING' && ` · vigente hasta el ${formatDate(quote.validUntil)}`}
               </span>
             </span>
-            <span className="flex flex-wrap items-center gap-2 tabular-nums">{formatPrice(quote.total)} <QuoteStatusChip status={quote.status} /></span>
+            <span className="flex flex-wrap items-center gap-2 tabular-nums">
+              {quote.charge?.status === 'PARTIAL' && <span className="text-muted-foreground">Falta {formatPrice(quote.charge.balance)} de</span>}
+              {formatPrice(quote.total)} <QuoteStatusChip status={quote.status} />{quote.charge && <ChargeStatusChip status={quote.charge.status} />}
+            </span>
           </Link>
         </li>
       ))}

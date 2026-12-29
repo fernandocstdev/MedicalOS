@@ -1,18 +1,24 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient, type Tenant, type User } from '@medicalos/db';
 import {
-  groupPlanned, hasRole, isDentalSpecialty, plannedText, QUOTE_DISCOUNT_ROLES, QUOTE_MAX_VALID_DAYS, QUOTE_WRITE_ROLES,
-  type DentalCondition, type QuoteStatus,
+  BILLING_READ_ROLES, groupPlanned, hasRole, isDentalSpecialty, plannedText, QUOTE_DISCOUNT_ROLES, QUOTE_MAX_VALID_DAYS, QUOTE_WRITE_ROLES,
+  type ChargeStatus, type DentalCondition, type QuoteStatus,
 } from '@medicalos/types';
 import type { CancelQuoteInput, CreateQuoteInput } from '@medicalos/validations';
 import { utcToZoned } from '../agenda/zoned-time';
+import { lockQuote, statusOf } from '../billing/charges.service';
 import { cents, decimal, pesos } from '../billing/money';
 import { resolveBranch } from '../branches/resolve-branch';
 import { buildLetterhead, readLetterhead, type LetterheadDto } from '../common/letterhead';
 import { StorageService } from '../storage/storage.service';
 
 const NAME = { select: { firstName: true, lastName: true } } as const;
-const SUMMARY = { provider: { select: { userId: true, user: NAME } }, items: { orderBy: { position: 'asc' } } } satisfies Prisma.QuoteInclude;
+const SUMMARY = {
+  provider: { select: { userId: true, user: NAME } },
+  items:    { orderBy: { position: 'asc' } },
+  // A lo más uno (índice parcial)
+  charges:  { where: { cancelledAt: null }, select: { id: true, total: true, paid: true, cancelledAt: true } },
+} satisfies Prisma.QuoteInclude;
 const DETAIL = { ...SUMMARY, createdBy: NAME, respondedBy: NAME, cancelledBy: NAME } satisfies Prisma.QuoteInclude;
 type SummaryRow = Prisma.QuoteGetPayload<{ include: typeof SUMMARY }>;
 type PersonName = { firstName: string; lastName: string };
@@ -32,7 +38,11 @@ export interface QuoteSummaryDto {
   concept:    string;
   total:      string;
   status:     QuoteStatus;
+  /** Su cuenta vigente. Solo para quien ve cobros */
+  charge:     { id: string; status: ChargeStatus; paid: string; balance: string } | null;
 }
+
+export interface QuoteToChargeDto extends QuoteSummaryDto { patient: PersonName & { id: string } }
 
 export interface QuoteDto extends QuoteSummaryDto {
   letterhead:     LetterheadDto;
@@ -47,7 +57,9 @@ export interface QuoteDto extends QuoteSummaryDto {
   cancelledAt:    string | null;
   cancelledBy:    PersonName | null;
   cancelReason:   string | null;
-  /** Vigente y sin cancelar: se puede registrar o corregir la respuesta */
+  /** Ya tiene cobro: no cambia la respuesta ni se cancela hasta cancelar el cobro */
+  charged:        boolean;
+  /** Vigente, sin cancelar ni cobrar: se puede registrar o corregir la respuesta */
   canRespond:     boolean;
   canCancel:      boolean;
 }
@@ -73,10 +85,11 @@ export interface QuoteOptionsDto {
  * - ENTRY_NOT_PLANNED: un tratamiento ya no está por hacer
  * - INVALID_VALIDITY: la vigencia ya pasó o es muy lejana
  * - QUOTE_EXPIRED / QUOTE_CANCELLED: ya no admite respuesta
+ * - QUOTE_CHARGED: ya tiene un cobro vigente
  */
 type QuoteErrorCode =
   | 'NOT_DENTAL' | 'PROVIDER_REQUIRED' | 'DISCOUNT_FORBIDDEN' | 'DISCOUNT_TOO_HIGH' | 'AMOUNT_TOO_HIGH' | 'SERVICE_UNAVAILABLE'
-  | 'ENTRY_NOT_PLANNED' | 'INVALID_VALIDITY' | 'QUOTE_EXPIRED' | 'QUOTE_CANCELLED' | 'NOT_YOUR_QUOTE';
+  | 'ENTRY_NOT_PLANNED' | 'INVALID_VALIDITY' | 'QUOTE_EXPIRED' | 'QUOTE_CANCELLED' | 'QUOTE_CHARGED' | 'NOT_YOUR_QUOTE';
 const conflict  = (code: QuoteErrorCode) => new ConflictException({ code, message: code });
 const forbidden = (code: QuoteErrorCode) => new ForbiddenException({ code, message: code });
 
@@ -91,10 +104,20 @@ export class QuotesService {
   constructor(private readonly storage: StorageService) {}
 
   /** Los más recientes primero. */
-  async listByPatient(db: PrismaClient, timeZone: string, patientId: string, now = new Date()): Promise<QuoteSummaryDto[]> {
+  async listByPatient(db: PrismaClient, timeZone: string, user: Actor, patientId: string, now = new Date()): Promise<QuoteSummaryDto[]> {
     await findPatient(db, patientId);
     const rows = await db.quote.findMany({ where: { patientId }, include: SUMMARY, orderBy: { createdAt: 'desc' }, take: LIST_LIMIT });
-    return rows.map((row) => toSummary(row, todayIn(timeZone, now)));
+    return rows.map((row) => toSummary(row, user, todayIn(timeZone, now)));
+  }
+
+  /** Aceptados que aún no se cobran, los más antiguos primero. */
+  async listToCharge(db: PrismaClient, timeZone: string, user: Actor, now = new Date()): Promise<QuoteToChargeDto[]> {
+    const rows = await db.quote.findMany({
+      where:   { response: 'ACCEPTED', cancelledAt: null, charges: { none: { cancelledAt: null } }, patient: { deletedAt: null } },
+      include: { ...SUMMARY, patient: { select: { id: true, firstName: true, lastName: true } } },
+      orderBy: { respondedAt: 'asc' }, take: LIST_LIMIT,
+    });
+    return rows.map((row) => ({ ...toSummary(row, user, todayIn(timeZone, now)), patient: row.patient }));
   }
 
   async options(db: PrismaClient, user: Actor, patientId: string): Promise<QuoteOptionsDto> {
@@ -120,7 +143,8 @@ export class QuotesService {
   async get(db: PrismaClient, timeZone: string, user: Actor, id: string, now = new Date()): Promise<QuoteDto> {
     const row = await db.quote.findFirst({ where: { id, patient: { deletedAt: null } }, include: DETAIL });
     if (!row) throw new NotFoundException('Quote not found');
-    const summary = toSummary(row, todayIn(timeZone, now));
+    const summary = toSummary(row, user, todayIn(timeZone, now));
+    const charged = row.charges.length > 0;
     return {
       ...summary,
       letterhead: await readLetterhead(this.storage, row.letterhead),
@@ -130,8 +154,9 @@ export class QuotesService {
       subtotal: pesos(cents(row.subtotal)), discount: pesos(cents(row.discount)), discountReason: row.discountReason, notes: row.notes,
       createdBy: row.createdBy, respondedAt: row.respondedAt?.toISOString() ?? null, respondedBy: row.respondedBy,
       cancelledAt: row.cancelledAt?.toISOString() ?? null, cancelledBy: row.cancelledBy, cancelReason: row.cancelReason,
-      canRespond: !row.cancelledAt && !isExpired(row, todayIn(timeZone, now)),
-      canCancel:  !row.cancelledAt && canCancel(user, row),
+      charged,
+      canRespond: !charged && !row.cancelledAt && !isExpired(row, todayIn(timeZone, now)),
+      canCancel:  !charged && !row.cancelledAt && canCancel(user, row),
     };
   }
 
@@ -169,9 +194,9 @@ export class QuotesService {
   async respond(db: PrismaClient, timeZone: string, user: Actor, id: string, response: 'ACCEPTED' | 'REJECTED', now = new Date()): Promise<QuoteDto> {
     const quote = await this.get(db, timeZone, user, id, now);
     if (quote.cancelledAt) throw conflict('QUOTE_CANCELLED');
+    if (quote.charged) throw conflict('QUOTE_CHARGED');
     if (!quote.canRespond) throw conflict('QUOTE_EXPIRED');
-    const { count } = await db.quote.updateMany({ where: { id, cancelledAt: null }, data: { response, respondedAt: now, respondedById: user.id } });
-    if (count === 0) throw conflict('QUOTE_CANCELLED');
+    await this.change(db, id, { response, respondedAt: now, respondedById: user.id });
     return this.get(db, timeZone, user, id, now);
   }
 
@@ -179,10 +204,20 @@ export class QuotesService {
   async cancel(db: PrismaClient, timeZone: string, user: Actor, id: string, { reason }: CancelQuoteInput, now = new Date()): Promise<QuoteDto> {
     const quote = await this.get(db, timeZone, user, id, now);
     if (quote.cancelledAt) throw conflict('QUOTE_CANCELLED');
+    if (quote.charged) throw conflict('QUOTE_CHARGED');
     if (!quote.canCancel) throw forbidden('NOT_YOUR_QUOTE');
-    const { count } = await db.quote.updateMany({ where: { id, cancelledAt: null }, data: { cancelledAt: now, cancelledById: user.id, cancelReason: reason } });
-    if (count === 0) throw conflict('QUOTE_CANCELLED');
+    await this.change(db, id, { cancelledAt: now, cancelledById: user.id, cancelReason: reason });
     return this.get(db, timeZone, user, id, now);
+  }
+
+  /** Revisa otra vez con el presupuesto bloqueado: alguien pudo cobrarlo o cancelarlo mientras tanto. */
+  private change(db: PrismaClient, id: string, data: Prisma.QuoteUncheckedUpdateManyInput): Promise<void> {
+    return db.$transaction(async (tx) => {
+      await lockQuote(tx, id);
+      if (await tx.charge.count({ where: { quoteId: id, cancelledAt: null } }) > 0) throw conflict('QUOTE_CHARGED');
+      const { count } = await tx.quote.updateMany({ where: { id, cancelledAt: null }, data });
+      if (count === 0) throw conflict('QUOTE_CANCELLED');
+    });
   }
 }
 
@@ -255,10 +290,12 @@ export function quoteStatus(row: Pick<SummaryRow, 'cancelledAt' | 'response' | '
 /** Sin repetir: tres resinas son una sola mención */
 const conceptOf = ({ items }: Pick<SummaryRow, 'items'>) => [...new Set(items.map(({ description }) => description))].join(', ');
 
-function toSummary(row: SummaryRow, today: string): QuoteSummaryDto {
+function toSummary(row: SummaryRow, user: Actor, today: string): QuoteSummaryDto {
+  const [charge] = hasRole(user.role, BILLING_READ_ROLES) ? row.charges : [];
   return {
     id: row.id, folio: row.folio, patientId: row.patientId, createdAt: row.createdAt.toISOString(), validUntil: dateOf(row.validUntil),
     provider: row.provider.user, concept: conceptOf(row), total: pesos(cents(row.total)), status: quoteStatus(row, today),
+    charge: charge ? { id: charge.id, status: statusOf(charge), paid: pesos(cents(charge.paid)), balance: pesos(cents(charge.total) - cents(charge.paid)) } : null,
   };
 }
 

@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { Prisma, type PrismaClient } from '@medicalos/db';
 import type { UserRoleName } from '@medicalos/types';
 import type { CreateQuoteInput } from '@medicalos/validations';
+import { ChargesService } from '../billing/charges.service';
 import { RolesGuard } from '../auth/roles.guard';
 import type { StorageService } from '../storage/storage.service';
 import { QuotesController } from './quotes.controller';
@@ -30,7 +31,7 @@ function setup({ quote = {}, providers = [provider('prov1', 'u-den')], entries =
   const row = {
     id: 'q1', folio: 7, patientId: 'p1', createdAt: NOW, validUntil: day('2026-12-20'), response: null, respondedAt: null, respondedBy: null,
     cancelledAt: null, cancelledBy: null, cancelReason: null, subtotal: D('1500'), discount: D('0'), discountReason: null, total: D('1500'), notes: null, createdBy: eva,
-    letterhead: { clinicName: 'Clínica', logoKey: 'clinics/t/logo/1' }, provider: { userId: 'u-den', user: eva },
+    letterhead: { clinicName: 'Clínica', logoKey: 'clinics/t/logo/1' }, provider: { userId: 'u-den', user: eva }, charges: [] as object[],
     items: [{ description: 'Resina', detail: 'Obturación oclusal, pieza 36', quantity: 1, unitPrice: D('1500') }], ...quote,
   };
   const db = {
@@ -43,7 +44,17 @@ function setup({ quote = {}, providers = [provider('prov1', 'u-den')], entries =
       findFirst: jest.fn().mockResolvedValue(row), findMany: jest.fn().mockResolvedValue([row]),
       create: jest.fn().mockResolvedValue({ id: 'q1' }), updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    charge: {
+      count: jest.fn().mockResolvedValue(0), findFirst: jest.fn().mockResolvedValue({ id: 'c1' }), create: jest.fn().mockResolvedValue({ id: 'c1' }),
+      findUnique: jest.fn().mockResolvedValue({
+        id: 'c1', folio: 1, createdAt: NOW, patient: { id: 'p1', ...eva }, items: [], payments: [], total: D('1500'), paid: D('0'), subtotal: D('1500'), discount: D('0'),
+        cancelledAt: null, quote: { id: 'q1', folio: 7 },
+      }),
+    },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
   };
+  db.$transaction.mockImplementation((run: (tx: unknown) => unknown) => run(db));
   return { db, client: db as unknown as PrismaClient };
 }
 
@@ -138,7 +149,7 @@ describe('QuotesService: respuesta y cancelación', () => {
 
   it('en la lista, cada concepto se nombra una vez', async () => {
     const resina = { description: 'Resina', detail: null, quantity: 1, unitPrice: D('900') };
-    const [quote] = await service.listByPatient(setup({ quote: { items: [resina, { ...resina, description: 'Corona' }, resina] } }).client, TZ, 'p1', NOW);
+    const [quote] = await service.listByPatient(setup({ quote: { items: [resina, { ...resina, description: 'Corona' }, resina] } }).client, TZ, FRONT, 'p1', NOW);
     expect(quote.concept).toBe('Resina, Corona');
   });
 
@@ -185,17 +196,64 @@ describe('QuotesService: respuesta y cancelación', () => {
   });
 });
 
+describe('Cobro de presupuestos', () => {
+  const charges  = new ChargesService();
+  const accepted = { response: 'ACCEPTED', branchId: 'b1', discount: D('100'), discountReason: 'Cortesía', total: D('1400') };
+  const charged  = { ...accepted, charges: [{ id: 'c1', total: D('1400'), paid: D('400.10'), cancelledAt: null }] };
+
+  it('abre una cuenta con los conceptos, las piezas y el descuento del presupuesto', async () => {
+    const { db, client } = setup({ quote: { ...accepted, items: [{ serviceId: 's1', description: 'Resina', detail: `Obturación ${'x'.repeat(250)}`, quantity: 1, unitPrice: D('1500'), position: 0 }] } });
+    expect((await charges.createFromQuote(client, 'u-rec', 'q1')).quote).toEqual({ id: 'q1', folio: 7 });
+    expect(db.$queryRaw).toHaveBeenCalled();
+    const { data } = db.charge.create.mock.calls[0][0];
+    expect(data).toMatchObject({ quoteId: 'q1', patientId: 'p1', branchId: 'b1', createdById: 'u-rec', discountReason: 'Cortesía' });
+    expect([data.subtotal, data.discount, data.total].map(String)).toEqual(['1500', '100', '1400']);
+    expect(data.items.create[0]).toMatchObject({ serviceId: 's1', position: 0 });
+    expect(data.items.create[0].description).toHaveLength(200);
+  });
+
+  it('solo si está aceptado, y una vez', async () => {
+    for (const quote of [{}, { response: 'REJECTED' }, { ...accepted, cancelledAt: NOW }]) {
+      expect(await codeOf(charges.createFromQuote(setup({ quote }).client, 'u-rec', 'q1'))).toBe('QUOTE_NOT_ACCEPTED');
+    }
+    const { db, client } = setup({ quote: accepted });
+    db.charge.count.mockResolvedValue(1);
+    await expect(charges.createFromQuote(client, 'u-rec', 'q1')).rejects.toMatchObject({ response: { code: 'ALREADY_CHARGED', chargeId: 'c1' } });
+    expect(db.charge.create).not.toHaveBeenCalled();
+  });
+
+  it('dice cuánto falta a quien ve cobros; al dentista, solo que ya se cobra', async () => {
+    const { client } = setup({ quote: charged });
+    expect(await service.get(client, TZ, FRONT, 'q1', NOW)).toMatchObject({
+      charged: true, canRespond: false, charge: { id: 'c1', status: 'PARTIAL', paid: '400.10', balance: '999.90' },
+    });
+    expect(await service.get(client, TZ, DENTIST, 'q1', NOW)).toMatchObject({ charged: true, canCancel: false, charge: null });
+  });
+
+  it('con cobro no cambia la respuesta ni se cancela, aunque se cobre en ese momento', async () => {
+    const { client } = setup({ quote: charged });
+    expect(await codeOf(service.respond(client, TZ, FRONT, 'q1', 'REJECTED', NOW))).toBe('QUOTE_CHARGED');
+    expect(await codeOf(service.cancel(client, TZ, ADMIN, 'q1', { reason: 'x' }, NOW))).toBe('QUOTE_CHARGED');
+    const race = setup({ quote: accepted });
+    race.db.charge.count.mockResolvedValue(1);
+    expect(await codeOf(service.cancel(race.client, TZ, ADMIN, 'q1', { reason: 'x' }, NOW))).toBe('QUOTE_CHARGED');
+    expect(race.db.quote.updateMany).not.toHaveBeenCalled();
+  });
+});
+
 describe('Permisos de presupuestos', () => {
   const guard = new RolesGuard(new Reflector());
   const roles: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
   const write = ['options', 'create', 'cancel'] as const;
   const read  = ['list', 'get', 'accept', 'reject'] as const;
-  it.each([...read, ...write].flatMap((h) => roles.map((r) => [h, r] as const)))('%s con rol %s', (handler, role) => {
+  const billing = ['toCharge', 'charge'] as const;
+  it.each([...read, ...write, ...billing].flatMap((h) => roles.map((r) => [h, r] as const)))('%s con rol %s', (handler, role) => {
     const ctx = {
       getHandler: () => QuotesController.prototype[handler], getClass: () => QuotesController,
       switchToHttp: () => ({ getRequest: () => ({ context: { user: { role } } }) }),
     } as unknown as ExecutionContext;
-    const allowed = ['CLINIC_ADMIN', 'DOCTOR', ...((read as readonly string[]).includes(handler) ? ['RECEPTIONIST'] : [])];
+    const allowed = (billing as readonly string[]).includes(handler) ? ['CLINIC_ADMIN', 'RECEPTIONIST']
+      : ['CLINIC_ADMIN', 'DOCTOR', ...((read as readonly string[]).includes(handler) ? ['RECEPTIONIST'] : [])];
     if (allowed.includes(role)) expect(guard.canActivate(ctx)).toBe(true);
     else expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
   });

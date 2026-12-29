@@ -178,6 +178,7 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `POST /charges/:id/refunds`, `PATCH /charges/:id/discount`, `POST /charges/:id/cancellation` | ✓ | — | — | — | — |
 | `GET /patients/:id/quotes`, `GET /quotes/:id`, `POST /quotes/:id/acceptance`, `POST /quotes/:id/rejection` | ✓ | ✓ (no Enfermería) | ✓ | — | — |
 | `GET /patients/:id/quote-options`, `POST /patients/:id/quotes` | ✓ (descuento, solo aquí) | Si es dentista | — | — | — |
+| `GET /quotes/to-charge`, `POST /quotes/:id/charge` | ✓ | — | ✓ | — | — |
 | `POST /quotes/:id/cancellation` | ✓ | Los suyos | — | — | — |
 | `GET /reports/income`, `GET /reports/payments` | ✓ | — | — | — | ✓ |
 | `GET /reports/activity` | ✓ | — | — | — | — |

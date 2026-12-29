@@ -808,6 +808,8 @@ model Charge {
   patientId      String    @map("patient_id") @db.Uuid
   /// Una sola cuenta vigente por cita (índice parcial)
   appointmentId  String?   @map("appointment_id") @db.Uuid
+  /// Presupuesto aceptado que se cobra; una sola cuenta vigente (índice parcial)
+  quoteId        String?   @map("quote_id") @db.Uuid
   branchId       String    @map("branch_id") @db.Uuid
   subtotal       Decimal   @db.Decimal(10, 2)
   discount       Decimal   @default(0) @db.Decimal(10, 2)
@@ -825,6 +827,7 @@ model Charge {
   patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
   appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
   branch      Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  quote       Quote?       @relation(fields: [quoteId], references: [id], onDelete: Restrict)
   createdBy   User         @relation("ChargeCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   cancelledBy User?        @relation("ChargeCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
   items       ChargeItem[]
@@ -832,6 +835,7 @@ model Charge {
 
   @@index([patientId, createdAt])
   @@index([appointmentId])
+  @@index([quoteId])
   @@index([createdAt])
   @@map("charges")
 }
@@ -1089,6 +1093,7 @@ model Quote {
   respondedBy User?       @relation("QuoteRespondedBy", fields: [respondedById], references: [id], onDelete: Restrict)
   cancelledBy User?       @relation("QuoteCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
   items       QuoteItem[]
+  charges     Charge[]
 
   @@index([patientId, createdAt])
   @@map("quotes")

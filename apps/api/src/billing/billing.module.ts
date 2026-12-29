@@ -8,5 +8,6 @@ import { PatientPaymentsController, PatientPaymentsService } from './patient-pay
 @Module({
   controllers: [ChargesController, CashController, PatientPaymentsController],
   providers:   [ChargesService, CashService, PatientPaymentsService],
+  exports:     [ChargesService],
 })
 export class BillingModule {}
