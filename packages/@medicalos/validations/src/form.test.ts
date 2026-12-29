@@ -74,6 +74,7 @@ describe('BASE_FORMS', () => {
   // Una versión publicada no cambia: si esta prueba falla, sube `version` y agrega su huella sin quitar las anteriores
   const PUBLISHED: Record<string, string> = {
     'medicina general v1': '30c0ee6e7dea', 'nutricion v1': '163a311ff87f', 'psicologia v1': '791f583ebc9e',
+    'fisioterapia v1': 'cbad4232257e', 'odontologia v1': 'f09ec45c3b97',
   };
   it.each(Object.entries(BASE_FORMS))('%s: su versión no cambió después de publicarse', (key, { version, definition }) => {
     const print = createHash('sha256').update(JSON.stringify(definition)).digest('hex').slice(0, 12);

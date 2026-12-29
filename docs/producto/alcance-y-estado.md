@@ -38,7 +38,7 @@ Principios de producto:
 | Multiusuario | Hecho | Usuarios en Clerk, vinculados a `users` del schema de cada clínica |
 | Multirol | Hecho | Administrador, Médico, Recepción, Asistente y Contador. Falta Enfermero |
 | Seguridad por roles y permisos | Parcial | `@Roles()` por endpoint. Sin permisos por sucursal o expediente ni pantalla para gestionarlos |
-| Multiespecialidad | Parcial | Formularios de fábrica de medicina general, nutrición y psicología, y editor por clínica; faltan los de fábrica de las demás |
+| Multiespecialidad | Parcial | Formularios de fábrica de medicina general, nutrición, psicología, fisioterapia y odontología, y editor por clínica; faltan los de fábrica de las demás |
 | Sucursales y consultorios | Hecho | Configuración, turnos por sucursal y consultorio, filtro y vista por consultorio en la agenda |
 | Módulos activables por plan | Parcial | `PLAN_LIMITS` limita médicos y sucursales; no activa ni desactiva módulos |
 | Trazabilidad de cambios | Hecho | Bitácora append-only. Ver [auditoría](../arquitectura/auditoria.md) |
@@ -309,7 +309,7 @@ documentos y cobre.
 | 6 | Agenda y citas | Indispensable | Parcial (lo principal hecho) |
 | 7 | Documentos y recetas | Indispensable | Hecho; faltan plantillas |
 | 8 | Servicios y pagos | Indispensable | Hecho; falta facturación (CFDI), paquetes y promociones |
-| 9 | Formularios por especialidad | Diferenciador | Parcial: de fábrica, medicina general, nutrición y psicología; los demás los crea la clínica |
+| 9 | Formularios por especialidad | Diferenciador | Parcial: de fábrica, medicina general, nutrición, psicología, fisioterapia y odontología; los demás los crea la clínica |
 | 10 | Dashboard y reportes básicos | Indispensable | Hecho |
 
 ## Fases
@@ -321,7 +321,7 @@ documentos y cobre.
 | 3 | Consultas y agenda | Agenda casi lista; consultas pendiente |
 | 4 | Documentos y recetas | Hecho |
 | 5 | Pagos y servicios | Hecho |
-| 6 | Formularios personalizados | Hecho: los de fábrica de tres especialidades y el editor por clínica |
+| 6 | Formularios personalizados | Hecho: los de fábrica de cinco especialidades y el editor por clínica |
 | 7 | Reportes y estadísticas | Básicos hechos |
 | 8 | Portal del paciente y WhatsApp | Pendiente |
 | 9 | Inventario, IA y telemedicina | Pendiente |
@@ -341,9 +341,9 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
 7. ~~**Ficha ampliada**~~: hecho. Datos personales, contacto de emergencia, antecedentes, alergias y
    medicamentos actuales, fotografía y archivos adjuntos.
 8. ~~**Consultas y expediente general**~~: hecho. Notas, signos vitales, diagnósticos, firma y adendas,
-   con lectura reservada en psicología. Formularios de medicina general, nutrición y
-   psicología, y editor por clínica. Quedan para después los de fábrica de otras especialidades y el
-   catálogo CIE-10.
+   con lectura reservada en psicología. Formularios de medicina general, nutrición,
+   psicología, fisioterapia y odontología, y editor por clínica. Quedan para después los de fábrica
+   de otras especialidades y el catálogo CIE-10.
 9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas.
 10. ~~**Cobros y caja**~~: hecho. Quedan para después el CFDI, los paquetes, las promociones y las tarifas
     por profesional.
