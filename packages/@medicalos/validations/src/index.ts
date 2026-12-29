@@ -13,6 +13,7 @@ export * from './medical-history';
 export * from './form';
 export * from './base-forms';
 export * from './encounter';
+export * from './dental';
 export * from './document';
 export * from './file';
 export * from './billing';

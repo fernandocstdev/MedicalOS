@@ -1,4 +1,5 @@
 import type { VitalName } from '@medicalos/validations';
+import type { DentalChartData, DentalEntry } from './dental';
 import type { DocumentBody } from './documents';
 import type { EncounterForm } from './specialty-form';
 
@@ -57,6 +58,8 @@ export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'
   note:          EncounterNote | null;
   /** `null` si no puede leer la nota o si la especialidad no tiene formulario */
   form:          EncounterForm | null;
+  /** `null` si no puede leer la nota o si la especialidad no es dental */
+  dentalChart:   DentalChartData | null;
   signedAt:      string | null;
   signedBy:      PersonName | null;
   addenda:       Addendum[];
@@ -66,6 +69,7 @@ export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'
 /** Consulta en la copia ARCO; `detail` es `null` si es confidencial para quien la genera. */
 export interface EncounterExport extends Pick<EncounterSummary, 'date' | 'status' | 'specialty' | 'provider'> {
   detail: (Pick<Encounter, 'note' | 'form' | 'vitalSigns' | 'addenda' | 'signedAt'> & {
+    dentalEntries: DentalEntry[];
     documents: (DocumentBody & { folio: number; cancelledAt: string | null })[];
   }) | null;
 }

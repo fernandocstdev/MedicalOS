@@ -1,5 +1,6 @@
 import { Prisma } from '@medicalos/db';
 import type { FormAnswers, FormDefinition } from '@medicalos/validations';
+import type { DentalChartDto } from './dental-chart';
 import { encounterAccess, type EncounterAccess, type Viewer } from './encounter-access';
 
 const NAME = { select: { firstName: true, lastName: true } } as const;
@@ -94,6 +95,8 @@ export interface EncounterDto extends Omit<EncounterSummaryDto, 'reason' | 'diag
   note:        EncounterNoteDto | null;
   /** `null` si solo ve los signos vitales o si la especialidad no tiene formulario */
   form:        EncounterFormDto | null;
+  /** `null` si solo ve los signos vitales o si la especialidad no es dental */
+  dentalChart: DentalChartDto | null;
   signedAt:    string | null;
   signedBy:    PersonName | null;
   addenda:     AddendumDto[];
@@ -139,7 +142,7 @@ export const toForm = (form: EncounterDetailRow['form']): EncounterFormDto | nul
 };
 
 /** Detalle de la consulta. Solo con acceso (`FULL` o `VITALS`): quien llama ya rechazó `NONE`. */
-export function toDetail(viewer: Viewer, row: EncounterDetailRow): EncounterDto {
+export function toDetail(viewer: Viewer, row: EncounterDetailRow): Omit<EncounterDto, 'dentalChart'> {
   const { reason, diagnoses, ...summary } = toSummary(viewer, row);
   const full   = summary.access === 'FULL';
   const draft  = row.status === 'DRAFT';
