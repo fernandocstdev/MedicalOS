@@ -86,6 +86,8 @@ export interface EncounterFormDto { version: number; definition: FormDefinition;
 
 export interface AddendumDto { id: string; reason: string; content: string; createdAt: string; author: PersonName }
 
+export interface PreviousEncounterDto { id: string; date: string; provider: PersonName }
+
 export interface EncounterDto extends Omit<EncounterSummaryDto, 'reason' | 'diagnoses'> {
   patient:     { id: string; firstName: string; lastName: string; dateOfBirth: string; sex: string };
   appointment: { id: string; startsAt: string; status: string } | null;
@@ -97,6 +99,8 @@ export interface EncounterDto extends Omit<EncounterSummaryDto, 'reason' | 'diag
   form:        EncounterFormDto | null;
   /** `null` si solo ve los signos vitales o si la especialidad no es dental */
   dentalChart: DentalChartDto | null;
+  /** La última firmada antes en el mismo apartado, para partir de su nota. Solo mientras quien pregunta la edita */
+  previous:    PreviousEncounterDto | null;
   signedAt:    string | null;
   signedBy:    PersonName | null;
   addenda:     AddendumDto[];
@@ -142,7 +146,7 @@ export const toForm = (form: EncounterDetailRow['form']): EncounterFormDto | nul
 };
 
 /** Detalle de la consulta. Solo con acceso (`FULL` o `VITALS`): quien llama ya rechazó `NONE`. */
-export function toDetail(viewer: Viewer, row: EncounterDetailRow): Omit<EncounterDto, 'dentalChart'> {
+export function toDetail(viewer: Viewer, row: EncounterDetailRow): Omit<EncounterDto, 'dentalChart' | 'previous'> {
   const { reason, diagnoses, ...summary } = toSummary(viewer, row);
   const full   = summary.access === 'FULL';
   const draft  = row.status === 'DRAFT';

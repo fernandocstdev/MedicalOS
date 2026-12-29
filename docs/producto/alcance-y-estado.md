@@ -121,7 +121,8 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
   también los que agrega la clínica. Aparece lo que se midió al menos dos veces; el IMC, si se tomaron peso y talla juntos.
 - Hecho: al escribir un diagnóstico se sugieren los que ese médico más usa, con su código. Firmada la consulta, se agenda la
   siguiente cita con el paciente, el médico y el servicio ya puestos.
-- Falta: plantillas y reutilizar datos de consultas anteriores.
+- Hecho: plantillas de nota de cada médico y traer lo que se elija de la consulta anterior del mismo apartado. No se copian
+  los datos del formulario de la especialidad ni los signos vitales: son de cada día.
 
 ### 5. Agenda y gestión de citas — Parcial
 

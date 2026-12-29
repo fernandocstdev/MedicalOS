@@ -228,6 +228,21 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         keywords: 'seguimiento próxima control revisión programar',
       },
       {
+        question: '¿Cómo uso la nota de la consulta anterior?',
+        roles: ENCOUNTER_WRITE_ROLES,
+        answer: ['En la nota, elige “Consulta anterior”: marca qué quieres traer (diagnósticos, plan…) y “Agregar a la nota”. Se suma a lo que ya escribiste, sin borrarlo. Aparece si el paciente tiene otra consulta firmada en la misma especialidad.'],
+        keywords: 'copiar repetir seguimiento reutilizar',
+      },
+      {
+        question: '¿Cómo guardo un texto que uso seguido?',
+        roles: ENCOUNTER_WRITE_ROLES,
+        answer: [
+          'Escribe la nota, abre “Plantillas”, elige qué textos incluir y ponle un nombre. Para usarla en otra consulta, ábrela ahí mismo y elige “Usar”.',
+          'Solo tú ves tus plantillas. Antes de guardar, revisa que no tengan datos del paciente. Para cambiar una, guárdala otra vez con el mismo nombre.',
+        ],
+        keywords: 'plantilla formato predeterminado exploración normal',
+      },
+      {
         question: '¿De dónde salen los diagnósticos sugeridos?',
         roles: ENCOUNTER_WRITE_ROLES,
         answer: ['De las consultas que tú has firmado, los más usados primero. Al elegir uno se llena también su código, si lo tenía. Nadie más ve los tuyos, y siempre puedes escribir otro.'],

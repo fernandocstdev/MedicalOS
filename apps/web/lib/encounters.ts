@@ -1,4 +1,4 @@
-import type { VitalName } from '@medicalos/validations';
+import type { NOTE_TEMPLATE_FIELDS, VitalName } from '@medicalos/validations';
 import type { DentalChartData, DentalEntry } from './dental';
 import type { DocumentBody } from './documents';
 import type { EncounterForm } from './specialty-form';
@@ -63,6 +63,8 @@ export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'
   form:          EncounterForm | null;
   /** `null` si no puede leer la nota o si la especialidad no es dental */
   dentalChart:   DentalChartData | null;
+  /** La consulta firmada antes en el mismo apartado; solo mientras se edita esta */
+  previous:      { id: string; date: string; provider: PersonName } | null;
   signedAt:      string | null;
   signedBy:      PersonName | null;
   addenda:       Addendum[];
@@ -87,6 +89,28 @@ export const NOTE_FIELDS = [
 ] as const;
 
 export type NoteFieldName = (typeof NOTE_FIELDS)[number]['name'];
+
+/** Lo que se puede traer de una plantilla o de otra consulta: todo menos el motivo, que es de cada una. */
+export type ReusableField = (typeof NOTE_TEMPLATE_FIELDS)[number];
+export const REUSABLE_FIELDS = NOTE_FIELDS.filter((field): field is Extract<typeof field, { name: ReusableField }> => field.name !== 'reason');
+export type NoteTexts = Record<ReusableField, string | null>;
+
+/** Cada elemento de `GET /note-templates` */
+export interface NoteTemplate extends NoteTexts { id: string; name: string }
+
+/** Agrega un texto a lo ya escrito, sin reemplazarlo ni repetirlo. */
+export const appendText = (current: string, added: string) =>
+  !current.trim() ? added : current.includes(added) ? current : `${current.trimEnd()}\n${added}`;
+
+/** Agrega los diagnósticos que faltan; el principal ya elegido se conserva. */
+export function appendDiagnoses(current: Diagnosis[], added: Diagnosis[]): Diagnosis[] {
+  const known = new Set(current.map(({ description }) => searchText(description).trim()));
+  const hasPrimary = current.some(({ isPrimary }) => isPrimary);
+  return [
+    ...current,
+    ...added.filter(({ description }) => !known.has(searchText(description).trim())).map((item) => ({ ...item, isPrimary: item.isPrimary && !hasPrimary })),
+  ].slice(0, MAX_DIAGNOSES);
+}
 
 /** Lo obligatorio para firmar, como lo devuelve la API en `missing`. */
 export const REQUIRED_LABELS: Record<string, string> = {
@@ -117,6 +141,7 @@ export function vitalRows(vitals: VitalSigns): [string, string][] {
   return rows.filter((row): row is [string, string] => row[1] !== null);
 }
 
+export const MAX_DIAGNOSES = 20;
 const SUGGESTIONS = 6;
 
 /** Los que contienen todas las palabras escritas, o cuyo código empieza así (`J06` o `J069`); sin texto, los más usados. */

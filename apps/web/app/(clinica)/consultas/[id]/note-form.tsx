@@ -14,10 +14,15 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { NOTE_FIELDS, type Diagnosis, type EncounterNote, type FrequentDiagnosis, type NoteFieldName } from '@/lib/encounters';
+import {
+  appendDiagnoses, appendText, MAX_DIAGNOSES, NOTE_FIELDS, REUSABLE_FIELDS,
+  type Diagnosis, type EncounterNote, type FrequentDiagnosis, type NoteFieldName, type NoteTemplate, type NoteTexts,
+} from '@/lib/encounters';
 import { formChangesBetween, toFormInputs, type EncounterForm, type FormInputs } from '@/lib/specialty-form';
 import { useUnsavedWarning } from '@/lib/use-unsaved-warning';
 import { saveNote, signNote, type NoteChanges, type NoteResult } from '../actions';
+import { NoteTemplates } from './note-templates';
+import { PreviousNote } from './previous-note';
 
 type Values = Record<NoteFieldName, string>;
 interface Draft { values: Values; diagnoses: Diagnosis[]; form: FormInputs }
@@ -42,8 +47,11 @@ function changesBetween(saved: Draft, current: Draft): NoteChanges {
 }
 
 /** Nota de la consulta en borrador: se guarda las veces que haga falta y se firma al terminar. */
-export function NoteForm({ encounterId, note, form, specialty, frequent }: {
+export function NoteForm({ encounterId, note, form, specialty, frequent, templates, previous }: {
   encounterId: string; note: EncounterNote; form: EncounterForm | null; specialty: string; frequent: FrequentDiagnosis[];
+  templates: NoteTemplate[];
+  /** Consulta anterior del apartado, con el texto que la identifica */
+  previous: { id: string; label: string } | null;
 }) {
   const [saved, setSaved]     = useState(() => toDraft(note, form));
   const [current, setCurrent] = useState(saved);
@@ -80,6 +88,13 @@ export function NoteForm({ encounterId, note, form, specialty, frequent }: {
   const updateDiagnosis = (index: number, change: Partial<Diagnosis>) =>
     setDiagnoses(current.diagnoses.map((item, i) => (i === index ? { ...item, ...change } : item)));
 
+  /** Trae texto de una plantilla o de otra consulta: se suma a lo escrito, nunca lo reemplaza. */
+  const add = (texts: Partial<NoteTexts>, diagnoses: Diagnosis[] = []) => {
+    const values = { ...current.values };
+    for (const { name } of REUSABLE_FIELDS) if (texts[name]) values[name] = appendText(values[name], texts[name]);
+    edit({ values, diagnoses: appendDiagnoses(current.diagnoses.filter((item) => item.description.trim() || item.cie10Code?.trim()), diagnoses) });
+  };
+
   const textField = ({ name, label, rows, max, required, placeholder }: (typeof NOTE_FIELDS)[number]) => (
     <Field key={name} data-invalid={error(name) ? true : undefined}>
       <FieldLabel htmlFor={name}>
@@ -95,7 +110,13 @@ export function NoteForm({ encounterId, note, form, specialty, frequent }: {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Nota de la consulta</CardTitle></CardHeader>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle>Nota de la consulta</CardTitle>
+        <div className="flex flex-wrap gap-2">
+          {previous && <PreviousNote encounterId={previous.id} label={previous.label} disabled={pending} onAdd={add} />}
+          <NoteTemplates encounterId={encounterId} templates={templates} values={current.values} disabled={pending} onAdd={add} />
+        </div>
+      </CardHeader>
       <CardContent className="flex flex-col gap-5">
         {NOTE_FIELDS.slice(0, planIndex).map(textField)}
 
@@ -134,7 +155,7 @@ export function NoteForm({ encounterId, note, form, specialty, frequent }: {
             );
           })}
           {error('diagnoses') && <FieldError>{error('diagnoses')}</FieldError>}
-          <Button type="button" variant="outline" size="sm" className="self-start" disabled={current.diagnoses.length >= 20}
+          <Button type="button" variant="outline" size="sm" className="self-start" disabled={current.diagnoses.length >= MAX_DIAGNOSES}
             onClick={() => setDiagnoses([...current.diagnoses, { cie10Code: null, description: '', isPrimary: current.diagnoses.length === 0 }])}>
             <PlusIcon /> Agregar diagnóstico
           </Button>

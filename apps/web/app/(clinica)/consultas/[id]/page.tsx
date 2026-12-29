@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { doctorName, formatAppointmentDate, formatDateTime, nextAppointment, type Appointment } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import type { DocumentSummary } from '@/lib/documents';
-import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote, type FrequentDiagnosis } from '@/lib/encounters';
+import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote, type FrequentDiagnosis, type NoteTemplate } from '@/lib/encounters';
 import type { PatientFile } from '@/lib/files';
 import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
 import { defaultDentition } from '@/lib/dental';
@@ -46,11 +46,12 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
   const { patient, provider, specialty, note, can } = encounter;
   const issues = provider.id === me.user.providerId;
   const closes = issues && encounter.status === 'SIGNED';
-  const [medical, documents, files, frequent, appointments] = await Promise.all([
+  const [medical, documents, files, frequent, templates, appointments] = await Promise.all([
     apiFetch<MedicalRecord>(`/patients/${patient.id}/medical`),
     note ? apiFetch<DocumentSummary[]>(`/encounters/${encounter.id}/documents`) : Promise.resolve([]),
     apiFetch<PatientFile[]>(`/patients/${patient.id}/files`),
     can.edit ? apiFetch<FrequentDiagnosis[]>('/encounters/frequent-diagnoses') : Promise.resolve([]),
+    can.edit ? apiFetch<NoteTemplate[]>('/note-templates') : Promise.resolve([]),
     closes ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`) : Promise.resolve([]),
   ]);
   const next    = nextAppointment(appointments, provider.id);
@@ -84,8 +85,10 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
             initialView={defaultDentition(patient.dateOfBirth, encounter.date, encounter.dentalChart.entries)} />
         )}
 
-        {note && (can.edit ? <NoteForm encounterId={encounter.id} note={note} form={encounter.form} specialty={specialty.name} frequent={frequent} />
-          : <ReadOnlyNote note={note} form={encounter.form} specialty={specialty.name} />)}
+        {note && (can.edit ? (
+          <NoteForm encounterId={encounter.id} note={note} form={encounter.form} specialty={specialty.name} frequent={frequent} templates={templates}
+            previous={encounter.previous && { id: encounter.previous.id, label: `${formatDateTime(encounter.previous.date, timeZone)} con ${doctorName(encounter.previous.provider)}` }} />
+        ) : <ReadOnlyNote note={note} form={encounter.form} specialty={specialty.name} />)}
         {!note && <p className="text-sm text-muted-foreground">La nota de la consulta solo la ven el médico y el administrador.</p>}
 
         {encounter.signedAt && encounter.signedBy && (

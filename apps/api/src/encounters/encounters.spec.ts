@@ -148,7 +148,7 @@ describe('EncountersService.open', () => {
       created = true;
       return Promise.reject(new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' }));
     });
-    db.encounter.findFirst.mockImplementation(({ include, where }) => Promise.resolve(include ? row() : created && !where.form ? { id: 'e1' } : null));
+    db.encounter.findFirst.mockImplementation(({ include, where }) => Promise.resolve(include ? row() : created && !where.form && !where.status ? { id: 'e1' } : null));
     await expect(service.open(client, DOCTOR, { appointmentId: 'a1' }, NOW)).resolves.toMatchObject({ id: 'e1' });
   });
 
@@ -200,6 +200,15 @@ describe('EncountersService: lectura', () => {
     await expect(service.get(client, DOCTOR, 'e1')).resolves.toMatchObject({ access: 'FULL', can: { edit: false } });
     expect(await codeOf(service.update(client, DOCTOR, 'e1', { plan: 'x' }))).toBe('NOT_YOUR_ENCOUNTER');
     expect(await codeOf(service.sign(client, DOCTOR, 'e1'))).toBe('NOT_YOUR_ENCOUNTER');
+  });
+
+  it('al editar dice cuál fue la consulta anterior del apartado; al leerla, no', async () => {
+    const before = { id: 'e0', startedAt: new Date('2026-11-10T16:00:00Z'), provider: { user: ana } };
+    const { db, client } = mockDb();
+    db.encounter.findFirst.mockImplementation(({ include }) => Promise.resolve(include ? row({ specialtyRecordId: 'r1' }) : before));
+    expect((await service.get(client, DOCTOR, 'e1')).previous).toEqual({ id: 'e0', date: '2026-11-10T16:00:00.000Z', provider: ana });
+    expect(db.encounter.findFirst.mock.calls.at(-1)![0].where).toMatchObject({ specialtyRecordId: 'r1', status: 'SIGNED', startedAt: { lt: NOW } });
+    expect((await service.get(client, ADMIN, 'e1')).previous).toBeNull();
   });
 
   it('404 si no existe o el paciente está dado de baja', async () => {

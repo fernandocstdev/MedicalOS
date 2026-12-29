@@ -49,6 +49,7 @@ erDiagram
   payments |o--o{ payments : "se reembolsa con"
   patients ||--o{ quotes : "presupuestos"
   providers ||--o{ quotes : "propone"
+  providers ||--o{ note_templates : "reutiliza"
   quotes ||--|{ quote_items : "conceptos"
   quotes |o--o{ charges : "se cobra en"
   quote_items }o--o{ dental_chart_entries : "cubre"
@@ -107,6 +108,7 @@ erDiagram
   encounters { uuid id uuid specialty_record_id uuid appointment_id uuid provider_id enum status timestamptz signed_at }
   vital_signs { uuid id uuid encounter_id decimal weight_kg smallint systolic timestamptz measured_at }
   encounter_diagnoses { uuid id uuid encounter_id string cie10_code string description bool is_primary }
+  note_templates { uuid id uuid provider_id string name string current_illness string physical_exam string plan string prognosis }
   encounter_addenda { uuid id uuid encounter_id uuid author_id string reason string content }
   clinical_documents { uuid id uuid encounter_id enum type int folio json content json letterhead timestamptz cancelled_at }
   form_templates { uuid id uuid specialty_id string name bool is_active }
@@ -278,6 +280,11 @@ La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especiali
   forma del código; el catálogo oficial no está cargado.
 - Índice parcial `encounters_open_walk_in_key`: un profesional tiene una sola consulta abierta sin cita
   por apartado.
+
+### `note_templates`
+Textos que un profesional reutiliza en sus notas. Solo los ve él. Lleva al menos un texto (`CHECK`) y el nombre es único por
+profesional sin distinguir mayúsculas (índice). Al usarla se copia: cambiarla o borrarla no toca ninguna consulta. No debe
+tener datos de pacientes; la pantalla lo advierte al guardar.
 
 ### `form_templates`, `form_template_versions`, `form_responses`
 El formulario propio de cada especialidad ([ADR 0007](../adr/0007-formularios-por-especialidad.md)). De fábrica lo
