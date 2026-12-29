@@ -15,6 +15,7 @@ import { EncountersModule } from './encounters/encounters.module';
 import { HealthModule } from './health/health.module';
 import { MeModule } from './me/me.module';
 import { PatientsModule } from './patients/patients.module';
+import { QuotesModule } from './quotes/quotes.module';
 import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { RemindersModule } from './reminders/reminders.module';
 import { ReportsModule } from './reports/reports.module';
@@ -24,6 +25,6 @@ import { TenancyModule } from './tenancy/tenancy.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
-  imports: [ConfigModule, ClerkModule, RateLimitModule, StorageModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, BranchesModule, ServicesModule, AgendaModule, AppointmentsModule, EncountersModule, BillingModule, ReportsModule, ArcoModule, UsersModule, AccountModule, SubscriptionModule, RemindersModule],
+  imports: [ConfigModule, ClerkModule, RateLimitModule, StorageModule, TenancyModule, AuthModule, AuditModule, HealthModule, MeModule, PatientsModule, ClinicModule, BranchesModule, ServicesModule, AgendaModule, AppointmentsModule, EncountersModule, BillingModule, QuotesModule, ReportsModule, ArcoModule, UsersModule, AccountModule, SubscriptionModule, RemindersModule],
 })
 export class AppModule {}

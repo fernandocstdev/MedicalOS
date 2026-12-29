@@ -17,5 +17,6 @@ export * from './dental';
 export * from './document';
 export * from './file';
 export * from './billing';
+export * from './quote';
 export * from './report';
 export { z } from 'zod';

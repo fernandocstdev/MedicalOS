@@ -120,8 +120,9 @@ El odontograma no se guarda en el JSON del formulario. Tiene sus tablas:
 - El **odontograma actual** es el último estado de cada pieza y superficie (una vista o consulta
   sobre las entradas). El odontograma de una fecha pasada se reconstruye con las entradas hasta esa
   fecha.
-- Los tratamientos `PLANNED` son la base del presupuesto por pieza y se ligarán a `services` y a
-  cobros (tarea 10).
+- Los tratamientos `PLANNED` son la base del
+  [presupuesto](../arquitectura/modelo-de-datos.md#quotes-quote_items-y-quote_item_entries) por pieza, ligado a `services`.
+  Falta ligarlo a cobros.
 
 > **Al construirlo (2026-12-28)** cambiaron dos cosas. Los registros son del **paciente**, no del apartado: ortodoncia y
 > endodoncia ven la misma boca. Y «el último estado» no bastaba, porque una pieza tiene varias cosas a la vez (endodoncia

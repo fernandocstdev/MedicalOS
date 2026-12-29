@@ -91,6 +91,32 @@ export const dentalStatusLabel = (condition: DentalCondition, status: DentalStat
   return DENTAL_CONDITIONS[condition].kind === 'FINDING' ? 'Presente' : 'Ya lo tenía';
 };
 
+/** `Obturación mesial, oclusal`; `Corona` */
+export function conditionText(condition: DentalCondition, tooth: number, surfaces: ToothSurface[]): string {
+  const places = TOOTH_SURFACES.filter((surface) => surfaces.includes(surface)).map((surface) => surfaceLabel(surface, tooth).toLowerCase()).join(', ');
+  return `${DENTAL_CONDITIONS[condition].label}${places && ` ${places}`}`;
+}
+
+type PlannedMark = { tooth: number; condition: DentalCondition; surface: ToothSurface | null };
+
+/** Tratamientos por hacer que van en un mismo concepto del presupuesto: los de una pieza, o la prótesis completa. */
+export function groupPlanned<T extends PlannedMark>(entries: T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const entry of [...entries].sort((a, b) => a.tooth - b.tooth)) {
+    const key = entry.condition === 'DENTURE' ? entry.condition : `${entry.tooth} ${entry.condition}`;
+    groups.set(key, [...(groups.get(key) ?? []), entry]);
+  }
+  return [...groups.values()];
+}
+
+/** `Obturación mesial, oclusal, pieza 36`; `Prótesis removible, piezas 14, 15`. Todos del mismo tratamiento. */
+export function plannedText(entries: PlannedMark[]): string {
+  const teeth = [...new Set(entries.map(({ tooth }) => tooth))].sort((a, b) => a - b);
+  const [{ condition }] = entries;
+  const text = teeth.length === 1 ? conditionText(condition, teeth[0], entries.flatMap(({ surface }) => surface ?? [])) : DENTAL_CONDITIONS[condition].label;
+  return `${text}, ${teeth.length === 1 ? 'pieza' : 'piezas'} ${teeth.join(', ')}`;
+}
+
 export interface ToothMark { condition: DentalCondition; surface: ToothSurface | null; status: DentalStatus }
 
 const inPlace = ({ status }: ToothMark) => status !== 'PLANNED';

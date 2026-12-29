@@ -7,9 +7,16 @@ import {
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { cancelDocument } from '../actions';
 
-export function CancelDocument({ id }: { id: string }) {
+interface Props {
+  /** `documento`, `presupuesto` */
+  noun:   string;
+  /** Devuelve un mensaje si falla */
+  action: (reason: string) => Promise<string | null>;
+}
+
+/** Cancela algo emitido con folio, con su motivo. */
+export function CancelIssued({ noun, action }: Props) {
   const [open, setOpen]     = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError]   = useState<string | null>(null);
@@ -17,10 +24,10 @@ export function CancelDocument({ id }: { id: string }) {
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild><Button type="button" variant="outline">Cancelar documento</Button></AlertDialogTrigger>
+      <AlertDialogTrigger asChild><Button type="button" variant="outline">Cancelar {noun}</Button></AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>¿Cancelar este documento?</AlertDialogTitle>
+          <AlertDialogTitle>¿Cancelar este {noun}?</AlertDialogTitle>
           <AlertDialogDescription>Queda en el historial marcado como cancelado. No se puede deshacer.</AlertDialogDescription>
         </AlertDialogHeader>
         <Field data-invalid={error ? true : undefined}>
@@ -32,11 +39,11 @@ export function CancelDocument({ id }: { id: string }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Volver</AlertDialogCancel>
           <Button type="button" variant="destructive" disabled={pending} onClick={() => startTransition(async () => {
-            const message = await cancelDocument(id, reason);
+            const message = await action(reason);
             setError(message);
             if (!message) setOpen(false);
           })}>
-            {pending ? 'Cancelando…' : 'Cancelar documento'}
+            {pending ? 'Cancelando…' : `Cancelar ${noun}`}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

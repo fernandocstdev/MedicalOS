@@ -8,6 +8,7 @@ import {
   businessDaysBetween,
   type ArcoRequestStatusName,
   type ArcoRequestTypeName,
+  type QuoteStatus,
 } from '@medicalos/types';
 
 interface Person { id: string; firstName: string; lastName: string }
@@ -59,6 +60,7 @@ export interface PatientExport {
   }[];
   /** Consultas; las confidenciales, sin contenido */
   encounters: EncounterExport[];
+  quotes:  { folio: number; createdAt: string; concept: string; total: string; validUntil: string; status: Exclude<QuoteStatus, 'EXPIRED'> }[];
   charges: { folio: number; createdAt: string; concept: string; total: string; paid: string; cancelled: boolean }[];
   arcoRequests: { type: ArcoRequestTypeName; status: ArcoRequestStatusName; receivedOn: string; resolvedAt: string | null }[];
 }

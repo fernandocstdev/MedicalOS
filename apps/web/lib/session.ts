@@ -4,7 +4,7 @@ import type { PaidPeriod, Trial, UserRoleName } from '@medicalos/types';
 import { apiFetch } from './api-client';
 
 export interface Me {
-  user:   { id: string; email: string; firstName: string; lastName: string; role: UserRoleName; /** Su perfil de médico, si da consulta */ providerId: string | null };
+  user:   { id: string; email: string; firstName: string; lastName: string; role: UserRoleName; /** Su perfil de médico, si da consulta */ providerId: string | null; /** Su especialidad es dental */ isDentist: boolean };
   tenant: {
     slug: string; name: string; status: string; plan: string; timezone: string;
     /** Prueba gratis con fecha límite; `null` si no aplica */
