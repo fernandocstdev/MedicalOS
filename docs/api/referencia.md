@@ -689,7 +689,26 @@ Errores con `code`: 409 `APPOINTMENT_CLOSED`, `SIGNED`, `NOT_SIGNED`, `INCOMPLET
 `body`), e `INSTRUCTIONS`, `CERTIFICATE` y `ATTENDANCE` (`body`). Errores: 409 `BRANCH_REQUIRED`,
 `ALREADY_CANCELLED`; 403 `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
 
-`GET /specialties` devuelve el catálogo de especialidades (`id`, `name`, `confidential`).
+`GET /specialties` devuelve el catálogo de especialidades (`id`, `name`, `confidential` y `hasForm`: su consulta tiene
+campos propios).
+
+## Formularios por especialidad
+
+Solo Administrador. `:id` es el de la especialidad. Validaciones en
+[`form.ts`](../../packages/@medicalos/validations/src/form.ts); cómo se versionan, en el
+[modelo de datos](../arquitectura/modelo-de-datos.md#form_templates-form_template_versions-form_responses).
+
+| Endpoint | Cuerpo | Auditoría |
+|---|---|---|
+| `GET /forms` | — `id`, `name`, `confidential`, `providers`, `status` y `fieldCount` de cada especialidad | — |
+| `GET /forms/:id` | — Además `version`, `definition` y `hasBase` | — |
+| `PUT /forms/:id` | `version` (la que se editaba, `0` si no había) y `definition`. Un campo nuevo va sin `key` | `form.publish` |
+| `POST /forms/:id/base` | — Vuelve al de fábrica | `form.restore` |
+| `PATCH /forms/:id` | `active`: dejar de usarlo o volver a usarlo | `form.status` |
+
+`status`: `BASE` (de fábrica), `CUSTOM` (lo cambió la clínica), `OFF` (sin usar) o `NONE` (no tiene). Los cambios aplican
+a las consultas que se abran después. 409 `FORM_CHANGED` si alguien publicó otra versión mientras se editaba; 400 con la
+ruta del campo (`definition.sections.0.fields.2.type`) si se cambia el tipo, la unidad o la escala de uno ya publicado.
 
 ## Cobros y caja
 

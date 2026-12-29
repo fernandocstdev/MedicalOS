@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, type ReactNode } from 'react';
+import { useActionState, useState, type ReactNode } from 'react';
+import { specialtyKey } from '@medicalos/types';
 import { StepActions } from '@/components/onboarding-shell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import type { StaffUser } from '@/lib/agenda';
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select';
+import type { SpecialtyOption, StaffUser } from '@/lib/agenda';
 import type { FormState } from './actions';
 
 interface Props {
@@ -17,8 +18,8 @@ interface Props {
   /** Solo al dar de alta: usuarios que pueden recibir perfil de médico */
   users?:      StaffUser[];
   cancelHref?: string;
-  /** Especialidades del catálogo, como sugerencias */
-  specialties: string[];
+  /** Catálogo de la clínica */
+  specialties: SpecialtyOption[];
   /** Texto del botón, si no es el de siempre */
   submitLabel?: string;
   /** Configuración inicial: regresar y saltar, junto al botón de guardar */
@@ -68,9 +69,8 @@ export function ProviderProfileForm({ action, initial, users, cancelHref, specia
         </NativeSelect>
       ), 'La persona que dará consulta. Debe tener cuenta en la clínica.')}
 
-      <datalist id="specialties">{specialties.map((name) => <option key={name} value={name} />)}</datalist>
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
-        {field('specialty', 'Especialidad', <Input {...control('specialty')} required maxLength={100} placeholder="Medicina general" list="specialties" />)}
+        <SpecialtyField specialties={specialties} initial={value('specialty')} error={error('specialty')} />
         {field('licenseNumber', 'Cédula profesional', <Input {...control('licenseNumber')} required inputMode="numeric" maxLength={8} />, '6 a 8 dígitos')}
         {field('defaultDuration', 'Duración de la consulta', <Input {...control('defaultDuration')} type="number" min={5} max={240} step={5} required />, 'Minutos')}
       </div>
@@ -78,5 +78,45 @@ export function ProviderProfileForm({ action, initial, users, cancelHref, specia
 
       {nav ? <StepActions nav={nav}>{actions}</StepActions> : <div className="flex justify-end gap-2">{actions}</div>}
     </form>
+  );
+}
+
+const OTHER = 'otra';
+
+/** La especialidad decide qué campos aparecen en la consulta: se elige del catálogo y solo si no está se escribe. */
+function SpecialtyField({ specialties, initial, error }: { specialties: SpecialtyOption[]; initial: string; error?: string }) {
+  // Quien ya la tenía escrita de otra forma ("nutriólogo") la conserva así mientras no elija otra
+  const known   = specialties.find(({ name }) => specialtyKey(name) === specialtyKey(initial));
+  const options = specialties.map(({ name, hasForm }) => ({ value: name === known?.name ? initial : name, name, hasForm }));
+  const [choice, setChoice] = useState(initial && !known ? OTHER : initial);
+  const isOther = choice === OTHER;
+  const selected = options.find(({ value }) => value === choice);
+  const describedBy = error ? 'specialty-error' : choice ? 'specialty-hint' : undefined;
+  const group = (label: string, items: typeof options) => items.length > 0 && (
+    <NativeSelectOptGroup label={label}>
+      {items.map(({ value, name }) => <NativeSelectOption key={name} value={value}>{name}</NativeSelectOption>)}
+    </NativeSelectOptGroup>
+  );
+
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor="specialty">Especialidad</FieldLabel>
+      <NativeSelect id="specialty" name={isOther ? undefined : 'specialty'} value={choice} required className="w-full"
+        aria-invalid={error && !isOther ? true : undefined} aria-describedby={describedBy} onChange={(event) => setChoice(event.target.value)}>
+        <NativeSelectOption value="" disabled>Selecciona…</NativeSelectOption>
+        {group('Con campos propios', options.filter(({ hasForm }) => hasForm))}
+        {group('Solo la nota general', options.filter(({ hasForm }) => !hasForm))}
+        <NativeSelectOption value={OTHER}>Otra…</NativeSelectOption>
+      </NativeSelect>
+      {isOther && (
+        <Input name="specialty" defaultValue={known ? '' : initial} required maxLength={100} autoComplete="off" aria-label="Nombre de la especialidad" placeholder="Nombre de la especialidad"
+          aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
+      )}
+      {error ? <FieldError id="specialty-error">{error}</FieldError> : choice && (
+        <FieldDescription id="specialty-hint">
+          {selected?.hasForm ? `En la consulta aparecen los campos de ${selected.name}` : 'En la consulta aparece la nota general'}
+        </FieldDescription>
+      )}
+    </Field>
   );
 }

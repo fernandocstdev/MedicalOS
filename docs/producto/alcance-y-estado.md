@@ -38,7 +38,7 @@ Principios de producto:
 | Multiusuario | Hecho | Usuarios en Clerk, vinculados a `users` del schema de cada clínica |
 | Multirol | Hecho | Administrador, Médico, Recepción, Asistente y Contador. Falta Enfermero |
 | Seguridad por roles y permisos | Parcial | `@Roles()` por endpoint. Sin permisos por sucursal o expediente ni pantalla para gestionarlos |
-| Multiespecialidad | Parcial | Formularios de medicina general, nutrición y psicología; faltan las demás y el editor por clínica |
+| Multiespecialidad | Parcial | Formularios de fábrica de medicina general, nutrición y psicología, y editor por clínica; faltan los de fábrica de las demás |
 | Sucursales y consultorios | Hecho | Configuración, turnos por sucursal y consultorio, filtro y vista por consultorio en la agenda |
 | Módulos activables por plan | Parcial | `PLAN_LIMITS` limita médicos y sucursales; no activa ni desactiva módulos |
 | Trazabilidad de cambios | Hecho | Bitácora append-only. Ver [auditoría](../arquitectura/auditoria.md) |
@@ -210,14 +210,14 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
   - Sucursales (nombre, domicilio, teléfono) y sus consultorios; alta, edición y desactivación.
   - Catálogo de servicios y tipos de consulta con duración, precio y médicos que los ofrecen.
   - Recordatorios de citas: activarlos y elegir la anticipación.
+  - Formularios de consulta por especialidad: ver, cambiar sus campos, crear los que faltan o dejar de usarlos.
   - Logotipo de los documentos impresos, con vista previa ([detalle](../arquitectura/archivos.md#logotipo-de-la-clínica)).
   - Apariencia: modo claro, oscuro o el del sistema, por persona y navegador (cualquier rol).
   - Asistente de configuración inicial y lista "Primeros pasos" ([detalle](../arquitectura/registro-de-clinicas.md#configuración-inicial)).
   - Zona horaria: se elige en el asistente, antes de tener citas.
 - Falta:
   - General: nombre comercial, datos fiscales y horarios de atención.
-  - Clínica: especialidades, formularios, plantillas de
-    documentos y catálogos de diagnósticos.
+  - Clínica: plantillas de documentos y catálogos de diagnósticos.
   - Usuarios: permisos más finos que el rol y consultar la actividad de cada persona.
 
 ### 13. Seguridad y cumplimiento normativo — Parcial
@@ -308,7 +308,7 @@ documentos y cobre.
 | 6 | Agenda y citas | Indispensable | Parcial (lo principal hecho) |
 | 7 | Documentos y recetas | Indispensable | Hecho; faltan plantillas |
 | 8 | Servicios y pagos | Indispensable | Hecho; falta facturación (CFDI), paquetes y promociones |
-| 9 | Formularios por especialidad | Diferenciador | Parcial: medicina general, nutrición y psicología |
+| 9 | Formularios por especialidad | Diferenciador | Parcial: de fábrica, medicina general, nutrición y psicología; los demás los crea la clínica |
 | 10 | Dashboard y reportes básicos | Indispensable | Hecho |
 
 ## Fases
@@ -320,7 +320,7 @@ documentos y cobre.
 | 3 | Consultas y agenda | Agenda casi lista; consultas pendiente |
 | 4 | Documentos y recetas | Hecho |
 | 5 | Pagos y servicios | Hecho |
-| 6 | Formularios personalizados | Los de fábrica de tres especialidades; falta el editor por clínica |
+| 6 | Formularios personalizados | Hecho: los de fábrica de tres especialidades y el editor por clínica |
 | 7 | Reportes y estadísticas | Básicos hechos |
 | 8 | Portal del paciente y WhatsApp | Pendiente |
 | 9 | Inventario, IA y telemedicina | Pendiente |
@@ -341,7 +341,8 @@ Primero lo que cambia el modelo de datos, porque hacerlo después obliga a migra
    medicamentos actuales, fotografía y archivos adjuntos.
 8. ~~**Consultas y expediente general**~~: hecho. Notas, signos vitales, diagnósticos, firma y adendas,
    con lectura reservada en psicología. Formularios de medicina general, nutrición y
-   psicología. Quedan para después los de otras especialidades, su editor por clínica, el odontograma y el catálogo CIE-10.
+   psicología, y editor por clínica. Quedan para después los de fábrica de otras especialidades, el odontograma y el
+   catálogo CIE-10.
 9. ~~**Documentos y recetas**~~: hecho. Quedan para después las plantillas.
 10. ~~**Cobros y caja**~~: hecho. Quedan para después el CFDI, los paquetes, las promociones y las tarifas
     por profesional.

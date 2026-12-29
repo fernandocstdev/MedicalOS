@@ -1,10 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@medicalos/db';
-import { BASE_FORMS, formChangesSchema, type FormAnswers, type FormDefinition } from '@medicalos/validations';
+import { BASE_FORMS, formChangesSchema, type BaseForm, type FormAnswers, type FormDefinition } from '@medicalos/validations';
 
-const BASE_FORM_NAME = 'Consulta';
+export const FORM_NAME = 'Consulta';
 
-const isDuplicate = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+export const isDuplicate = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
 /**
  * Versión vigente del formulario de una especialidad, o `null` si no tiene. La primera vez copia el de fábrica a la
@@ -31,7 +31,7 @@ export async function currentFormVersionId(db: PrismaClient, specialty: { id: st
   try {
     if (active) return (await db.formTemplateVersion.create({ data: { ...version, templateId: active.id }, select: { id: true } })).id;
     const created = await db.formTemplate.create({
-      data:   { specialtyId: specialty.id, name: BASE_FORM_NAME, versions: { create: version } },
+      data:   { specialtyId: specialty.id, name: FORM_NAME, versions: { create: version } },
       select: { versions: { select: { id: true } } },
     });
     return created.versions[0].id;
@@ -40,6 +40,30 @@ export async function currentFormVersionId(db: PrismaClient, specialty: { id: st
     if (!isDuplicate(error)) throw error;
     return (await find()).active?.versions[0]?.id ?? null;
   }
+}
+
+/**
+ * - BASE: el de fábrica, sin cambios
+ * - CUSTOM: lo modificó la clínica
+ * - OFF: la clínica dejó de usarlo
+ * - NONE: la especialidad no tiene
+ */
+export type FormStatus = 'BASE' | 'CUSTOM' | 'OFF' | 'NONE';
+
+export const baseFormOf = (searchName: string): BaseForm | undefined => BASE_FORMS[searchName];
+
+export interface TemplateState { isActive: boolean; versions: { version: number; baseVersion: number | null; definition: Prisma.JsonValue }[] }
+
+/** El formulario con que se atendería hoy, sin escribir nada. `versions` trae la más reciente primero. */
+export function describeForm(base: BaseForm | undefined, template: TemplateState | undefined): { status: FormStatus; version: number; definition: FormDefinition | null } {
+  const latest = template?.versions[0];
+  if (!latest) return { status: base ? 'BASE' : 'NONE', version: 0, definition: base?.definition ?? null };
+  const behind = base !== undefined && latest.baseVersion !== null && latest.baseVersion < base.version;
+  return {
+    status:     !template.isActive ? 'OFF' : latest.baseVersion === null ? 'CUSTOM' : 'BASE',
+    version:    latest.version,
+    definition: behind ? base.definition : latest.definition as unknown as FormDefinition,
+  };
 }
 
 /** Le pone a la consulta en borrador el formulario de su especialidad. Si ya tiene, conserva su versión. */

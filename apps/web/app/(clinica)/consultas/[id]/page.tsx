@@ -175,12 +175,12 @@ function ReadOnlyNote({ note, form, specialty }: { note: EncounterNote; form: En
         {sections.length > 0 && (
           <section aria-labelledby="specialty-form" className="mt-5 flex flex-col gap-5 border-t pt-5">
             <h3 id="specialty-form" className="font-medium">{specialty}</h3>
-            {sections.map(({ title, rows }) => (
-              <div key={title}>
+            {sections.map(({ title, rows }, index) => (
+              <div key={index}>
                 <h4 className="mb-2 text-sm font-medium text-muted-foreground">{title}</h4>
                 <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-                  {rows.map(([label, text]) => (
-                    <div key={label} className={text.length > 60 ? 'sm:col-span-full' : undefined}>
+                  {rows.map(([label, text], i) => (
+                    <div key={i} className={text.length > 60 ? 'sm:col-span-full' : undefined}>
                       <dt className="text-sm text-muted-foreground">{label}</dt>
                       <dd className="break-words whitespace-pre-line tabular-nums">{text}</dd>
                     </div>
