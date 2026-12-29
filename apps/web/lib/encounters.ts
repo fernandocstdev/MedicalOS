@@ -2,6 +2,7 @@ import type { VitalName } from '@medicalos/validations';
 import type { DentalChartData, DentalEntry } from './dental';
 import type { DocumentBody } from './documents';
 import type { EncounterForm } from './specialty-form';
+import { searchText } from './utils';
 
 export type EncounterStatus = 'DRAFT' | 'SIGNED';
 /** `FULL`: la nota; `VITALS`: solo signos vitales; `NONE`: confidencial, solo se sabe que existe. */
@@ -9,6 +10,8 @@ export type EncounterAccess = 'FULL' | 'VITALS' | 'NONE';
 type PersonName = { firstName: string; lastName: string };
 
 export interface Diagnosis { cie10Code: string | null; description: string; isPrimary: boolean }
+/** Cada elemento de `GET /encounters/frequent-diagnoses`, los más usados primero */
+export type FrequentDiagnosis = Omit<Diagnosis, 'isPrimary'>;
 
 /** Una consulta en la lista de su apartado. */
 export interface EncounterSummary {
@@ -114,4 +117,15 @@ export function vitalRows(vitals: VitalSigns): [string, string][] {
   return rows.filter((row): row is [string, string] => row[1] !== null);
 }
 
-export const diagnosisText = ({ cie10Code, description }: Diagnosis) => (cie10Code ? `${cie10Code} · ${description}` : description);
+const SUGGESTIONS = 6;
+
+/** Los que contienen todas las palabras escritas, o cuyo código empieza así (`J06` o `J069`); sin texto, los más usados. */
+export function suggestDiagnoses(options: FrequentDiagnosis[], query: string): FrequentDiagnosis[] {
+  const text = searchText(query).trim(), words = text.split(/\s+/), code = text.replace('.', '');
+  return options.filter(({ cie10Code, description }) => {
+    const known = searchText(description);
+    return words.every((word) => known.includes(word)) || cie10Code?.replace('.', '').toLowerCase().startsWith(code);
+  }).slice(0, SUGGESTIONS);
+}
+
+export const diagnosisText = ({ cie10Code, description }: FrequentDiagnosis) => (cie10Code ? `${cie10Code} · ${description}` : description);

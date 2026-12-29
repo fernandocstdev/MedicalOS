@@ -45,6 +45,7 @@ export default async function EditAppointmentPage(props: PageProps<'/agenda/cita
         timeZone={timeZone}
         today={todayIn(timeZone)}
         initial={{ providerId: provider.id, date, startsAt: appointment.startsAt }}
+        cancelHref={`/agenda/citas/${appointment.id}`}
         initialSlots={withCurrentSlot(free, appointment, date, timeZone)}
         branches={usesPlaces(branches) ? branches : null}
         initialPatient={{ id: patient.id, firstName: patient.firstName, lastName: patient.lastName, phone: patient.phone }}

@@ -182,7 +182,7 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `POST /quotes/:id/cancellation` | ✓ | Los suyos | — | — | — |
 | `GET /reports/income`, `GET /reports/payments` | ✓ | — | — | — | ✓ |
 | `GET /reports/activity` | ✓ | — | — | — | — |
-| `GET /encounters/drafts`, `GET /encounters/recent-patients` | ✓ | ✓ | — | — | — |
+| `GET /encounters/drafts`, `GET /encounters/recent-patients`, `GET /encounters/frequent-diagnoses` (lo propio) | ✓ | ✓ | — | — | — |
 | `GET /arco-requests`, `GET /arco-requests/:id`, `POST /arco-requests`, `PATCH /arco-requests/:id/resolution` | ✓ | — | — | — | — |
 
 "Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil

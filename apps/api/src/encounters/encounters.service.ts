@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException } 
 import { Prisma, type PrismaClient, type User } from '@medicalos/db';
 import type { CreateAddendumInput, CreateVitalSignsInput, FormAnswers, OpenEncounterInput, UpdateEncounterInput } from '@medicalos/validations';
 import { resolveSpecialtyId } from '../agenda/specialties';
+import { normalizeSearch } from '../patients/patients.service';
 import { encounterDentalChart } from './dental-chart';
 import { encounterAccess, viewerOf, type Viewer } from './encounter-access';
 import {
@@ -38,6 +39,9 @@ type Actor = Pick<User, 'id' | 'role'>;
 
 export interface DraftEncounterDto { id: string; startedAt: string; patient: { firstName: string; lastName: string } }
 
+/** Un diagnóstico que el profesional ya usó */
+export interface FrequentDiagnosisDto { cie10Code: string | null; description: string }
+
 export interface RecentPatientDto { id: string; firstName: string; lastName: string; lastSeenAt: string }
 
 /** Consultas que se devuelven de cada apartado. */
@@ -46,6 +50,9 @@ const DRAFTS_LIMIT  = 20;
 const RECENT_LIMIT  = 5;
 /** Consultas que se revisan para juntar los pacientes recientes: uno mismo puede tener varias. */
 const RECENT_SCAN   = 50;
+const FREQUENT_LIMIT = 200;
+/** Diagnósticos que se revisan, los últimos: lo que ya no se usa deja de sugerirse. */
+const FREQUENT_SCAN  = 1000;
 
 /** Consultas: notas de evolución, signos vitales, diagnósticos, firma y adendas (NOM-004, ADR 0007). */
 @Injectable()
@@ -104,6 +111,31 @@ export class EncountersService {
       if (!recent.has(patient.id)) recent.set(patient.id, { ...patient, lastSeenAt: startedAt!.toISOString() });
     }
     return [...recent.values()].slice(0, RECENT_LIMIT);
+  }
+
+  /** Los diagnósticos de las consultas que ha firmado quien pregunta, los más usados primero. */
+  async frequentDiagnoses(db: PrismaClient, user: Actor): Promise<FrequentDiagnosisDto[]> {
+    const { provider } = await viewerOf(db, user);
+    if (!provider) return [];
+    const rows = await db.encounterDiagnosis.findMany({
+      where:   { encounter: { providerId: provider.id, status: 'SIGNED' } },
+      select:  { cie10Code: true, description: true },
+      orderBy: { encounter: { signedAt: 'desc' } }, take: FREQUENT_SCAN,
+    });
+    // Sin distinguir acentos ni mayúsculas; queda como se escribió la última vez
+    const uses  = new Map<string, FrequentDiagnosisDto & { text: string; count: number }>();
+    const coded = new Set<string>();
+    for (const { cie10Code, description } of rows) {
+      const text = normalizeSearch(description), key = `${cie10Code ?? ''}|${text}`;
+      const use  = uses.get(key);
+      if (use) use.count++;
+      else uses.set(key, { cie10Code, description, text, count: 1 });
+      if (cie10Code) coded.add(text);
+    }
+    return [...uses.values()]
+      .filter(({ cie10Code, text }) => cie10Code || !coded.has(text)) // Con código, el que no lo lleva sobra
+      .sort((a, b) => b.count - a.count).slice(0, FREQUENT_LIMIT)
+      .map(({ cie10Code, description }) => ({ cie10Code, description }));
   }
 
   async get(db: PrismaClient, user: Actor, id: string): Promise<EncounterDto> {

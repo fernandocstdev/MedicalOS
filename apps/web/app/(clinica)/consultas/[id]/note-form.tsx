@@ -2,6 +2,7 @@
 
 import { PlusIcon, XIcon } from 'lucide-react';
 import { useState, useTransition } from 'react';
+import { DiagnosisInput } from '@/components/diagnosis-input';
 import { SpecialtyFields } from '@/components/specialty-fields';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -13,7 +14,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { NOTE_FIELDS, type Diagnosis, type EncounterNote, type NoteFieldName } from '@/lib/encounters';
+import { NOTE_FIELDS, type Diagnosis, type EncounterNote, type FrequentDiagnosis, type NoteFieldName } from '@/lib/encounters';
 import { formChangesBetween, toFormInputs, type EncounterForm, type FormInputs } from '@/lib/specialty-form';
 import { useUnsavedWarning } from '@/lib/use-unsaved-warning';
 import { saveNote, signNote, type NoteChanges, type NoteResult } from '../actions';
@@ -41,7 +42,9 @@ function changesBetween(saved: Draft, current: Draft): NoteChanges {
 }
 
 /** Nota de la consulta en borrador: se guarda las veces que haga falta y se firma al terminar. */
-export function NoteForm({ encounterId, note, form, specialty }: { encounterId: string; note: EncounterNote; form: EncounterForm | null; specialty: string }) {
+export function NoteForm({ encounterId, note, form, specialty, frequent }: {
+  encounterId: string; note: EncounterNote; form: EncounterForm | null; specialty: string; frequent: FrequentDiagnosis[];
+}) {
   const [saved, setSaved]     = useState(() => toDraft(note, form));
   const [current, setCurrent] = useState(saved);
   const [result, setResult]   = useState<NoteResult | null>(null);
@@ -109,9 +112,10 @@ export function NoteForm({ encounterId, note, form, specialty }: { encounterId: 
             return (
               <div key={index} className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Input aria-label={`Diagnóstico ${index + 1}`} value={item.description} maxLength={300} placeholder="Diagnóstico"
-                    className="basis-full sm:flex-1 sm:basis-0" aria-invalid={textError ? true : undefined}
-                    onChange={(event) => updateDiagnosis(index, { description: event.target.value })} />
+                  <DiagnosisInput label={`Diagnóstico ${index + 1}`} value={item.description} invalid={Boolean(textError)}
+                    className="basis-full sm:flex-1 sm:basis-0"
+                    options={frequent.filter((option) => !current.diagnoses.some((used) => used.description === option.description && used.cie10Code === option.cie10Code))}
+                    onChange={(description) => updateDiagnosis(index, { description })} onPick={(picked) => updateDiagnosis(index, picked)} />
                   <Input aria-label={`Código CIE-10 del diagnóstico ${index + 1}`} value={item.cie10Code ?? ''} maxLength={6} placeholder="CIE-10"
                     className="w-24" aria-invalid={codeError ? true : undefined}
                     onChange={(event) => updateDiagnosis(index, { cie10Code: event.target.value || null })} />
