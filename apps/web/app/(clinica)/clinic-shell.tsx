@@ -1,14 +1,12 @@
 'use client';
 
-import { UserButton } from '@clerk/nextjs';
 import { CalendarDaysIcon, ChartColumnIcon, ChevronRightIcon, FileTextIcon, HouseIcon, LifeBuoyIcon, MenuIcon, ScrollTextIcon, SearchIcon, SettingsIcon, ShieldCheckIcon, StethoscopeIcon, UsersIcon, WalletIcon, XIcon, type LucideIcon } from 'lucide-react';
-import Form from 'next/form';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Input } from '@/components/ui/input';
+import { Logo } from '@/components/logo';
 import { cn } from '@/lib/utils';
+import { SearchPalette } from './search-palette';
 import { FOCUS_RING, Sidebar, type NavAccess } from './sidebar';
 
 interface Props extends NavAccess {
@@ -22,7 +20,7 @@ interface Props extends NavAccess {
   children:   ReactNode;
 }
 
-const PILL_BUTTON = `flex size-8 pointer-coarse:size-11 items-center justify-center rounded-full transition-colors duration-150 hover:bg-muted ${FOCUS_RING}`;
+const MOBILE_BUTTON = `flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-sidebar-accent ${FOCUS_RING}`;
 
 /** Cookie que recuerda si la barra lateral está cerrada; la lee el layout para no parpadear al cargar. */
 const SIDEBAR_COOKIE = 'sidebar';
@@ -85,12 +83,13 @@ function breadcrumbs(pathname: string) {
 
 /**
  * Marco de las pantallas de la clínica (ver docs/desarrollo/linea-de-diseno.md):
- * barra lateral de vidrio esmerilado sobre el fondo; encabezado y contenido en un panel.
+ * barra lateral sobre el fondo gris y el contenido en un panel blanco. La búsqueda de pacientes vive en la barra.
  * Escritorio: barra lateral completa. Tablet: solo íconos. Móvil: panel desplegable.
  */
 export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed, notice, children, ...access }: Props) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(sidebarCollapsed);
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -103,6 +102,18 @@ export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed,
 
   // Al navegar, el panel móvil se cierra
   useEffect(() => setMenuOpen(false), [pathname]);
+
+  // ⌘K o Ctrl+K desde cualquier pantalla
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      setMenuOpen(false);
+      setSearchOpen((open) => !open);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Con el menú móvil abierto: foco dentro, página sin desplazamiento, y se cierra con Escape o al ensanchar
   useEffect(() => {
@@ -125,8 +136,6 @@ export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed,
   }, [menuOpen]);
 
   const crumbs = breadcrumbs(pathname);
-  // La lista de pacientes ya trae su propio buscador
-  const ownSearch = pathname === '/pacientes';
   const SectionIcon = SECTION_ICONS[pathname.split('/')[1] ?? ''] ?? HouseIcon;
 
   return (
@@ -135,67 +144,55 @@ export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed,
         Saltar al contenido
       </a>
 
-      {/* Luz difusa detrás de la barra lateral; el vidrio esmerilado la suaviza */}
-      <div aria-hidden className="pointer-events-none fixed inset-y-0 left-0 -z-10 hidden w-96 overflow-hidden md:block print:hidden">
-        <div className="absolute top-[8%] -left-28 h-[45%] w-64 rounded-full bg-accent blur-3xl" />
-        <div className="absolute top-[45%] -left-24 h-[40%] w-52 rounded-full bg-sidebar-glow blur-3xl" />
-      </div>
-
       {/* Tablet y escritorio */}
-      <aside className={cn('sticky top-0 hidden h-svh shrink-0 bg-sidebar backdrop-blur-2xl print:hidden transition-[width] duration-200 motion-reduce:transition-none md:block md:w-[76px]', !collapsed && 'lg:w-64')}>
+      <aside className={cn('sticky top-0 hidden h-svh shrink-0 bg-sidebar print:hidden transition-[width] duration-200 motion-reduce:transition-none md:block md:w-16', !collapsed && 'lg:w-56')}>
         <Sidebar access={access} tenantName={tenantName} userName={userName} roleLabel={roleLabel}
-          compact collapsed={collapsed} onToggle={toggleSidebar} />
+          compact collapsed={collapsed} onToggle={toggleSidebar} onSearch={() => setSearchOpen(true)} />
       </aside>
 
       {/* Móvil */}
       {menuOpen && (
         <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menú">
           <div aria-hidden className="absolute inset-0 bg-black/30" onClick={() => setMenuOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r bg-background/95 shadow-sm backdrop-blur-2xl">
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-sidebar shadow-[0_16px_48px_rgb(0_0_0/0.2)]">
             <button ref={closeButton} type="button" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)}
               className={cn('absolute top-2.5 right-2 z-10 flex size-11 items-center justify-center rounded-lg hover:bg-sidebar-accent', FOCUS_RING)}>
               <XIcon className="size-4" strokeWidth={1.75} />
             </button>
-            <Sidebar access={access} tenantName={tenantName} userName={userName} roleLabel={roleLabel} onNavigate={() => setMenuOpen(false)} />
+            <Sidebar access={access} tenantName={tenantName} userName={userName} roleLabel={roleLabel}
+              onSearch={() => { setMenuOpen(false); setSearchOpen(true); }} onNavigate={() => setMenuOpen(false)} />
           </aside>
         </div>
       )}
 
-      <div inert={menuOpen} className="flex min-h-svh min-w-0 flex-1 flex-col p-2 sm:p-3 md:pl-0 print:p-0">
-        <div className="flex-1 rounded-3xl border bg-panel p-3 sm:p-6 print:border-0 print:bg-transparent print:p-0">
+      <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} canOpenRecords={access.canOpenRecords} />
+
+      <div inert={menuOpen} className="flex min-h-svh min-w-0 flex-1 flex-col md:py-2.5 md:pr-2.5 print:p-0">
+        {/* Móvil: menú, marca y búsqueda */}
+        <header className="flex items-center justify-between gap-2 px-2 py-1.5 md:hidden print:hidden">
+          <button ref={menuButton} type="button" aria-label="Abrir menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className={MOBILE_BUTTON}>
+            <MenuIcon className="size-[18px]" strokeWidth={1.75} />
+          </button>
+          <Logo className="[&>svg:first-child]:size-7 [&>svg:last-child]:h-3.5" />
+          <button type="button" aria-label="Buscar paciente" onClick={() => setSearchOpen(true)} className={MOBILE_BUTTON}>
+            <SearchIcon className="size-[18px]" strokeWidth={1.75} />
+          </button>
+        </header>
+        <div className="flex-1 rounded-t-2xl bg-panel px-4 pt-5 pb-8 shadow-panel sm:px-6 md:rounded-2xl md:px-8 md:py-7 dark:shadow-none print:bg-transparent print:p-0 print:shadow-none">
           {/* El calendario aprovecha las pantallas anchas */}
           <div className={cn('mx-auto w-full', pathname === '/agenda' ? 'max-w-[100rem]' : 'max-w-6xl')}>
-            <header className={cn('mb-6 flex items-center gap-2 print:hidden', ownSearch && 'mb-4')}>
-              <button ref={menuButton} type="button" aria-label="Abrir menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}
-                className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-sidebar-accent md:hidden', FOCUS_RING)}>
-                <MenuIcon className="size-4" strokeWidth={1.75} />
-              </button>
-              {!ownSearch && (
-                <Form action="/pacientes" role="search" className="relative w-full max-w-md">
-                  <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
-                  <Input type="search" name="q" required placeholder="Buscar paciente" aria-label="Buscar paciente" className="h-10 border-transparent bg-muted/60 pl-9 dark:bg-muted" />
-                </Form>
-              )}
-              <div className="ml-auto flex shrink-0 items-center gap-0.5 rounded-full border border-border/60 p-1">
-                {access.showAgenda && (
-                  <Link href="/agenda" aria-label="Abrir agenda" title="Abrir agenda" className={cn(PILL_BUTTON, 'max-sm:hidden')}><CalendarDaysIcon aria-hidden className="size-4" strokeWidth={1.75} /></Link>
-                )}
-                <ThemeToggle className={cn(PILL_BUTTON, 'max-sm:hidden')} />
-                <span className="flex size-8 items-center justify-center"><UserButton /></span>
-              </div>
-            </header>
             {notice}
             {/* En el inicio la ruta solo repetiría el título */}
             {pathname !== '/' && (
               <nav aria-label="Ruta" className="mb-4 min-w-0 print:hidden">
-                <ol className="flex items-center gap-2 text-sm text-subtle-foreground">
-                  <li aria-hidden className="shrink-0"><SectionIcon className="size-4" strokeWidth={1.75} /></li>
+                <ol className="flex items-center gap-1.5 text-xs text-subtle-foreground">
+                  <li aria-hidden className="shrink-0"><SectionIcon className="size-3.5" strokeWidth={1.75} /></li>
                   {crumbs.map(({ label, href }, i) => {
                     const isCurrent = i === crumbs.length - 1;
                     return (
                       <Fragment key={i}>
-                        <li aria-hidden className={cn('shrink-0', !isCurrent && 'hidden sm:block')}><ChevronRightIcon className="size-3.5" strokeWidth={1.75} /></li>
-                        <li className={cn('min-w-0', isCurrent ? 'truncate rounded-md bg-sidebar-accent px-2.5 py-1' : 'hidden shrink-0 px-1 sm:block')}>
+                        <li aria-hidden className={cn('shrink-0', !isCurrent && 'hidden sm:block')}><ChevronRightIcon className="size-3" strokeWidth={1.75} /></li>
+                        <li className={cn('min-w-0', isCurrent ? 'truncate rounded-md bg-secondary px-2 py-0.5' : 'hidden shrink-0 px-1 sm:block')}>
                           {href ? (
                             <Link href={href} className={cn('rounded-sm transition-colors hover:text-foreground', FOCUS_RING)}>{label}</Link>
                           ) : (

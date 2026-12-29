@@ -133,7 +133,7 @@ export default async function AuditLogPageView(props: PageProps<'/bitacora'>) {
 function PatientLink({ patient }: { patient: NonNullable<AuditEntry['patient']> }) {
   return (
     <>
-      <Link href={urlFor({ patientId: patient.id })} className="rounded-sm text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+      <Link href={urlFor({ patientId: patient.id })} className="link outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {patient.firstName} {patient.lastName}
       </Link>
       {patient.deleted && <span className="text-xs text-muted-foreground"> (dado de baja)</span>}

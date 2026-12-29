@@ -25,7 +25,7 @@ export default async function PrivacySettingsPage() {
           {notice.complete ? (
             <p>
               Tus pacientes pueden consultarlo en{' '}
-              <Link href={PRIVACY_NOTICE_PATH} target="_blank" className="text-primary underline">{PRIVACY_NOTICE_PATH}</Link>.
+              <Link href={PRIVACY_NOTICE_PATH} target="_blank" className="link">{PRIVACY_NOTICE_PATH}</Link>.
             </p>
           ) : (
             <p>Completa razón social, domicilio y correo para publicarlo antes de registrar pacientes reales.</p>

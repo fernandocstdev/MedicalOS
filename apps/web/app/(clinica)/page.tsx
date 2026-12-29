@@ -266,7 +266,7 @@ export default async function HomePage(props: PageProps<'/'>) {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl leading-tight font-medium tracking-[-0.035em] text-balance wrap-anywhere sm:text-[28px]">¡Hola de nuevo, {user.firstName}!</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-balance wrap-anywhere">¡Hola de nuevo, {user.firstName}!</h1>
         <QuickMenu actions={ACTIONS[role].filter((action) => !tenant.readOnly || !CREATES.includes(action)).map(({ href, label, icon: Icon }) => ({ href, label, icon: <Icon aria-hidden strokeWidth={1.75} /> }))} />
       </div>
       {arco && (arco.overdue > 0 || arco.soon > 0) && (

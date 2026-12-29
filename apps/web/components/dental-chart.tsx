@@ -63,9 +63,9 @@ function shapes(tooth: number): [ToothSurface, string][] {
   return [['MESIAL', mesial], ['DISTAL', distal], ['VESTIBULAR', vestibular], ['LINGUAL', lingual], ['OCCLUSAL', CENTER]];
 }
 
-const FILL: Record<Tone, string>   = { FINDING: 'fill-destructive', PRESENT: 'fill-primary', PLANNED: '' };
-const STROKE: Record<Tone, string> = { FINDING: 'stroke-destructive', PRESENT: 'stroke-primary', PLANNED: 'stroke-warning' };
-const TEXT: Record<Tone, string>   = { FINDING: 'text-destructive', PRESENT: 'text-primary', PLANNED: 'text-warning' };
+const FILL: Record<Tone, string>   = { FINDING: 'fill-destructive', PRESENT: 'fill-brand', PLANNED: '' };
+const STROKE: Record<Tone, string> = { FINDING: 'stroke-destructive', PRESENT: 'stroke-brand', PLANNED: 'stroke-warning' };
+const TEXT: Record<Tone, string>   = { FINDING: 'text-destructive', PRESENT: 'text-brand', PLANNED: 'text-warning' };
 
 function Tooth({ tooth, entries, hatch, selected, disabled, className, onSelect }: {
   tooth: number; entries: DentalEntry[]; hatch: string; selected: boolean; disabled?: boolean; className?: string; onSelect: () => void;
@@ -116,7 +116,7 @@ function Legend({ hatch }: { hatch: string }) {
     <p aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {swatch('Hallazgo', { className: 'fill-destructive' })}
       {swatch('Por hacer', { fill: `url(#${hatch})` })}
-      {swatch('Tratamiento', { className: 'fill-primary' })}
+      {swatch('Tratamiento', { className: 'fill-brand' })}
       <span>◯ Corona</span><span>✕ Ausente o extracción</span>
       <span>En Endodoncia · Fr Fractura · Im Implante · Mo Movilidad · Pa Lesión periapical · Pp Póntico · Pr Prótesis · Rr Resto radicular · Se Sin erupcionar</span>
     </p>

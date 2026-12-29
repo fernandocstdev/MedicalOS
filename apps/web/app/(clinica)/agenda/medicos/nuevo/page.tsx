@@ -30,7 +30,7 @@ export default async function NewProviderPage() {
           {users.length === 0 ? (
             <p className="py-4 text-center text-muted-foreground">
               Todas las cuentas de médico ya tienen perfil. Para agregar a otro médico, primero invítalo en{' '}
-              <Link href="/configuracion/usuarios/nuevo" className="text-primary hover:underline">Configuración → Usuarios</Link>.
+              <Link href="/configuracion/usuarios/nuevo" className="link">Configuración → Usuarios</Link>.
             </p>
           ) : (
             <ProviderProfileForm action={createProvider} users={users} cancelHref="/agenda/medicos" specialties={specialties} />

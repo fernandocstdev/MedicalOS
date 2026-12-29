@@ -52,7 +52,7 @@ export default async function CashPage() {
                 <TableBody>
                   {overview.history.map((session) => (
                     <TableRow key={session.id}>
-                      <TableCell><Link href={`/cobros/caja/${session.id}`} className="font-medium text-primary tabular-nums hover:underline">{formatDateTime(session.closedAt!, timeZone)}</Link></TableCell>
+                      <TableCell><Link href={`/cobros/caja/${session.id}`} className="font-medium tabular-nums hover:underline">{formatDateTime(session.closedAt!, timeZone)}</Link></TableCell>
                       {overview.branches.length > 1 && <TableCell className="hidden sm:table-cell">{session.branch.name}</TableCell>}
                       <TableCell className="hidden sm:table-cell">{session.closedBy?.firstName} {session.closedBy?.lastName}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatPrice(session.countedAmount!)}</TableCell>

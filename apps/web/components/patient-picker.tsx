@@ -61,7 +61,7 @@ export function PatientPicker({ id, name, value, onChange, invalid }: Props) {
               ) : results.length === 0 ? (
                 <li className="px-3 py-2 text-sm text-muted-foreground">
                   Sin resultados.{' '}
-                  <Link href="/pacientes/nuevo" target="_blank" className="text-primary underline">Registrar paciente</Link>
+                  <Link href="/pacientes/nuevo" target="_blank" className="link">Registrar paciente</Link>
                 </li>
               ) : results.map((item) => (
                 <li key={item.id} role="option" aria-selected={false}>

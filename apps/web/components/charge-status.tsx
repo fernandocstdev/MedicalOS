@@ -1,19 +1,14 @@
 import { BanIcon, CircleCheckBigIcon, CircleDashedIcon, CircleDotIcon, type LucideIcon } from 'lucide-react';
 import { CHARGE_STATUS_LABELS, type ChargeStatus } from '@medicalos/types';
-import { cn } from '@/lib/utils';
+import { StatusChip, type StatusTone } from '@/components/status-chip';
 
-const STYLES: Record<ChargeStatus, { icon: LucideIcon; className: string }> = {
-  PENDING:   { icon: CircleDashedIcon,   className: 'bg-warning-soft text-warning' },
-  PARTIAL:   { icon: CircleDotIcon,      className: 'bg-info-soft text-info' },
-  PAID:      { icon: CircleCheckBigIcon, className: 'bg-success-soft text-success' },
-  CANCELLED: { icon: BanIcon,            className: 'bg-muted text-muted-foreground' },
+const STYLES: Record<ChargeStatus, { icon: LucideIcon; tone: StatusTone }> = {
+  PENDING:   { icon: CircleDashedIcon,   tone: 'strong' },
+  PARTIAL:   { icon: CircleDotIcon,      tone: 'strong' },
+  PAID:      { icon: CircleCheckBigIcon, tone: 'quiet' },
+  CANCELLED: { icon: BanIcon,            tone: 'quiet' },
 };
 
 export function ChargeStatusChip({ status }: { status: ChargeStatus }) {
-  const { icon: Icon, className } = STYLES[status];
-  return (
-    <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap', className)}>
-      <Icon aria-hidden className="size-3.5" strokeWidth={1.75} />{CHARGE_STATUS_LABELS[status]}
-    </span>
-  );
+  return <StatusChip {...STYLES[status]}>{CHARGE_STATUS_LABELS[status]}</StatusChip>;
 }

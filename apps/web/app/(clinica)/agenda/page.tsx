@@ -203,7 +203,7 @@ export default async function CalendarPage(props: PageProps<'/agenda'>) {
               <MiniCalendar month={miniMonth} today={today} visible={days} selected={date} hrefOf={href}
                 counts={new Map(dayCounts.map((item) => [item.date, item.count]))} />
               {upcoming.length > 0 && (
-                <section aria-labelledby="siguientes" className="rounded-2xl border bg-card p-4">
+                <section aria-labelledby="siguientes" className="rounded-xl border bg-card p-4">
                   <h2 id="siguientes" className="mb-2 text-sm font-medium">Siguientes</h2>
                   <ul className="-mx-2 flex flex-col gap-0.5">
                     {upcoming.map((appointment) => {
@@ -274,7 +274,7 @@ function DateTile({ date, month }: { date: string; month: boolean }) {
   return (
     <div aria-hidden className="w-14 shrink-0 overflow-hidden rounded-lg bg-muted text-center max-sm:hidden">
       <div className="bg-foreground py-0.5 text-xs font-medium text-background">{month ? date.slice(0, 4) : capitalize(short)}</div>
-      <div className={cn('leading-9 font-medium tracking-[-0.03em] tabular-nums', month ? 'text-lg' : 'text-[22px]')}>{month ? capitalize(short) : Number(date.slice(8))}</div>
+      <div className={cn('leading-9 font-medium tracking-[-0.03em] tabular-nums', month ? 'text-lg' : 'text-xl')}>{month ? capitalize(short) : Number(date.slice(8))}</div>
     </div>
   );
 }

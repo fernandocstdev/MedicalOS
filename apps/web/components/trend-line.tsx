@@ -55,23 +55,23 @@ export function TrendLine({ label, points, marker, callout, format, whole = fals
         <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-hidden">
           <defs>
             <linearGradient id={halo} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">
-              <stop offset="0" stopColor="var(--trend-soft)" stopOpacity="0" />
-              <stop offset="1" stopColor="var(--trend-soft)" />
+              <stop offset="0" stopColor="var(--muted)" stopOpacity="0" />
+              <stop offset="1" stopColor="var(--muted)" />
             </linearGradient>
           </defs>
           <path d={path} fill="none" stroke={`url(#${halo})`} strokeWidth="40" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
         <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-          <path d={path} fill="none" stroke="var(--trend)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <path d={path} fill="none" stroke="var(--foreground)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>
-        <span aria-hidden className="absolute size-2.5 -translate-1/2 rounded-full bg-trend" style={at} />
+        <span aria-hidden className="absolute size-2.5 -translate-1/2 rounded-full bg-brand ring-2 ring-card" style={at} />
         <p className={cn('pointer-events-none absolute z-10 -translate-y-1/2 rounded-lg bg-popover px-2.5 py-1.5 text-[13px] whitespace-nowrap text-muted-foreground shadow-[0_6px_24px_rgba(0,0,0,0.07)] group-hover/chart:hidden dark:border', x(marker) > 50 ? '-ml-3 -translate-x-full' : 'ml-3')} style={at}>
           <span className="font-medium text-foreground tabular-nums">{callout.strong}</span> {callout.text}
         </p>
         {points.map(({ tick, value }, index) => (
           <div key={tick} aria-hidden className="group absolute inset-y-0 -translate-x-1/2" style={{ left: `${x(index)}%`, width: `${100 / points.length}%` }}>
             <span className="absolute inset-y-0 left-1/2 hidden w-px bg-border group-hover:block" />
-            <span className="absolute left-1/2 hidden size-2 -translate-1/2 rounded-full bg-trend ring-2 ring-card group-hover:block" style={{ top: `${y(value)}%` }} />
+            <span className="absolute left-1/2 hidden size-2 -translate-1/2 rounded-full bg-foreground ring-2 ring-card group-hover:block" style={{ top: `${y(value)}%` }} />
             <span className={cn('pointer-events-none absolute -top-2 z-10 hidden rounded-lg bg-popover px-2.5 py-1 text-xs whitespace-nowrap text-muted-foreground shadow-[0_6px_24px_rgba(0,0,0,0.07)] group-hover:block dark:border', x(index) < 30 ? 'left-1/2' : x(index) > 70 ? 'right-1/2' : 'left-1/2 -translate-x-1/2')}>
               {tick} <span className="ml-1 font-medium text-foreground tabular-nums">{format(value)}</span>
             </span>

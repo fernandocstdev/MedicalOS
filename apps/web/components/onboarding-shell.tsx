@@ -28,7 +28,7 @@ export function OnboardingShell({ rail, action, children }: ShellProps) {
           </SignOutButton>
         </div>
       </header>
-      <main className="min-w-0 flex-1 rounded-3xl border bg-panel px-4 py-8 sm:px-10 lg:py-16">
+      <main className="min-w-0 flex-1 rounded-3xl bg-panel shadow-panel px-4 py-8 sm:px-10 lg:py-16">
         <div className="mx-auto w-full max-w-2xl">{children}</div>
       </main>
     </div>
@@ -50,7 +50,7 @@ export function StepHeading({ icon, title, description }: { icon: LucideIcon; ti
   return (
     <div className="mb-8">
       <IconTile icon={icon} tone="active" className="mb-5 size-11" />
-      <h1 className="text-2xl leading-tight font-medium tracking-[-0.03em] text-balance wrap-anywhere sm:text-[28px]">{title}</h1>
+      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-balance wrap-anywhere">{title}</h1>
       <p className="mt-2 text-sm text-pretty text-muted-foreground">{description}</p>
     </div>
   );
@@ -59,7 +59,7 @@ export function StepHeading({ icon, title, description }: { icon: LucideIcon; ti
 /** Fila al pie de un paso: `nav` (regresar, saltar) y a la derecha el botón principal. */
 export function StepActions({ nav, children }: { nav?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t pt-5 [&_[data-slot=button]]:h-10 pointer-coarse:[&_[data-slot=button]]:h-11 max-sm:[&_[data-slot=button]]:px-3.5">
+    <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t pt-5 [&_[data-slot=button]]:h-9 pointer-coarse:[&_[data-slot=button]]:h-11 max-sm:[&_[data-slot=button]]:px-3.5">
       {nav}{children}
     </div>
   );

@@ -16,7 +16,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
         <p className="mt-auto text-xs text-muted-foreground max-lg:hidden">© {new Date().getFullYear()} Medical OS</p>
       </header>
-      <main className="relative flex min-w-0 flex-1 flex-col rounded-3xl border bg-panel px-5 py-8 sm:px-10 lg:px-12 lg:py-10">
+      <main className="relative flex min-w-0 flex-1 flex-col rounded-3xl bg-panel shadow-panel px-5 py-8 sm:px-10 lg:px-12 lg:py-10">
         {children}
       </main>
     </div>
@@ -36,7 +36,7 @@ function Guides() {
 export function AuthHeading({ title, description }: { title: string; description: string }) {
   return (
     <div className="mb-10">
-      <h1 className="text-4xl leading-tight font-medium tracking-[-0.04em] text-balance sm:text-5xl">{title}</h1>
+      <h1 className="text-4xl font-semibold tracking-[-0.03em] text-balance">{title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{description}</p>
     </div>
   );

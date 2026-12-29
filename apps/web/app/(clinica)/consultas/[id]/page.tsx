@@ -189,7 +189,7 @@ function PatientContext({ medical }: { medical: MedicalRecord }) {
         return (
           <div key={label}>
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className={alert ? 'flex items-center gap-1 font-medium text-destructive' : 'whitespace-pre-line'}>
+            <dd className={alert ? 'mt-0.5 flex w-fit items-center gap-1.5 rounded-xl bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground' : 'whitespace-pre-line'}>
               {alert && <TriangleAlertIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />}{text}
             </dd>
           </div>
@@ -208,7 +208,7 @@ function AwaitedStudies({ orders, timeZone }: { orders: PendingStudyOrder[]; tim
         {orders.map(({ id, folio, issuedAt, missing }) => (
           <li key={id} className="wrap-anywhere">
             {missing.join(', ')}{' '}
-            <Link href={`/documentos/${id}`} className="text-primary tabular-nums hover:underline">Orden {formatFolio(folio)}, {formatDate(localDateOf(issuedAt, timeZone))}</Link>
+            <Link href={`/documentos/${id}`} className="link tabular-nums">Orden {formatFolio(folio)}, {formatDate(localDateOf(issuedAt, timeZone))}</Link>
           </li>
         ))}
       </ul>

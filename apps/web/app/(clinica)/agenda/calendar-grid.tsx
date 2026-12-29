@@ -112,7 +112,7 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
             {column.day ? (
               <Link href={column.day.href} aria-label={`Ver ${column.title}`} aria-current={column.isToday ? 'date' : undefined}
                 className={cn('mx-auto flex flex-col items-center rounded-lg px-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', !column.isToday && 'text-muted-foreground')}>
-                <span className="text-[22px] leading-7 font-medium tracking-[-0.03em] tabular-nums">{column.day.number}</span>
+                <span className="text-lg leading-6 font-semibold tracking-[-0.02em] tabular-nums">{column.day.number}</span>
                 <span className="text-xs">{column.title.split(' ')[0]}</span>
               </Link>
             ) : (
@@ -172,7 +172,7 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                   <Link key={`${slot.providerId}-${slot.startsAt}`} href={`/agenda/citas/nueva?${query}`}
                     aria-label={`Agendar a las ${time} con ${slot.providerName}`}
                     className={cn(
-                      'absolute inset-x-1 flex gap-1 overflow-hidden rounded-lg bg-info-soft/60 px-2 text-xs text-info opacity-0 transition-opacity duration-150 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:opacity-100',
+                      'absolute inset-x-1 flex gap-1 overflow-hidden rounded-lg bg-secondary px-2 text-xs text-foreground opacity-0 transition-opacity duration-150 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:opacity-100',
                       // Con el dedo no hay hover: se ven siempre, discretos
                       'pointer-coarse:bg-transparent pointer-coarse:text-subtle-foreground pointer-coarse:opacity-100',
                       slotH >= 26 ? 'items-start py-1' : 'items-center',
@@ -198,19 +198,19 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                     title={[name, time, APPOINTMENT_STATUS_LABELS[appointment.status], detail].filter(Boolean).join(' · ')}
                     aria-label={`${name}, ${time}, ${APPOINTMENT_STATUS_LABELS[appointment.status]}`}
                     className={cn(
-                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg px-2.5 text-left transition-[filter] duration-150 outline-none hover:brightness-[0.97] dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-ring data-selected:ring-2 data-selected:ring-primary',
+                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg px-2.5 text-left text-foreground transition-[filter] duration-150 outline-none hover:brightness-[0.97] dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-ring data-selected:ring-2 data-selected:ring-foreground',
                       blockH >= 56 ? 'py-1.5' : 'justify-center',
                       block,
                     )}
                     style={{ top: rem(top(start) + 1), height: rem(blockH) }}>
                     {/* shrink-0: en un bloque bajo, flex encogería el renglón y cortaría el nombre */}
-                    <span className={cn('flex shrink-0 items-center gap-1 font-medium', blockH >= 24 ? 'text-sm leading-[1.125rem]' : 'text-xs leading-4')}>
+                    <span className={cn('flex shrink-0 items-center gap-1 font-medium', blockH >= 24 ? 'text-[13px] leading-[1.125rem]' : 'text-xs leading-4')}>
                       <span className="min-w-0 flex-1 truncate">{name}</span>
                       {!showChip && <StatusIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />}
                     </span>
                     {blockH >= 38 && <span className="shrink-0 truncate text-xs text-muted-foreground tabular-nums">{time}</span>}
                     {detail && blockH >= 60 && <span className="shrink-0 truncate text-xs text-muted-foreground">{detail}</span>}
-                    {showChip && <AppointmentStatusChip status={appointment.status} className="-ml-2 shrink-0 self-start bg-transparent" />}
+                    {showChip && <AppointmentStatusChip status={appointment.status} className="shrink-0 self-start" />}
                   </AppointmentLink>
                 );
               })}

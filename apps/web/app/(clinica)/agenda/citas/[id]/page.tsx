@@ -35,7 +35,7 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
 
   const details: [string, React.ReactNode][] = [
     ['Paciente', (
-      <Link key="p" href={`/pacientes/${patient.id}`} className="font-medium text-primary hover:underline">
+      <Link key="p" href={`/pacientes/${patient.id}`} className="font-medium hover:underline">
         {patient.firstName} {patient.lastName}
       </Link>
     )],

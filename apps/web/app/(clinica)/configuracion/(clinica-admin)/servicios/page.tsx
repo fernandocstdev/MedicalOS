@@ -35,7 +35,7 @@ export default async function ServicesPage() {
           </CardContent>
         </Card>
       ) : (
-        <Card className="py-0">
+        <Card className="py-0 [&_tr>*:first-child]:pl-4 [&_tr>*:last-child]:pr-4">
           <Table>
             <TableHeader>
               <TableRow>

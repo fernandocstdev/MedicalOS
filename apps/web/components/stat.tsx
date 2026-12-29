@@ -7,10 +7,10 @@ export function Stat({ label, value, hint, href }: { label: string; value: React
   return (
     <Card className="relative py-4">
       <CardContent className="px-4">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {href ? <Link href={href} className="after:absolute after:inset-0 after:rounded-xl hover:text-foreground focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">{label}</Link> : label}
         </p>
-        <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</p>
+        <p className="mt-1 text-2xl font-semibold tracking-[-0.02em] tabular-nums">{value}</p>
         {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
       </CardContent>
     </Card>

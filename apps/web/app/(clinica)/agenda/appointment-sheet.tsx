@@ -75,9 +75,9 @@ function AppointmentDetail({ appointment }: { appointment: Appointment }) {
   return (
     <>
       <div className="flex items-start gap-3 p-6 pr-16 pb-5">
-        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-semibold text-secondary-foreground">{initials(patient)}</span>
+        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-medium text-secondary-foreground">{initials(patient)}</span>
         <div className="flex min-w-0 flex-col items-start gap-1.5">
-          <SheetTitle className="text-lg leading-snug font-medium tracking-[-0.01em] wrap-anywhere">{patient.firstName} {patient.lastName}</SheetTitle>
+          <SheetTitle className="text-lg leading-snug font-semibold tracking-[-0.01em] wrap-anywhere">{patient.firstName} {patient.lastName}</SheetTitle>
           <AppointmentStatusChip status={appointment.status} />
           <SheetDescription className="sr-only">Detalle de la cita</SheetDescription>
         </div>
@@ -101,7 +101,7 @@ function AppointmentDetail({ appointment }: { appointment: Appointment }) {
       </dl>
 
       <div className="flex flex-col gap-3 border-t p-4">
-        {openLabel && <div className="flex flex-wrap gap-2 [&>button]:h-10 [&>button]:w-full"><OpenEncounterButton target={{ appointmentId: appointment.id }} label={openLabel} /></div>}
+        {openLabel && <div className="flex flex-wrap gap-2 [&>button]:h-9 [&>button]:w-full"><OpenEncounterButton target={{ appointmentId: appointment.id }} label={openLabel} /></div>}
         <StatusActions id={appointment.id} status={appointment.status} started={now >= appointment.startsAt} today={day === today} ownEncounter={user.providerId === provider.id}>
           {canEditAppointment(appointment) && <Button asChild variant="ghost" className={ACTION_ITEM}><Link href={`/agenda/citas/${appointment.id}/editar`}><CalendarClockIcon />Reprogramar</Link></Button>}
           <Button asChild variant="ghost" className={ACTION_ITEM}><Link href={`/pacientes/${patient.id}`}><UserIcon />Ficha del paciente</Link></Button>

@@ -87,7 +87,7 @@ export default async function CashSessionPage(props: PageProps<'/cobros/caja/[id
                   <li key={index} className="flex flex-wrap justify-between gap-2 py-2.5 text-sm">
                     <span>
                       {CASH_ENTRY_LABELS[entry.kind]} · {entry.charge
-                        ? <Link href={`/cobros/${entry.charge.id}`} className="text-primary hover:underline">{entry.concept} ({formatFolio(entry.charge.folio)})</Link>
+                        ? <Link href={`/cobros/${entry.charge.id}`} className="link">{entry.concept} ({formatFolio(entry.charge.folio)})</Link>
                         : entry.concept}
                       <span className="block text-muted-foreground">
                         {formatDateTime(entry.at, timeZone)} · {PAYMENT_METHOD_LABELS[entry.method]} · {entry.by.firstName} {entry.by.lastName}

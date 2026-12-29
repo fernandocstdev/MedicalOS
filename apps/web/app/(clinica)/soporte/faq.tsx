@@ -47,7 +47,7 @@ export function Faq({ topics }: { topics: FaqTopic[] }) {
 function Question({ item: { question, answer, link } }: { item: FaqItem }) {
   return (
     <details className="group/question">
-      <summary className="-mx-2 flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-2 py-3 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+      <summary className="-mx-2 flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-2 py-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         {question}
         <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-open/question:rotate-180 motion-reduce:transition-none" strokeWidth={1.75} />
       </summary>
@@ -58,7 +58,7 @@ function Question({ item: { question, answer, link } }: { item: FaqItem }) {
           </ol>
         ))}
         {link && (
-          <Link href={link.href} className="inline-flex items-center gap-1 rounded-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+          <Link href={link.href} className="inline-flex items-center gap-1 rounded-sm font-medium link outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {link.label} <ArrowRightIcon aria-hidden className="size-3.5" strokeWidth={1.75} />
           </Link>
         )}
