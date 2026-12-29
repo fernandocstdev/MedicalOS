@@ -3,45 +3,41 @@
 import { PlusIcon, XIcon } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import type { DocumentTypeName } from '@medicalos/types';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { DocumentBody } from '@/lib/documents';
 import { issueDocument, type IssueResult } from '../../../../documentos/actions';
-import { BranchField, type BranchOption } from './branch-field';
+import { IssueLayout, type IssueProps } from './issue-layout';
 
 type Row = Record<string, string>;
-interface Column { name: string; label: string; max: number; placeholder?: string; optional?: boolean; wide?: boolean; list?: string[] }
+interface Column { name: string; label: string; max: number; placeholder?: string; optional?: boolean; list?: string[] }
 
 const COLUMNS: Record<'PRESCRIPTION' | 'STUDY_ORDER', Column[]> = {
   PRESCRIPTION: [
-    { name: 'name', label: 'Medicamento (nombre genérico)', max: 200, placeholder: 'Paracetamol', wide: true },
-    { name: 'presentation', label: 'Presentación', max: 150, placeholder: 'Tabletas 500 mg', optional: true, wide: true },
+    { name: 'name', label: 'Medicamento (nombre genérico)', max: 200, placeholder: 'Paracetamol' },
+    { name: 'presentation', label: 'Presentación', max: 150, placeholder: 'Tabletas 500 mg', optional: true },
     { name: 'dose', label: 'Dosis', max: 100, placeholder: '1 tableta' },
     { name: 'route', label: 'Vía', max: 50, list: ['Oral', 'Sublingual', 'Tópica', 'Intramuscular', 'Intravenosa', 'Subcutánea', 'Inhalada', 'Nasal', 'Oftálmica', 'Ótica', 'Rectal', 'Vaginal'] },
     { name: 'frequency', label: 'Frecuencia', max: 100, placeholder: 'Cada 8 horas' },
     { name: 'duration', label: 'Duración', max: 100, placeholder: '3 días' },
   ],
   STUDY_ORDER: [
-    { name: 'name', label: 'Estudio', max: 200, placeholder: 'Biometría hemática', wide: true },
-    { name: 'notes', label: 'Indicaciones', max: 300, placeholder: 'Ayuno de 8 horas', optional: true, wide: true },
+    { name: 'name', label: 'Estudio', max: 200, placeholder: 'Biometría hemática' },
+    { name: 'notes', label: 'Indicaciones', max: 300, placeholder: 'Ayuno de 8 horas', optional: true },
   ],
 };
 
-interface Props {
-  encounterId:    string;
-  type:           Exclude<DocumentTypeName, 'CONSENT' | 'SUMMARY'>;
-  initial:        string;
-  today:          string;
-  branches:       BranchOption[];
-  hasAppointment: boolean;
+interface Props extends IssueProps {
+  type:    Exclude<DocumentTypeName, 'CONSENT' | 'SUMMARY'>;
+  initial: string;
+  today:   string;
 }
 
 const optional = <span className="font-normal text-muted-foreground"> (opcional)</span>;
 
-export function DocumentForm({ encounterId, type, initial, today, branches, hasAppointment }: Props) {
+export function DocumentForm({ type, initial, today, ...shared }: Props) {
   const columns = type === 'PRESCRIPTION' || type === 'STUDY_ORDER' ? COLUMNS[type] : null;
   const emptyRow = (): Row => Object.fromEntries((columns ?? []).map(({ name }) => [name, name === 'route' ? 'Oral' : '']));
   const [rows, setRows]     = useState<Row[]>(() => (columns ? [emptyRow()] : []));
@@ -60,23 +56,32 @@ export function DocumentForm({ encounterId, type, initial, today, branches, hasA
   const showError = (name: string) => errorOf(name) && <FieldError id={`${name}-error`}>{errorOf(name)}</FieldError>;
   const textName = columns ? 'notes' : 'body';
 
+  const typed = (row: Row) => Object.entries(row).some(([name, value]) => name !== 'route' && value.trim());
+  const dirty = rows.some(typed) || text !== initial || start !== today || days !== '1';
+  // En la hoja solo sale lo que ya se escribió
+  const preview = {
+    type,
+    content: columns ? { items: rows.filter(typed), notes: text }
+      : type === 'REST_NOTE' ? { startDate: start || today, days: Math.min(Math.max(Math.trunc(Number(days)) || 1, 1), 180), body: text } : { body: text },
+  } as DocumentBody;
+
   const submit = () => startTransition(async () => {
     const content = columns ? { items: rows, notes: text }
       : type === 'REST_NOTE' ? { startDate: start, days: Number(days), body: text } : { body: text };
     // La acción valida con Zod que el contenido sea el de su tipo
-    setResult(await issueDocument(encounterId, { type, content, ...(branchId && { branchId }) } as DocumentBody));
+    setResult(await issueDocument(shared.encounterId, { type, content, ...(branchId && { branchId }) } as DocumentBody));
   });
 
   return (
-    <form className="flex flex-col gap-5" noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
+    <IssueLayout {...shared} body={preview} dirty={dirty} pending={pending} result={result} branchId={branchId} onBranch={setBranch} onSubmit={submit}>
       {columns && rows.map((row, index) => (
-        <fieldset key={index} disabled={pending} className="rounded-lg border p-4">
-          <legend className="px-1 text-sm font-medium">{type === 'PRESCRIPTION' ? 'Medicamento' : 'Estudio'} {index + 1}</legend>
-          <div className="grid gap-4 sm:grid-cols-4">
-            {columns.map(({ name, label, max, placeholder, optional: isOptional, wide, list }) => {
+        <fieldset key={index} disabled={pending} className="min-w-0">
+          <legend className="mb-3 font-semibold">{type === 'PRESCRIPTION' ? 'Medicamento' : 'Estudio'} {index + 1}</legend>
+          <div className="grid items-start gap-3.5 sm:grid-cols-2">
+            {columns.map(({ name, label, max, placeholder, optional: isOptional, list }) => {
               const id = `items.${index}.${name}`;
               return (
-                <Field key={name} data-invalid={errorOf(id) ? true : undefined} className={wide ? 'sm:col-span-2' : undefined}>
+                <Field key={name} data-invalid={errorOf(id) ? true : undefined}>
                   <FieldLabel htmlFor={id}><span>{label}{isOptional && optional}</span></FieldLabel>
                   <Input id={id} value={row[name]} maxLength={max} placeholder={placeholder} list={list && `${id}-list`} {...invalid(id)}
                     onChange={(event) => setRows(rows.map((item, i) => (i === index ? { ...item, [name]: event.target.value } : item)))} />
@@ -126,14 +131,6 @@ export function DocumentForm({ encounterId, type, initial, today, branches, hasA
           <FieldDescription>El diagnóstico no se incluye: agrégalo solo si el paciente lo autoriza.</FieldDescription>
         )}
       </Field>
-
-      <BranchField value={branchId} onChange={setBranch} branches={branches} hasAppointment={hasAppointment} disabled={pending} />
-
-      {result?.error && <Alert variant="destructive"><AlertDescription>{result.error}</AlertDescription></Alert>}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <p className="mr-auto text-sm text-muted-foreground">Al emitirlo ya no se puede cambiar, solo cancelar.</p>
-        <Button type="submit" disabled={pending}>{pending ? 'Emitiendo…' : 'Emitir documento'}</Button>
-      </div>
-    </form>
+    </IssueLayout>
   );
 }

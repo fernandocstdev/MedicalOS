@@ -12,12 +12,13 @@ interface Props {
   options:   FrequentDiagnosis[];
   invalid?:  boolean;
   className?: string;
+  inputClassName?: string;
   onChange:  (description: string) => void;
   onPick:    (diagnosis: FrequentDiagnosis) => void;
 }
 
 /** Texto libre que sugiere los diagnósticos ya usados; elegir uno llena también su código. */
-export function DiagnosisInput({ label, value, options, invalid, className, onChange, onPick }: Props) {
+export function DiagnosisInput({ label, value, options, invalid, className, inputClassName, onChange, onPick }: Props) {
   const listId = useId();
   const [open, setOpen]     = useState(false);
   const [active, setActive] = useState(-1);
@@ -44,7 +45,7 @@ export function DiagnosisInput({ label, value, options, invalid, className, onCh
 
   return (
     <div className={cn('relative', className)}>
-      <Input aria-label={label} value={value} maxLength={300} placeholder="Diagnóstico" autoComplete="off" aria-invalid={invalid ? true : undefined}
+      <Input className={inputClassName} aria-label={label} value={value} maxLength={300} placeholder="Diagnóstico" autoComplete="off" aria-invalid={invalid ? true : undefined}
         role="combobox" aria-autocomplete="list" aria-expanded={shown} aria-controls={shown ? listId : undefined}
         aria-activedescendant={found[active] ? `${listId}-${active}` : undefined}
         onFocus={() => show(true)} onBlur={() => show(false)} onKeyDown={onKeyDown}
