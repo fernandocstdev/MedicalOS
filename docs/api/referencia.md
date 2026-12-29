@@ -679,6 +679,9 @@ borrador es el estado actual; firmada, el de ese día. `closed` es lo que dejó 
 quien atiende y antes de firmar. Errores 409 propios: `TOOTH_STATE` (con `teeth`), `ALREADY_RECORDED`, `LATER_CHANGES`,
 `OTHER_ENCOUNTER` y `NOT_DENTAL`.
 
+`previous` es la última consulta firmada antes en el mismo apartado (`id`, `date`, `provider`), o `null`. Solo viene
+mientras quien pregunta edita la consulta, y sin su contenido: se lee con `GET /encounters/:id`.
+
 `form` es el formulario de la especialidad, `{ version, definition, data }`, o `null` si no tiene. `definition` trae las
 secciones y campos de la versión con que se abrió la consulta
 ([`form.ts`](../../packages/@medicalos/validations/src/form.ts)) y `data`, las respuestas por clave. Un valor inválido
@@ -686,6 +689,19 @@ o una clave que no es de esa versión da 400 con `path: "form.<clave>"`. Todos l
 
 Errores con `code`: 409 `APPOINTMENT_CLOSED`, `SIGNED`, `NOT_SIGNED`, `INCOMPLETE` (con `missing`); 403
 `NO_PROVIDER_PROFILE`, `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
+
+### Plantillas de nota
+
+De quien pregunta, que debe tener perfil de médico; nadie más las ve.
+
+| Endpoint | Cuerpo | Auditoría |
+|---|---|---|
+| `GET /note-templates` | — Por nombre | — |
+| `POST /note-templates` | `name` (60) y al menos uno de `currentIllness`, `physicalExam`, `plan` (5000), `prognosis` (1000) | `note-template.create` |
+| `PUT /note-templates/:id` | Igual; reemplaza todo: lo que no se envía queda vacío | `note-template.update` |
+| `DELETE /note-templates/:id` | — | `note-template.delete` |
+
+Errores 409: `NAME_TAKEN` (sin distinguir mayúsculas) y `TEMPLATE_LIMIT` (50 por persona); 403 `NO_PROVIDER_PROFILE`.
 
 ### Documentos
 

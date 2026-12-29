@@ -90,6 +90,19 @@ export const createAddendumSchema = z.object({
   content: z.string().trim().min(1, 'Escribe la corrección').max(5000, 'Máximo 5000 caracteres'),
 }).strict();
 
+/** Campos de la nota que lleva una plantilla. El motivo no: es de cada consulta. */
+export const NOTE_TEMPLATE_FIELDS = ['currentIllness', 'physicalExam', 'plan', 'prognosis'] as const;
+
+/** Plantilla de nota completa: guardar otra vez reemplaza todos sus textos. */
+export const noteTemplateSchema = z.object({
+  name:           z.string().trim().min(1, 'Escribe el nombre').max(60, 'Máximo 60 caracteres').transform((value) => value.replace(/\s+/g, ' ')),
+  currentIllness: optionalText(5000),
+  physicalExam:   optionalText(5000),
+  plan:           optionalText(5000),
+  prognosis:      optionalText(1000),
+}).strict().refine((value) => NOTE_TEMPLATE_FIELDS.some((field) => value[field]), 'Elige al menos un texto');
+
+export type NoteTemplateInput     = z.infer<typeof noteTemplateSchema>;
 export type OpenEncounterInput    = z.infer<typeof openEncounterSchema>;
 export type CreateVitalSignsInput = z.infer<typeof createVitalSignsSchema>;
 export type UpdateEncounterInput  = z.infer<typeof updateEncounterSchema>;

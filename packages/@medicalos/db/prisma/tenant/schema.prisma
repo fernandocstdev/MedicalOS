@@ -244,6 +244,7 @@ model Provider {
   encounters     Encounter[]
   primaryRecords PatientSpecialtyRecord[]
   quotes         Quote[]
+  noteTemplates  NoteTemplate[]
 
   @@map("providers")
 }
@@ -772,6 +773,25 @@ model EncounterAddendum {
 
   @@index([encounterId, createdAt])
   @@map("encounter_addenda")
+}
+
+/// Textos que un profesional reutiliza al escribir sus notas; solo los ve él. Nombre único sin distinguir mayúsculas (índice).
+model NoteTemplate {
+  id             String   @id @default(uuid()) @db.Uuid
+  providerId     String   @map("provider_id") @db.Uuid
+  name           String   @db.VarChar(60)
+  /// Al menos un texto (CHECK)
+  currentIllness String?  @map("current_illness") @db.VarChar(5000)
+  physicalExam   String?  @map("physical_exam") @db.VarChar(5000)
+  plan           String?  @db.VarChar(5000)
+  prognosis      String?  @db.VarChar(1000)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@index([providerId])
+  @@map("note_templates")
 }
 
 /// Receta, orden, certificado… emitido desde una consulta. Inmutable: solo se cancela (trigger).

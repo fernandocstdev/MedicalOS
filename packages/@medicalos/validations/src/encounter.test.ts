@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createVitalSignsSchema, openEncounterSchema, updateEncounterSchema } from './encounter';
+import { createVitalSignsSchema, openEncounterSchema, updateEncounterSchema, noteTemplateSchema } from './encounter';
 
 const id = '7d1f0c0e-2b4a-4c3e-9f3a-1a2b3c4d5e6f';
 const issues = (value: unknown) => createVitalSignsSchema.safeParse(value).error?.issues.map((i) => `${String(i.path[0])}: ${i.message}`);
@@ -43,5 +43,14 @@ describe('updateEncounterSchema', () => {
     const item = { description: 'x', isPrimary: true };
     expect(updateEncounterSchema.safeParse({ diagnoses: [item, item] }).success).toBe(false);
     expect(updateEncounterSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('noteTemplateSchema', () => {
+  it('pide nombre y al menos un texto; el motivo no va en la plantilla', () => {
+    expect(noteTemplateSchema.parse({ name: '  Control   sano ', plan: ' Reposo ', prognosis: '' })).toEqual({ name: 'Control sano', plan: 'Reposo', prognosis: null });
+    for (const value of [{ name: 'x' }, { name: 'x', plan: '  ' }, { name: ' ', plan: 'a' }, { name: 'x', plan: 'a', reason: 'b' }]) {
+      expect(noteTemplateSchema.safeParse(value).success).toBe(false);
+    }
   });
 });

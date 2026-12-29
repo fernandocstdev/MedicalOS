@@ -4,10 +4,10 @@ import type { CreateAddendumInput, CreateVitalSignsInput, FormAnswers, OpenEncou
 import { resolveSpecialtyId } from '../agenda/specialties';
 import { normalizeSearch } from '../patients/patients.service';
 import { encounterDentalChart } from './dental-chart';
-import { encounterAccess, viewerOf, type Viewer } from './encounter-access';
+import { encounterAccess, readableConfidentiality, viewerOf, type Viewer } from './encounter-access';
 import {
   accessTo, canAmend, ENCOUNTER_DETAIL_INCLUDE, ENCOUNTER_INCLUDE, toDetail, toForm, toSummary,
-  type EncounterDetailRow, type EncounterDto, type SpecialtyRecordDto,
+  type EncounterDetailRow, type EncounterDto, type PreviousEncounterDto, type SpecialtyRecordDto,
 } from './encounter-dto';
 import { applyFormChanges, attachForm, parseFormChanges } from './encounter-forms';
 
@@ -141,7 +141,24 @@ export class EncountersService {
   async get(db: PrismaClient, user: Actor, id: string): Promise<EncounterDto> {
     const { viewer, row } = await this.load(db, user, id);
     const detail = toDetail(viewer, row);
-    return { ...detail, dentalChart: detail.access === 'FULL' ? await encounterDentalChart(db, row) : null };
+    const [dentalChart, previous] = await Promise.all([
+      detail.access === 'FULL' ? encounterDentalChart(db, row) : null,
+      detail.can.edit ? this.previousOf(db, viewer, row) : null,
+    ]);
+    return { ...detail, dentalChart, previous };
+  }
+
+  /** Solo dice cuál es: su nota se lee con `get`, que queda en la bitácora. */
+  private async previousOf(db: PrismaClient, viewer: Viewer, row: EncounterDetailRow): Promise<PreviousEncounterDto | null> {
+    const found = await db.encounter.findFirst({
+      where: {
+        AND: [readableConfidentiality(viewer)],
+        specialtyRecordId: row.specialtyRecordId, status: 'SIGNED', startedAt: { lt: row.startedAt ?? row.createdAt },
+      },
+      select:  { id: true, startedAt: true, provider: { select: { user: { select: { firstName: true, lastName: true } } } } },
+      orderBy: { startedAt: 'desc' },
+    });
+    return found && { id: found.id, date: found.startedAt!.toISOString(), provider: found.provider.user };
   }
 
   /**

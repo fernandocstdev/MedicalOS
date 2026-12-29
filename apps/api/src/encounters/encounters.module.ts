@@ -9,9 +9,11 @@ import { EvolutionController } from './evolution.controller';
 import { EvolutionService } from './evolution.service';
 import { FormsController } from './forms.controller';
 import { FormsService } from './forms.service';
+import { NoteTemplatesController } from './note-templates.controller';
+import { NoteTemplatesService } from './note-templates.service';
 
 @Module({
-  controllers: [EncountersController, DentalChartController, DocumentsController, EvolutionController, FormsController],
-  providers:   [EncountersService, DentalChartService, DocumentsService, EvolutionService, FormsService],
+  controllers: [EncountersController, DentalChartController, DocumentsController, EvolutionController, FormsController, NoteTemplatesController],
+  providers:   [EncountersService, DentalChartService, DocumentsService, EvolutionService, FormsService, NoteTemplatesService],
 })
 export class EncountersModule {}

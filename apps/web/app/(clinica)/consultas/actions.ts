@@ -2,10 +2,10 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createAddendumSchema, createDentalEntrySchema, createVitalSignsSchema, updateEncounterSchema, VITAL_NAMES, type z } from '@medicalos/validations';
-import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
+import { createAddendumSchema, createDentalEntrySchema, createVitalSignsSchema, noteTemplateSchema, updateEncounterSchema, VITAL_NAMES, type z } from '@medicalos/validations';
+import { ApiError, apiFetch, apiSend, blockedMessage } from '@/lib/api-client';
 import type { FormChanges } from '@/lib/specialty-form';
-import { REQUIRED_LABELS, type Diagnosis, type Encounter, type NoteFieldName } from '@/lib/encounters';
+import { REQUIRED_LABELS, type Diagnosis, type Encounter, type EncounterNote, type NoteFieldName, type NoteTemplate } from '@/lib/encounters';
 
 const MESSAGES: Record<string, string> = {
   APPOINTMENT_CLOSED:  'La cita está cancelada o el paciente no asistió.',
@@ -16,6 +16,8 @@ const MESSAGES: Record<string, string> = {
   ALREADY_RECORDED:    'Ya está registrado en el odontograma.',
   LATER_CHANGES:       'Algo registrado después en esa pieza lo reemplazó. Quita primero lo más reciente.',
   OTHER_ENCOUNTER:     'Se registró en otra consulta y ya no se puede deshacer desde esta.',
+  NAME_TAKEN:          'Ya tienes una plantilla con ese nombre.',
+  TEMPLATE_LIMIT:      'Ya tienes 50 plantillas. Elimina alguna para guardar otra.',
   CONFIDENTIAL:        'La especialidad es confidencial: solo la ven sus profesionales.',
 };
 
@@ -91,6 +93,39 @@ export async function signNote(id: string): Promise<NoteResult> {
     return { ok: false, error: errorMessage(error) };
   }
   return { ok: true };
+}
+
+/** La nota de otra consulta, para partir de ella. Se pide al abrirla: cada lectura queda en la bitácora. */
+export async function loadNote(id: string): Promise<{ note?: EncounterNote; error?: string }> {
+  try {
+    const { note } = await apiFetch<Encounter>(path(id));
+    return note ? { note } : { error: 'No tienes permiso para ver esa consulta.' };
+  } catch (error) {
+    return { error: errorMessage(error) };
+  }
+}
+
+/** Guarda una plantilla, o reemplaza la de `id`. Devuelve un mensaje si falla. */
+export async function saveTemplate(encounterId: string, input: z.input<typeof noteTemplateSchema>, id?: string): Promise<string | null> {
+  const parsed = noteTemplateSchema.safeParse(input);
+  if (!parsed.success) return `${parsed.error.issues[0].message}.`;
+  try {
+    await apiSend<NoteTemplate>(id ? 'PUT' : 'POST', id ? `/note-templates/${encodeURIComponent(id)}` : '/note-templates', parsed.data);
+  } catch (error) {
+    return errorMessage(error);
+  }
+  revalidatePath(`/consultas/${encounterId}`);
+  return null;
+}
+
+export async function removeTemplate(encounterId: string, id: string): Promise<string | null> {
+  try {
+    await apiSend('DELETE', `/note-templates/${encodeURIComponent(id)}`);
+  } catch (error) {
+    return errorMessage(error);
+  }
+  revalidatePath(`/consultas/${encounterId}`);
+  return null;
 }
 
 export interface EncounterFormState {
