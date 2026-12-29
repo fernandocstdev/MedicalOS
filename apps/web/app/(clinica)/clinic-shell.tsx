@@ -1,7 +1,7 @@
 'use client';
 
 import { UserButton } from '@clerk/nextjs';
-import { CalendarDaysIcon, ChartColumnIcon, ChevronRightIcon, FileTextIcon, HouseIcon, LifeBuoyIcon, MenuIcon, SearchIcon, SettingsIcon, ShieldCheckIcon, StethoscopeIcon, UsersIcon, WalletIcon, XIcon, type LucideIcon } from 'lucide-react';
+import { CalendarDaysIcon, ChartColumnIcon, ChevronRightIcon, FileTextIcon, HouseIcon, LifeBuoyIcon, MenuIcon, ScrollTextIcon, SearchIcon, SettingsIcon, ShieldCheckIcon, StethoscopeIcon, UsersIcon, WalletIcon, XIcon, type LucideIcon } from 'lucide-react';
 import Form from 'next/form';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -52,6 +52,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   apariencia: 'Apariencia',
   usuarios: 'Usuarios',
   'solicitudes-arco': 'Solicitudes ARCO',
+  bitacora: 'Bitácora',
   datos: 'Datos del paciente',
   antecedentes: 'Antecedentes',
   cambios: 'Historial de cambios',
@@ -66,7 +67,7 @@ const UNLINKED_SEGMENTS = new Set(['citas', 'consultas', 'documentos', 'presupue
 const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', consultas: 'Consulta', documentos: 'Documento', presupuestos: 'Presupuesto', cobros: 'Cobro', caja: 'Turno', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario', formularios: 'Especialidad', consentimientos: 'Consentimiento' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
-  agenda: CalendarDaysIcon, consultas: StethoscopeIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon, soporte: LifeBuoyIcon,
+  agenda: CalendarDaysIcon, consultas: StethoscopeIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon, bitacora: ScrollTextIcon, soporte: LifeBuoyIcon,
 };
 
 function breadcrumbs(pathname: string) {

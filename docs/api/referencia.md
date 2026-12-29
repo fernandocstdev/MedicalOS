@@ -797,6 +797,36 @@ firma quien lo hace, si es dentista, o el único que haya. Errores: 409 `PROVIDE
 `QUOTE_CANCELLED`, `QUOTE_CHARGED` (tiene un cobro vigente), `QUOTE_NOT_ACCEPTED`, `ALREADY_CHARGED` (con `chargeId`);
 403 `NOT_DENTAL`, `DISCOUNT_FORBIDDEN`, `NOT_YOUR_QUOTE`.
 
+## Bitácora
+
+### `GET /audit-logs`
+
+Solo `CLINIC_ADMIN`. Quién vio o cambió qué, 50 por página, de lo más reciente a lo más antiguo. Auditado (`audit.read`). Ver
+[auditoría](../arquitectura/auditoria.md#consultarla).
+
+| Parámetro | |
+|---|---|
+| `userId`, `patientId` | Quién lo hizo; sobre qué paciente (también dado de baja) |
+| `kind` | `READ`, `CHANGE` o `EXPORT` |
+| `from`, `to` | `AAAA-MM-DD`, en la zona de la clínica, ambos días incluidos |
+| `before` | `id` del último registro visto: trae los anteriores |
+
+```jsonc
+{
+  "items": [{
+    "id": "…", "at": "…", "by": { "firstName": "…", "lastName": "…" } | null, "kind": "CHANGE",
+    "action": "patient.update",   // null: consulta confidencial que no puede leer
+    "patient": { "id": "…", "firstName": "…", "lastName": "…", "deleted": false } | null,
+    "subject": null,              // persona del equipo afectada
+    "folio": null,                // del cobro, presupuesto o documento
+    "fields": ["phone"],          // solo de la ficha y del equipo
+    "ip": "…"
+  }],
+  "hasMore": true,
+  "patient": null                 // el del filtro
+}
+```
+
 ## Reportes
 
 Todos piden `from` y `to` (`AAAA-MM-DD`, ambos incluidos, hasta un año), en la zona horaria de la clínica.

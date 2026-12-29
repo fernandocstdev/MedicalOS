@@ -1020,6 +1020,7 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([userId, createdAt])
+  @@index([createdAt])
   @@map("audit_logs")
 }
 

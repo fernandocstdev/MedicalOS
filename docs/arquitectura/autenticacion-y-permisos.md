@@ -185,6 +185,7 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `POST /quotes/:id/cancellation` | ✓ | Los suyos | — | — | — |
 | `GET /reports/income`, `GET /reports/payments` | ✓ | — | — | — | ✓ |
 | `GET /reports/activity` | ✓ | — | — | — | — |
+| `GET /audit-logs` | ✓ | — | — | — | — |
 | `GET /encounters/drafts`, `GET /encounters/recent-patients`, `GET /encounters/frequent-diagnoses` (lo propio) | ✓ | ✓ | — | — | — |
 | `GET /arco-requests`, `GET /arco-requests/:id`, `POST /arco-requests`, `PATCH /arco-requests/:id/resolution` | ✓ | — | — | — | — |
 

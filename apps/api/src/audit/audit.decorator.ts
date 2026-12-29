@@ -1,10 +1,11 @@
 import { SetMetadata } from '@nestjs/common';
+import type { AuditAction } from '@medicalos/types';
 
 export const AUDIT_KEY = 'audit';
 
 export interface AuditOptions {
-  /** Verbo en formato `entidad.accion`, p. ej. `patient.read`, `appointment.cancel` */
-  action:     string;
+  /** En formato `entidad.accion`; las nuevas se agregan, con su texto, a `AUDIT_ACTION_LABELS` */
+  action:     AuditAction;
   entityType: string;
   /**
    * De dónde sale el id de la entidad: un parámetro de ruta (`params.id`) o el `id` de la respuesta
