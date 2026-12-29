@@ -16,6 +16,7 @@ import type { PatientFile } from '@/lib/files';
 import { getMe } from '@/lib/session';
 import { cancelDocument } from '../actions';
 import { SignedFileCard } from './signed-file-card';
+import { StudyResultsCard } from './study-results-card';
 
 /** `null`: sin permiso. Memoizado: el título y la página hacen una sola consulta (y un registro en la bitácora). */
 const loadDocument = cache(async (id: string): Promise<ClinicalDocument | null> => {
@@ -44,7 +45,8 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
   const { letterhead } = document;
   const { provider, patient } = letterhead;
   const timeZone = me.tenant.timezone;
-  const { signedFile } = document;
+  const { signedFile, followUp, studies } = document;
+  const byline = (iso: string, by: { firstName: string; lastName: string }) => `${formatDateTime(iso, timeZone)} · ${doctorName(by)}`;
   const files = document.canSetSignedFile ? await apiFetch<PatientFile[]>(`/patients/${document.patientId}/files`) : [];
 
   return (
@@ -63,9 +65,18 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
         <SignedFileCard
           document={{ id: document.id, encounterId: document.encounterId, patientId: document.patientId, canEdit: document.canSetSignedFile }}
           fileName={`Consentimiento ${formatFolio(document.folio)} firmado`}
-          signed={signedFile && { id: signedFile.id, name: signedFile.name, detail: `${formatDateTime(signedFile.createdAt, timeZone)} · ${signedFile.uploadedBy.firstName} ${signedFile.uploadedBy.lastName}` }}
+          signed={signedFile && { id: signedFile.id, name: signedFile.name, detail: byline(signedFile.createdAt, signedFile.uploadedBy) }}
           candidates={files.filter((file) => file.category === 'CONSENT' && !file.documentId && (!file.encounter || file.encounter.id === document.encounterId))
             .map(({ id: value, name }) => ({ id: value, name }))}
+        />
+      )}
+
+      {document.type === 'STUDY_ORDER' && followUp && studies && (
+        <StudyResultsCard
+          document={{ id: document.id, encounterId: document.encounterId, patientId: document.patientId, canEdit: followUp.canEdit }}
+          status={studies} studies={document.content.items.map(({ name }) => name)} candidates={followUp.candidates}
+          results={followUp.results.map(({ id: fileId, name, items, createdAt, uploadedBy }) => ({ id: fileId, name, items, detail: byline(createdAt, uploadedBy) }))}
+          closure={followUp.closure && { reason: followUp.closure.reason, detail: byline(followUp.closure.closedAt, followUp.closure.closedBy) }}
         />
       )}
 

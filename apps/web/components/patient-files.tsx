@@ -71,7 +71,7 @@ export function FileList({ patientId, files, timeZone, empty, encounter }: ListP
                 )}
                 {file.canRemove && (
                   <Confirm label={`Quitar ${file.name}`} icon={<XIcon />} disabled={pending} title={`¿Quitar “${file.name}”?`} action="Quitar" destructive
-                    description={`Dejará de verse en la ficha${file.encounter ? ' y en su consulta' : ''}.${file.documentId ? ' El consentimiento volverá a quedar pendiente de firma.' : ''} La clínica lo conserva como parte del expediente y queda en el historial de cambios.`}
+                    description={`Dejará de verse en la ficha${file.encounter ? ' y en su consulta' : ''}.${!file.documentId ? '' : file.category === 'CONSENT' ? ' El consentimiento volverá a quedar pendiente de firma.' : ' Sus estudios volverán a quedar pendientes en la orden.'} La clínica lo conserva como parte del expediente y queda en el historial de cambios.`}
                     onConfirm={() => run(() => removeFile(patientId, file.id, file.encounter?.id))} />
                 )}
               </li>

@@ -28,7 +28,7 @@ export interface PatientFileDto {
   encounter:   { id: string; date: string; specialty: string } | null;
   /** Pieza dental (FDI) */
   tooth:       number | null;
-  /** Consentimiento emitido del que es la versión firmada */
+  /** Consentimiento del que es la versión firmada, u orden de estudios de la que es resultado */
   documentId:  string | null;
 }
 
@@ -105,7 +105,11 @@ export class PatientFilesService {
     const viewer = await viewerOf(db, user);
     const file = await db.patientFile.findFirst({ where: { id: fileId, patientId, removedAt: null, ...visibleTo(viewer) } });
     if (!file) throw new NotFoundException('File not found');
-    if (file.documentId) throw new ConflictException({ code: 'SIGNED_CONSENT', message: 'It is the signed version of a consent of its encounter' });
+    if (file.documentId) {
+      throw new ConflictException(file.category === 'CONSENT'
+        ? { code: 'SIGNED_CONSENT', message: 'It is the signed version of a consent of its encounter' }
+        : { code: 'STUDY_RESULT', message: 'It is the result of a study order' });
+    }
     if (!isClinicalFile(file.category)) throw new ConflictException({ code: 'NOT_CLINICAL', message: 'Administrative files do not belong to an encounter' });
     if (file.encounterId) await requireEncounter(db, patientId, viewer, file.encounterId, null);
     if (encounterId) await requireEncounter(db, patientId, viewer, encounterId, tooth);

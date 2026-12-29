@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { cancelDocumentSchema, issueDocumentSchema, signedFileSchema } from '@medicalos/validations';
+import { cancelDocumentSchema, issueDocumentSchema, signedFileSchema, studyResultSchema, type StudyResultInput } from '@medicalos/validations';
 import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import type { ClinicalDocument, DocumentBody } from '@/lib/documents';
 
@@ -12,6 +12,7 @@ const MESSAGES: Record<string, string> = {
   BRANCH_REQUIRED:    'Elige la sucursal cuyo domicilio se imprime.',
   FILE_NOT_AVAILABLE: 'Ese archivo ya no se puede usar. Recarga la página y elige otro.',
   ALREADY_CANCELLED:  'El documento ya estaba cancelado. Recarga la página.',
+  NOTHING_PENDING:    'La orden ya no espera resultados. Recarga la página.',
 };
 
 function errorMessage(error: unknown): string {
@@ -30,6 +31,7 @@ function refresh(document: ClinicalDocument) {
   revalidatePath(`/consultas/${document.encounterId}`);
   revalidatePath(`/pacientes/${document.patientId}`);
   revalidatePath(`/documentos/${document.id}`);
+  if (document.type === 'STUDY_ORDER') revalidatePath('/estudios');
 }
 
 export interface IssueResult {
@@ -66,6 +68,34 @@ export async function setSignedFile(id: string, fileId: string): Promise<string 
     return errorMessage(error);
   }
   return null;
+}
+
+/** Cambia el seguimiento de una orden de estudios. Devuelve un mensaje si falla. */
+async function followUp(method: 'POST' | 'PUT' | 'DELETE', id: string, path: string, body?: object): Promise<string | null> {
+  try {
+    refresh(await apiSend<ClinicalDocument>(method, `/documents/${encodeURIComponent(id)}/${path}`, body));
+  } catch (error) {
+    return errorMessage(error);
+  }
+  return null;
+}
+
+export async function addResult(id: string, input: StudyResultInput): Promise<string | null> {
+  const parsed = studyResultSchema.safeParse(input);
+  return parsed.success ? followUp('POST', id, 'results', parsed.data) : parsed.error.issues[0].message;
+}
+
+export async function removeResult(id: string, fileId: string): Promise<string | null> {
+  return followUp('DELETE', id, `results/${encodeURIComponent(fileId)}`);
+}
+
+export async function closeStudies(id: string, reason: string): Promise<string | null> {
+  const parsed = cancelDocumentSchema.safeParse({ reason });
+  return parsed.success ? followUp('PUT', id, 'closure', parsed.data) : parsed.error.issues[0].message;
+}
+
+export async function reopenStudies(id: string): Promise<string | null> {
+  return followUp('DELETE', id, 'closure');
 }
 
 /** Devuelve un mensaje si falla. */

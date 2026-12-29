@@ -76,6 +76,8 @@ la pieza, y el archivo aparece en su historia del odontograma.
 - Los que ya estaban en la ficha antes de esta función siguen igual hasta que alguien los ligue.
 - La **versión firmada de un consentimiento** se liga desde el documento, subiéndola o eligiendo una que ya estaba en la
   ficha. No se puede sacar de la consulta; si se quita, el consentimiento vuelve a quedar pendiente de firma.
+- Un **resultado** se liga igual desde su orden de estudios, diciendo qué estudios trae. Puede estar en otra consulta del
+  mismo apartado. Si se quita o se desliga, esos estudios vuelven a quedar pendientes.
 
 ## Quitar
 

@@ -186,7 +186,7 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `GET /reports/income`, `GET /reports/payments` | ✓ | — | — | — | ✓ |
 | `GET /reports/activity` | ✓ | — | — | — | — |
 | `GET /audit-logs` | ✓ | — | — | — | — |
-| `GET /encounters/drafts`, `GET /encounters/recent-patients`, `GET /encounters/frequent-diagnoses` (lo propio) | ✓ | ✓ | — | — | — |
+| `GET /encounters/drafts`, `GET /encounters/recent-patients`, `GET /encounters/frequent-diagnoses`, `GET /study-orders/pending` (lo propio) | ✓ | ✓ | — | — | — |
 | `GET /arco-requests`, `GET /arco-requests/:id`, `POST /arco-requests`, `PATCH /arco-requests/:id/resolution` | ✓ | — | — | — | — |
 
 "Solo el suyo": el `RolesGuard` deja pasar al médico y `ProvidersService` comprueba que el perfil
@@ -210,7 +210,7 @@ La evolución sigue la misma tabla: Enfermería ve las gráficas de signos vital
 una consulta confidencial solo aparece a quien puede leerla.
 
 Los documentos (recetas, constancias) los lee quien lee completa la consulta, los emite quien la atiende y
-los cancela quien podría agregarle una adenda.
+los cancela quien podría agregarle una adenda, que es también quien liga los resultados de una orden de estudios.
 
 Los [archivos de una consulta](archivos.md#de-una-consulta) los ven Médico, Administrador y Enfermería; si es
 confidencial, solo quien lee la consulta completa.

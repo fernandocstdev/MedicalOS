@@ -19,6 +19,8 @@ import { applyFormChanges, attachForm, parseFormChanges } from './encounter-form
  * - INCOMPLETE: faltan datos obligatorios para firmar (`missing`)
  * - BRANCH_REQUIRED: hay que elegir con qué domicilio se emite el documento
  * - ALREADY_CANCELLED: el documento ya estaba cancelado
+ * - NOT_STUDY_ORDER / UNKNOWN_STUDY: solo una orden lleva resultados, y de los estudios que pidió
+ * - NOTHING_PENDING: la orden ya no espera resultados
  * - TOOTH_STATE: no aplica a la pieza como está (`teeth`), p. ej. caries en una ausente
  * - ALREADY_RECORDED: ya está en el odontograma
  * - LATER_CHANGES: algo registrado después lo reemplazó
@@ -29,6 +31,7 @@ import { applyFormChanges, attachForm, parseFormChanges } from './encounter-form
 export type EncounterErrorCode =
   | 'APPOINTMENT_CLOSED' | 'SIGNED' | 'NOT_SIGNED' | 'INCOMPLETE'
   | 'BRANCH_REQUIRED' | 'ALREADY_CANCELLED' | 'NOT_CONSENT' | 'FILE_NOT_AVAILABLE'
+  | 'NOT_STUDY_ORDER' | 'UNKNOWN_STUDY' | 'NOTHING_PENDING'
   | 'TOOTH_STATE' | 'ALREADY_RECORDED' | 'LATER_CHANGES' | 'OTHER_ENCOUNTER' | 'NOT_DENTAL'
   | 'NO_PROVIDER_PROFILE' | 'NOT_YOUR_ENCOUNTER' | 'CONFIDENTIAL';
 

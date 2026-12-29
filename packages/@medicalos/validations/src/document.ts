@@ -14,6 +14,7 @@ export const prescriptionItemSchema = z.object({
   duration:     required(100),
 }).strict();
 
+const MAX_STUDIES = 30;
 export const studyItemSchema = z.object({
   name:  required(200, 'Escribe el estudio'),
   notes: optionalText(300),
@@ -40,7 +41,7 @@ export const DOCUMENT_CONTENT_SCHEMAS = {
     notes: optionalText(2000),
   }).strict(),
   STUDY_ORDER: z.object({
-    items: z.array(studyItemSchema).min(1, 'Agrega al menos un estudio').max(30, 'Máximo 30 estudios'),
+    items: z.array(studyItemSchema).min(1, 'Agrega al menos un estudio').max(MAX_STUDIES, `Máximo ${MAX_STUDIES} estudios`),
     notes: optionalText(2000),
   }).strict(),
   INSTRUCTIONS: textContent,
@@ -90,6 +91,17 @@ export const cancelDocumentSchema = z.object({ reason: required(300, 'Escribe el
 /** Archivo del paciente que es la versión firmada del consentimiento. */
 export const signedFileSchema = z.object({ fileId: z.string().uuid() }).strict();
 
+/** Archivo del paciente con resultados de una orden, y cuáles de sus estudios trae (su lugar en `items`, desde 0). */
+export const studyResultSchema = z.object({
+  fileId: z.string().uuid(),
+  items:  z.array(z.number().int().min(0).max(MAX_STUDIES - 1)).min(1, 'Marca los estudios que trae el archivo').max(MAX_STUDIES),
+}).strict();
+
+/** Órdenes pendientes: todas las propias o solo las de un paciente. */
+export const pendingStudiesQuerySchema = z.object({ patientId: z.string().uuid().optional() }).strict();
+
+export type StudyResultInput     = z.infer<typeof studyResultSchema>;
+export type PendingStudiesQuery  = z.infer<typeof pendingStudiesQuerySchema>;
 export type ConsentTemplateInput = z.infer<typeof consentTemplateSchema>;
 export type SignedFileInput      = z.infer<typeof signedFileSchema>;
 export type EncounterSheetQuery = z.infer<typeof encounterSheetQuerySchema>;

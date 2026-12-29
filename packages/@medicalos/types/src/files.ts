@@ -18,6 +18,9 @@ export const PATIENT_FILE_CATEGORY_LABELS: Record<PatientFileCategoryName, strin
 /** Información médica: estos archivos solo los ve `MEDICAL_INFO_ROLES`, y son los únicos que se ligan a una consulta. */
 export const CLINICAL_FILE_CATEGORIES = ['STUDY', 'XRAY', 'PHOTO', 'CLINICAL', 'CONSENT'] as const satisfies readonly PatientFileCategoryName[];
 
+/** Los que pueden ser el resultado de una orden de estudios. */
+export const STUDY_RESULT_CATEGORIES = ['STUDY', 'XRAY'] as const satisfies readonly PatientFileCategoryName[];
+
 export const isClinicalFile = (category: PatientFileCategoryName) => (CLINICAL_FILE_CATEGORIES as readonly string[]).includes(category);
 
 /** Categorías que puede ver un rol. Subir puede cualquiera que abra fichas: recepción escanea lo que trae el paciente. */

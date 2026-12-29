@@ -78,7 +78,7 @@ export type EncounterSheet = Encounter & { letterhead: ClinicalDocument['letterh
 export interface EncounterExport extends Pick<EncounterSummary, 'date' | 'status' | 'specialty' | 'provider'> {
   detail: (Pick<Encounter, 'note' | 'form' | 'vitalSigns' | 'addenda' | 'signedAt'> & {
     dentalEntries: DentalEntry[];
-    documents: (DocumentBody & { folio: number; cancelledAt: string | null })[];
+    documents: (DocumentBody & { folio: number; cancelledAt: string | null; closureReason: string | null })[];
   }) | null;
 }
 

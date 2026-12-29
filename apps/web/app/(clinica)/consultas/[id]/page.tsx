@@ -8,15 +8,15 @@ import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { doctorName, formatAppointmentDate, formatDateTime, nextAppointment, type Appointment } from '@/lib/agenda';
+import { doctorName, formatAppointmentDate, formatDateTime, localDateOf, nextAppointment, type Appointment } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
-import type { DocumentSummary } from '@/lib/documents';
+import { formatFolio, type DocumentSummary, type PendingStudyOrder } from '@/lib/documents';
 import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote, type FrequentDiagnosis, type NoteTemplate } from '@/lib/encounters';
 import type { PatientFile } from '@/lib/files';
 import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
 import { defaultDentition } from '@/lib/dental';
 import { formSections, type EncounterForm } from '@/lib/specialty-form';
-import { ageText, SEX_LABELS } from '@/lib/patients';
+import { ageText, formatDate, SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { AddendumForm } from './addendum-form';
 import { EncounterFilesCard } from './encounter-files-card';
@@ -46,14 +46,17 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
   const { patient, provider, specialty, note, can } = encounter;
   const issues = provider.id === me.user.providerId;
   const closes = issues && encounter.status === 'SIGNED';
-  const [medical, documents, files, frequent, templates, appointments] = await Promise.all([
+  const [medical, documents, files, frequent, templates, studies, appointments] = await Promise.all([
     apiFetch<MedicalRecord>(`/patients/${patient.id}/medical`),
     note ? apiFetch<DocumentSummary[]>(`/encounters/${encounter.id}/documents`) : Promise.resolve([]),
     apiFetch<PatientFile[]>(`/patients/${patient.id}/files`),
     can.edit ? apiFetch<FrequentDiagnosis[]>('/encounters/frequent-diagnoses') : Promise.resolve([]),
     can.edit ? apiFetch<NoteTemplate[]>('/note-templates') : Promise.resolve([]),
+    can.edit ? apiFetch<PendingStudyOrder[]>(`/study-orders/pending?${new URLSearchParams({ patientId: patient.id })}`) : Promise.resolve([]),
     closes ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`) : Promise.resolve([]),
   ]);
+  // Lo pedido en consultas anteriores; lo de esta ya está en Documentos
+  const awaited = studies.filter((order) => order.encounterId !== encounter.id);
   const next    = nextAppointment(appointments, provider.id);
   const service = appointments.find(({ id: appointmentId }) => appointmentId === encounter.appointment?.id)?.service;
 
@@ -81,6 +84,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
 
       <div className="flex flex-col gap-4">
         <PatientContext medical={medical} />
+        {awaited.length > 0 && <AwaitedStudies orders={awaited} timeZone={timeZone} />}
         <VitalsCard encounterId={encounter.id} vitalSigns={encounter.vitalSigns} canRecord={can.recordVitals} timeZone={timeZone} />
 
         {encounter.dentalChart && (
@@ -192,6 +196,23 @@ function PatientContext({ medical }: { medical: MedicalRecord }) {
         );
       })}
     </dl>
+  );
+}
+
+/** Estudios que se pidieron antes y siguen sin resultado: el paciente suele traerlos a esta consulta. */
+function AwaitedStudies({ orders, timeZone }: { orders: PendingStudyOrder[]; timeZone: string }) {
+  return (
+    <section aria-labelledby="awaited-title" className="flex flex-col gap-2 rounded-xl border bg-card p-4 text-sm">
+      <h2 id="awaited-title" className="text-base font-medium">Estudios sin resultado</h2>
+      <ul className="flex flex-col gap-1">
+        {orders.map(({ id, folio, issuedAt, missing }) => (
+          <li key={id} className="wrap-anywhere">
+            {missing.join(', ')}{' '}
+            <Link href={`/documentos/${id}`} className="text-primary tabular-nums hover:underline">Orden {formatFolio(folio)}, {formatDate(localDateOf(issuedAt, timeZone))}</Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

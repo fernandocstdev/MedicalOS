@@ -12,6 +12,8 @@ export interface DocumentSummary {
   title:       string | null;
   /** Solo en consentimientos vigentes */
   signature:   'PENDING' | 'SIGNED' | null;
+  /** Solo en órdenes de estudios vigentes: cuántos se pidieron, cuántos siguen sin resultado y si ya no se esperan */
+  studies:     { total: number; missing: number; closed: boolean } | null;
   folio:       number;
   issuedAt:    string;
   provider:    PersonName;
@@ -50,7 +52,25 @@ export type ClinicalDocument = Omit<DocumentSummary, 'type'> & DocumentBody & {
   canCancel:    boolean;
   signedFile:   { id: string; name: string; createdAt: string; uploadedBy: PersonName } | null;
   canSetSignedFile: boolean;
+  /** Resultados de una orden de estudios; `items` son los estudios que trae, por su lugar en la orden */
+  followUp: {
+    results:    { id: string; name: string; createdAt: string; uploadedBy: PersonName; items: number[] }[];
+    closure:    { reason: string; closedAt: string; closedBy: PersonName } | null;
+    candidates: { id: string; name: string }[];
+    canEdit:    boolean;
+  } | null;
 };
+
+/** Cada elemento de `GET /study-orders/pending`, la más antigua primero */
+export interface PendingStudyOrder {
+  id:          string;
+  encounterId: string;
+  folio:       number;
+  issuedAt:    string;
+  patient:     PersonName & { id: string };
+  /** Los estudios que faltan */
+  missing:     string[];
+}
 
 export const formatFolio = (folio: number) => String(folio).padStart(5, '0');
 

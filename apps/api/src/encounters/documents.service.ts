@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient, type Tenant, type User } from '@medicalos/db';
+import { STUDY_RESULT_CATEGORIES } from '@medicalos/types';
 import type { CancelDocumentInput, IssueDocumentInput } from '@medicalos/validations';
 import { resolveBranch } from '../branches/resolve-branch';
 import { buildLetterhead, readLetterhead, type LetterheadDto } from '../common/letterhead';
@@ -7,12 +8,14 @@ import { StorageService } from '../storage/storage.service';
 import { readableConfidentiality, viewerOf } from './encounter-access';
 import { accessTo, canAmend, ENCOUNTER_INCLUDE, type EncounterDetailRow, type EncounterDto, type EncounterNoteDto } from './encounter-dto';
 import { conflict, EncountersService, forbidden } from './encounters.service';
+import { availableResults, orderedStudies, pendingStudies } from './study-orders';
 
 const NAME = { select: { firstName: true, lastName: true } } as const;
 const INCLUDE = {
   encounter:   { include: ENCOUNTER_INCLUDE },
   cancelledBy: NAME,
-  signedFiles: { where: { removedAt: null }, select: { id: true, name: true, createdAt: true, uploadedBy: NAME } },
+  files:       { where: { removedAt: null }, select: { id: true, name: true, createdAt: true, studyItems: true, uploadedBy: NAME }, orderBy: { createdAt: 'asc' } },
+  closure:     { select: { reason: true, closedAt: true, closedBy: NAME } },
 } satisfies Prisma.ClinicalDocumentInclude;
 type DocumentRow = Prisma.ClinicalDocumentGetPayload<{ include: typeof INCLUDE }>;
 type Actor = Pick<User, 'id' | 'role'>;
@@ -25,10 +28,22 @@ export interface DocumentSummaryDto {
   title:       string | null;
   /** Solo en consentimientos vigentes: si ya se le ligó el archivo firmado */
   signature:   'PENDING' | 'SIGNED' | null;
+  /** Solo en órdenes de estudios vigentes: cuántos se pidieron, cuántos siguen sin resultado y si ya no se esperan */
+  studies:     { total: number; missing: number; closed: boolean } | null;
   folio:       number;
   issuedAt:    string;
   provider:    { firstName: string; lastName: string };
   cancelledAt: string | null;
+}
+
+/** Resultados de una orden de estudios. */
+export interface StudyFollowUpDto {
+  /** `items`: estudios que trae, por su lugar en la orden */
+  results:    { id: string; name: string; createdAt: string; uploadedBy: { firstName: string; lastName: string }; items: number[] }[];
+  closure:    { reason: string; closedAt: string; closedBy: { firstName: string; lastName: string } } | null;
+  /** Archivos ya subidos que se pueden ligar; solo si puede editar */
+  candidates: { id: string; name: string }[];
+  canEdit:    boolean;
 }
 
 export interface DocumentDto extends DocumentSummaryDto {
@@ -42,6 +57,8 @@ export interface DocumentDto extends DocumentSummaryDto {
   signedFile:   { id: string; name: string; createdAt: string; uploadedBy: { firstName: string; lastName: string } } | null;
   /** Quien pregunta puede ligar el archivo firmado */
   canSetSignedFile: boolean;
+  /** Solo en órdenes de estudios */
+  followUp:     StudyFollowUpDto | null;
 }
 
 /** Una consulta firmada, tal como se imprime. */
@@ -86,7 +103,7 @@ export class DocumentsService {
 
   async get(db: PrismaClient, user: Actor, id: string): Promise<DocumentDto> {
     const { row, canCancel } = await this.load(db, user, id);
-    const signed = row.signedFiles[0];
+    const signed = row.type === 'CONSENT' ? row.files[0] : undefined;
     return {
       ...toSummary(row),
       patientId:    row.encounter.specialtyRecord.patient.id,
@@ -95,8 +112,20 @@ export class DocumentsService {
       cancelReason: row.cancelReason,
       cancelledBy:  row.cancelledBy,
       canCancel,
-      signedFile:       signed ? { ...signed, createdAt: signed.createdAt.toISOString() } : null,
+      signedFile:       signed ? { id: signed.id, name: signed.name, createdAt: signed.createdAt.toISOString(), uploadedBy: signed.uploadedBy } : null,
       canSetSignedFile: canCancel && row.type === 'CONSENT',
+      followUp:         row.type === 'STUDY_ORDER' ? await this.followUp(db, row, canCancel) : null,
+    };
+  }
+
+  private async followUp(db: PrismaClient, row: DocumentRow, canEdit: boolean): Promise<StudyFollowUpDto> {
+    const candidates = canEdit
+      ? await db.patientFile.findMany({ where: { AND: [availableResults(row.encounter)], documentId: null }, select: { id: true, name: true }, orderBy: { createdAt: 'desc' }, take: 50 })
+      : [];
+    return {
+      canEdit, candidates,
+      results: row.files.map(({ studyItems, createdAt, ...file }) => ({ ...file, createdAt: createdAt.toISOString(), items: studyItems })),
+      closure: row.closure && { ...row.closure, closedAt: row.closure.closedAt.toISOString() },
     };
   }
 
@@ -140,7 +169,7 @@ export class DocumentsService {
             where: { type: { in: ['PRESCRIPTION', 'STUDY_ORDER'] }, cancelledAt: null },
             select: { type: true, folio: true, issuedAt: true, content: true }, orderBy: { issuedAt: 'asc' },
           },
-          files: { where: { category: { in: ['STUDY', 'XRAY'] }, removedAt: null }, select: { name: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
+          files: { where: { category: { in: [...STUDY_RESULT_CATEGORIES] }, removedAt: null }, select: { name: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
         },
       }),
     ]);
@@ -162,7 +191,7 @@ export class DocumentsService {
     return buildLetterhead({ tenant, branch, provider, patient: row.specialtyRecord.patient });
   }
 
-  /** Cancela un documento emitido por error; queda en el historial. */
+  /** Cancela un documento emitido por error; queda en el historial. Los resultados de una orden se sueltan: sirven para la que la reemplace. */
   async cancel(db: PrismaClient, user: Actor, id: string, input: CancelDocumentInput, now = new Date()): Promise<DocumentDto> {
     const { canCancel, row } = await this.load(db, user, id);
     if (row.cancelledAt) throw conflict('ALREADY_CANCELLED', 'The document is already cancelled');
@@ -171,6 +200,7 @@ export class DocumentsService {
       where: { id, cancelledAt: null }, data: { cancelledAt: now, cancelledById: user.id, cancelReason: input.reason },
     });
     if (count === 0) throw conflict('ALREADY_CANCELLED', 'The document is already cancelled');
+    if (row.type === 'STUDY_ORDER') await db.patientFile.updateMany({ where: { documentId: id }, data: { documentId: null, studyItems: [] } });
     return this.get(db, user, id);
   }
 
@@ -207,14 +237,15 @@ export class DocumentsService {
     return db.clinicalDocument.findMany({ where, include: INCLUDE, orderBy: { issuedAt: 'desc' }, take: 100 });
   }
 
-  private async load(db: PrismaClient, user: Actor, id: string) {
+  async load(db: PrismaClient, user: Actor, id: string) {
     const [viewer, row] = await Promise.all([
       viewerOf(db, user),
       db.clinicalDocument.findFirst({ where: { id, encounter: { specialtyRecord: { patient: { deletedAt: null } } } }, include: INCLUDE }),
     ]);
     if (!row) throw new NotFoundException('Document not found');
     if (accessTo(viewer, row.encounter) !== 'FULL') throw forbidden('CONFIDENTIAL', 'No access to this encounter');
-    return { row, canCancel: !row.cancelledAt && canAmend(viewer, row.encounter) };
+    const canManage = canAmend(viewer, row.encounter);
+    return { row, canManage, canCancel: !row.cancelledAt && canManage };
   }
 }
 
@@ -224,6 +255,7 @@ function toSummary(row: DocumentRow): DocumentSummaryDto {
     id: row.id, encounterId: row.encounterId, type: row.type, folio: row.folio, issuedAt: row.issuedAt.toISOString(),
     provider: row.encounter.provider.user, cancelledAt: row.cancelledAt?.toISOString() ?? null,
     title:     consent ? (row.content as { title: string }).title : null,
-    signature: !consent || row.cancelledAt ? null : row.signedFiles.length > 0 ? 'SIGNED' : 'PENDING',
+    signature: !consent || row.cancelledAt ? null : row.files.length > 0 ? 'SIGNED' : 'PENDING',
+    studies:   row.type !== 'STUDY_ORDER' || row.cancelledAt ? null : { total: orderedStudies(row.content).length, missing: pendingStudies(row).length, closed: row.closure !== null },
   };
 }

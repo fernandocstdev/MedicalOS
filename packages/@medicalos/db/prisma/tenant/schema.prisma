@@ -170,6 +170,7 @@ model User {
   filesRemoved            PatientFile[]           @relation("FileRemovedBy")
   documentsIssued         ClinicalDocument[]      @relation("DocumentIssuedBy")
   documentsCancelled      ClinicalDocument[]      @relation("DocumentCancelledBy")
+  studyOrdersClosed       StudyOrderClosure[]
 
   chargesCreated     Charge[]       @relation("ChargeCreatedBy")
   chargesCancelled   Charge[]       @relation("ChargeCancelledBy")
@@ -531,8 +532,10 @@ model PatientFile {
   encounterId  String?             @map("encounter_id") @db.Uuid
   /// Pieza dental (FDI); solo en consultas dentales
   tooth        Int?                @db.SmallInt
-  /// Consentimiento emitido del que es la versión firmada; uno vigente por documento (índice parcial)
+  /// Consentimiento emitido del que es la versión firmada (uno vigente, índice parcial) u orden de estudios de la que es resultado
   documentId   String?             @map("document_id") @db.Uuid
+  /// Estudios de la orden que trae: su lugar en `content.items`, desde 0
+  studyItems   Int[]               @default([]) @map("study_items")
   category     PatientFileCategory
   name         String              @db.VarChar(150)
   /// Detectado por la API a partir del contenido, no el que declaró el navegador
@@ -552,6 +555,7 @@ model PatientFile {
 
   @@index([patientId, createdAt])
   @@index([encounterId])
+  @@index([documentId])
   @@map("patient_files")
 }
 
@@ -821,10 +825,24 @@ model ClinicalDocument {
   encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
   issuedBy    User      @relation("DocumentIssuedBy", fields: [issuedById], references: [id], onDelete: Restrict)
   cancelledBy User?     @relation("DocumentCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
-  signedFiles PatientFile[]
+  files       PatientFile[]
+  closure     StudyOrderClosure?
 
   @@index([encounterId, issuedAt])
   @@map("clinical_documents")
+}
+
+/// Orden de estudios de la que ya no se espera lo que falta. Aparte, porque un documento emitido no se cambia
+model StudyOrderClosure {
+  documentId String   @id @map("document_id") @db.Uuid
+  reason     String   @db.VarChar(300)
+  closedById String   @map("closed_by_id") @db.Uuid
+  closedAt   DateTime @default(now()) @map("closed_at") @db.Timestamptz(3)
+
+  document ClinicalDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  closedBy User             @relation(fields: [closedById], references: [id], onDelete: Restrict)
+
+  @@map("study_order_closures")
 }
 
 /// Texto de consentimiento informado de la clínica. Título único sin distinguir mayúsculas (índice).
