@@ -14,7 +14,7 @@ export interface PatientFile {
   encounter:   { id: string; date: string; specialty: string } | null;
   /** Pieza dental (FDI) */
   tooth:       number | null;
-  /** Consentimiento del que es la versión firmada */
+  /** Consentimiento del que es la versión firmada, u orden de estudios de la que es resultado */
   documentId:  string | null;
 }
 

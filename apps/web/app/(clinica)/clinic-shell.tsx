@@ -44,6 +44,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   pacientes: 'Pacientes',
   nuevo: 'Nuevo',
   imprimir: 'Imprimir',
+  estudios: 'Estudios pendientes',
   editar: 'Editar',
   configuracion: 'Configuración',
   recordatorios: 'Recordatorios',
@@ -68,7 +69,7 @@ const UNLINKED_SEGMENTS = new Set(['citas', 'consultas', 'documentos', 'presupue
 const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', consultas: 'Consulta', documentos: 'Documento', presupuestos: 'Presupuesto', cobros: 'Cobro', caja: 'Turno', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario', formularios: 'Especialidad', consentimientos: 'Consentimiento' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
-  agenda: CalendarDaysIcon, consultas: StethoscopeIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon, bitacora: ScrollTextIcon, soporte: LifeBuoyIcon,
+  agenda: CalendarDaysIcon, consultas: StethoscopeIcon, estudios: FileTextIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon, bitacora: ScrollTextIcon, soporte: LifeBuoyIcon,
 };
 
 function breadcrumbs(pathname: string) {

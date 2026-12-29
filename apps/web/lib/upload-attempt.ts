@@ -9,6 +9,7 @@ const MESSAGES: Record<string, string> = {
   FILE_TOO_LARGE:        'El archivo es demasiado grande.',
   NOT_CLINICAL:          'Los documentos administrativos van en la ficha, no en una consulta.',
   SIGNED_CONSENT:        'Es la versión firmada de un consentimiento de esa consulta: no se puede sacar.',
+  STUDY_RESULT:          'Es el resultado de una orden de estudios. Primero deslígalo desde la orden.',
   NOT_DENTAL:            'La pieza solo se indica en consultas dentales.',
 };
 

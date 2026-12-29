@@ -24,7 +24,7 @@ const error = async (promise: Promise<unknown>) => {
 
 const STORED = { clinicName: 'Clínica', logoKey: 'clinics/t/logo/1' };
 
-function setup({ confidential = false, letterhead = STORED as object, branchId = 'b1' as string | null, branches = [BRANCH], cancelled = false, type = 'CERTIFICATE', content = { body: 'Sano' } as object, signedFiles = [] as object[], linked = 1, status = 'DRAFT' } = {}) {
+function setup({ confidential = false, letterhead = STORED as object, branchId = 'b1' as string | null, branches = [BRANCH], cancelled = false, type = 'CERTIFICATE', content = { body: 'Sano' } as object, files = [] as object[], linked = 1, status = 'DRAFT' } = {}) {
   const encounter = {
     id: 'e1', providerId: 'prov-doc', branchId, status, specialtyRecordId: 'rec',
     specialtyRecord: {
@@ -34,7 +34,7 @@ function setup({ confidential = false, letterhead = STORED as object, branchId =
     provider: { id: 'prov-doc', specialtyId: 'sp', user: ana },
   };
   const doc = {
-    id: 'd1', encounterId: 'e1', type, folio: 7, content, signedFiles, letterhead, issuedAt: NOW,
+    id: 'd1', encounterId: 'e1', type, folio: 7, content, files, letterhead, issuedAt: NOW,
     cancelledAt: cancelled ? NOW : null, cancelReason: null, cancelledBy: null, encounter,
   };
   const db = {
@@ -172,10 +172,10 @@ describe('DocumentsService: consentimiento firmado', () => {
   it('queda pendiente hasta ligarle el archivo; cancelado, ya no', async () => {
     const summary = async (options: object) => (await service.listByEncounter(setup({ ...consent, ...options }).client, DOCTOR, 'e1'))[0];
     expect(await summary({})).toMatchObject({ title: 'Extracción dental', signature: 'PENDING' });
-    expect(await summary({ signedFiles: [file] })).toMatchObject({ signature: 'SIGNED' });
+    expect(await summary({ files: [file] })).toMatchObject({ signature: 'SIGNED' });
     expect(await summary({ cancelled: true })).toMatchObject({ signature: null });
     expect((await service.listByEncounter(setup().client, DOCTOR, 'e1'))[0]).toMatchObject({ title: null, signature: null });
-    expect(await service.get(setup({ ...consent, signedFiles: [file] }).client, DOCTOR, 'd1')).toMatchObject({ signedFile: { id: 'f1', name: 'Firmado' }, canSetSignedFile: true });
+    expect(await service.get(setup({ ...consent, files: [file] }).client, DOCTOR, 'd1')).toMatchObject({ signedFile: { id: 'f1', name: 'Firmado' }, canSetSignedFile: true });
   });
 
   it('liga un consentimiento del mismo paciente, de esa consulta o de la ficha, y suelta el anterior', async () => {

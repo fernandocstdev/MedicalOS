@@ -222,7 +222,9 @@ archivo. La fotografía no es un adjunto: su clave está en `patients.photo_key`
 ficha. `tooth` es la pieza (FDI) y solo va en los de una consulta dental. No los congela la firma: los resultados
 suelen llegar después.
 
-`document_id` señala el consentimiento emitido del que es la versión firmada. Exige categoría `CONSENT` y consulta (`CHECK`).
+`document_id` señala el consentimiento emitido del que es la versión firmada, o la orden de estudios de la que es resultado.
+En ese caso `study_items` dice cuáles de sus estudios trae, por su lugar en la orden, que ya no cambia. Exige consulta, y
+categoría `CONSENT` o bien `STUDY`/`XRAY` con al menos un estudio (`CHECK`).
 
 ### `appointments`
 Cita entre un médico y un paciente. Estados (`AppointmentStatus`):
@@ -320,6 +322,9 @@ consulta. La hoja de la propia consulta no se guarda aquí: la nota firmada ya n
 - `folio`: consecutivo de la clínica; puede tener saltos.
 - Un consentimiento (`CONSENT`) se firma en papel. Su versión firmada es el `patient_files` cuyo `document_id` lo señala, a
   lo más uno vigente (índice parcial): el documento no cambia al firmarse. Sin él, está pendiente de firma.
+- Una orden (`STUDY_ORDER`) está pendiente mientras algún estudio no aparezca en los `study_items` de sus archivos vigentes.
+  No se guarda ese estado: se calcula. `study_order_closures` marca aquellas de las que ya no se espera lo que falta, con
+  motivo; va aparte porque el documento emitido no cambia. Volver a esperarlo borra la fila (queda en la bitácora).
 
 ### `consent_templates`
 Textos de consentimiento de la clínica, con título único sin distinguir mayúsculas. Al emitir se copian a `content`:

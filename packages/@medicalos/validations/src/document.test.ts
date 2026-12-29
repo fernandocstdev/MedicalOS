@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SUMMARY_FIELDS } from '@medicalos/types';
-import { cancelDocumentSchema, consentTemplateSchema, issueDocumentSchema } from './document';
+import { cancelDocumentSchema, consentTemplateSchema, issueDocumentSchema, studyResultSchema } from './document';
 
 const item = { name: 'Paracetamol', presentation: '', dose: '500 mg', route: 'Oral', frequency: 'Cada 8 h', duration: '3 días' };
 const ok = (value: unknown) => issueDocumentSchema.safeParse(value).success;
@@ -54,6 +54,12 @@ describe('resumen clínico', () => {
       expect([name, sized(max), sized(max + 1)]).toEqual([name, true, false]);
     }
   });
+});
+
+it('un resultado dice qué estudios trae', () => {
+  const fileId = '8c6f7a52-3a0e-4d6e-9a41-0f6d4b1f2c33';
+  const valid  = (items: unknown) => studyResultSchema.safeParse({ fileId, items }).success;
+  expect([valid([0]), valid([0, 29]), valid([]), valid([30]), valid([-1]), valid([0.5])]).toEqual([true, true, false, false, false, false]);
 });
 
 it('cancelar exige motivo', () => {

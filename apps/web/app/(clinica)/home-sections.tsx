@@ -306,9 +306,9 @@ export function ReceivablePanel({ total, partial, charges }: { total: number; /*
 export interface LinkItem { id: string; href: string; label: ReactNode; value: ReactNode }
 
 /** Lista corta de enlaces con un dato a la derecha: consultas por firmar, expedientes recientes. */
-export function LinkListPanel({ title, items }: { title: string; items: LinkItem[] }) {
+export function LinkListPanel({ title, items, link }: { title: string; items: LinkItem[]; link?: PanelProps['link'] }) {
   return (
-    <Panel title={title}>
+    <Panel title={title} link={link}>
       <ul className="-mt-1 flex flex-col">
         {items.map(({ id, href, label, value }) => (
           <li key={id}>

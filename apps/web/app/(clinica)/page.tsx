@@ -6,7 +6,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { capitalize, doctorName, formatShortDay, formatTime, localDateOf, minutesOfDay, shiftDate, todayIn, weekStart, type Appointment } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
 import { deadlineOf, type ArcoRequest } from '@/lib/arco';
+import type { PendingStudyOrder } from '@/lib/documents';
 import type { CashOverview, CashSessionDetail, ChargeSummary } from '@/lib/billing';
+import { formatDate } from '@/lib/patients';
 import { SETUP_PATH, type Onboarding } from '@/lib/onboarding';
 import { formatPeriod, type ActivityReport, type DraftEncounter, type IncomeReport, type RecentPatient } from '@/lib/reports';
 import { formatPrice } from '@/lib/services';
@@ -115,12 +117,13 @@ export default async function HomePage(props: PageProps<'/'>) {
   const seesIncome   = hasRole(role, INCOME_REPORT_ROLES);
   const seesActivity = hasRole(role, ACTIVITY_REPORT_ROLES);
 
-  const [arco, appointments, drafts, recent, income, lastIncome, activity, lastActivity, pending, cash, onboarding] = await Promise.all([
+  const [arco, appointments, drafts, studies, recent, income, lastIncome, activity, lastActivity, pending, cash, onboarding] = await Promise.all([
     hasRole(role, ARCO_ROLES) ? arcoAlert(timeZone) : null,
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ from: dayPeriod === 'semana' ? monday : today, to: shiftDate(today, UPCOMING_DAYS), ...(ownProvider ? { providerId: ownProvider } : {}) })}`)
       : [],
     treats ? apiFetch<DraftEncounter[]>('/encounters/drafts') : [],
+    treats ? apiFetch<PendingStudyOrder[]>('/study-orders/pending') : [],
     treats ? apiFetch<RecentPatient[]>('/encounters/recent-patients') : [],
     seesIncome ? incomeBetween(monthStart, today) : null,
     seesIncome ? incomeBetween(lastMonthStart, lastMonthEnd) : null,
@@ -246,6 +249,9 @@ export default async function HomePage(props: PageProps<'/'>) {
   const side = [
     drafts.length > 0 && <LinkListPanel key="drafts" title="Consultas por firmar" items={drafts.slice(0, LIST_LIMIT).map(({ id, startedAt, patient }) => (
       { id, href: `/consultas/${id}`, label: `${patient.firstName} ${patient.lastName}`, value: when(startedAt) }
+    ))} />,
+    studies.length > 0 && <LinkListPanel key="studies" title="Estudios pendientes" link={{ href: '/estudios', label: 'Ver todos los estudios pendientes' }} items={studies.slice(0, LIST_LIMIT).map(({ id, issuedAt, patient }) => (
+      { id, href: `/documentos/${id}`, label: `${patient.firstName} ${patient.lastName}`, value: formatDate(localDateOf(issuedAt, timeZone)) }
     ))} />,
     confirms && <ToConfirmPanel key="confirm" when={when} items={toConfirm.slice(0, LIST_LIMIT)} />,
     pending && usesAgenda && <ReceivablePanel key="receivable" total={owed} partial={!income && pending.length >= CHARGES_LIMIT} charges={pending.slice(0, LIST_LIMIT)} />,

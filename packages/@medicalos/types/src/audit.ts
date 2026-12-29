@@ -59,6 +59,10 @@ export const AUDIT_ACTION_LABELS = {
   'document.issue':            'Emitió un documento',
   'document.cancel':           'Canceló un documento',
   'document.signed-file.set':  'Ligó un consentimiento firmado',
+  'document.result.add':       'Ligó un resultado a su orden de estudios',
+  'document.result.remove':    'Desligó un resultado de su orden de estudios',
+  'document.studies.close':    'Dejó de esperar los resultados de una orden',
+  'document.studies.reopen':   'Volvió a esperar los resultados de una orden',
 
   'charge.read':               'Vio un cobro',
   'charge.create':             'Registró un cobro',

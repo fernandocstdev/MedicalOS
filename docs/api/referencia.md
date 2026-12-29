@@ -289,7 +289,7 @@ Fotografía y adjuntos de la ficha. Todos los roles salvo Contador; los tipos `S
 | `POST /patients/:id/uploads` | `contentType` (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`), `size` (bytes, hasta 20 MB). Responde `{ uploadId, url }`: el archivo se sube a `url` con `PUT` y ese mismo `Content-Type` en los siguientes 15 minutos | — |
 | `GET /patients/:id/files` | — Los que puede ver quien pregunta, sin los quitados, con `canRemove`, `tooth` y `encounter` (`{ id, date, specialty }` o `null`) | `patient.files.read` |
 | `POST /patients/:id/files` | `uploadId`, `category` (`STUDY`, `XRAY`, `PHOTO`, `CLINICAL`, `CONSENT`, `IDENTIFICATION`, `INSURANCE`, `OTHER`), `name` (150). Opcionales: `encounterId` (solo tipos clínicos) y `tooth` (FDI, solo en consulta dental). 403 si no puede leer la consulta. Responde `{ id, visible }`; `visible: false` si quien lo subió no puede verlo | `patient.file.add` |
-| `PATCH /patients/:id/files/:fileId` | `encounterId` (`null` lo saca de la consulta) y `tooth`. 403 si no puede leer la consulta de donde sale o a la que va; 409 `SIGNED_CONSENT` si es la versión firmada de un consentimiento | `patient.file.place` |
+| `PATCH /patients/:id/files/:fileId` | `encounterId` (`null` lo saca de la consulta) y `tooth`. 403 si no puede leer la consulta de donde sale o a la que va; 409 `SIGNED_CONSENT` si es la versión firmada de un consentimiento y `STUDY_RESULT` si es el resultado de una orden | `patient.file.place` |
 | `DELETE /patients/:id/files/:fileId` | — Marca `removed_at`. Solo quien lo subió o el administrador (403) | `patient.file.remove` |
 | `PUT /patients/:id/photo` | `uploadId` (imagen, hasta 2 MB). Reemplaza y borra la anterior | `patient.photo.set` |
 | `DELETE /patients/:id/photo` | — | `patient.photo.remove` |
@@ -715,6 +715,11 @@ Errores 409: `NAME_TAKEN` (sin distinguir mayúsculas) y `TEMPLATE_LIMIT` (50 po
 | `GET /documents/:id` | — Con `content` y `letterhead`; `letterhead.logoUrl` es un enlace temporal al logotipo con que se emitió, o `null` | `document.read` |
 | `POST /documents/:id/cancellation` | `reason` (300) | `document.cancel` |
 | `PUT /documents/:id/signed-file` | `fileId`: el consentimiento ya firmado, subido antes con `POST /patients/:id/files` y categoría `CONSENT`. Debe ser del mismo paciente y de esa consulta o solo de la ficha; pasa a la consulta. Si ya había otro, lo sustituye | `document.signed-file.set` |
+| `GET /study-orders/pending` | `?patientId` opcional. — Órdenes propias con algún estudio sin resultado, las más antiguas primero (hasta 100): `folio`, `issuedAt`, `patient`, `encounterId` y `missing` | — |
+| `POST /documents/:id/results` | `fileId` e `items`: los estudios de la orden que trae, por su lugar desde 0. El archivo se sube antes, de categoría `STUDY` o `XRAY`, y debe ser del mismo paciente, de la ficha o de una consulta del mismo apartado; el de la ficha pasa a la consulta. Repetirlo corrige `items` | `document.result.add` |
+| `DELETE /documents/:id/results/:fileId` | — Lo desliga; el archivo se queda en su consulta | `document.result.remove` |
+| `PUT /documents/:id/closure` | `reason` (300): ya no se espera lo que falta. La orden sigue siendo válida | `document.studies.close` |
+| `DELETE /documents/:id/closure` | — Lo vuelve a esperar | `document.studies.reopen` |
 | `GET /consent-templates` | — Textos de consentimiento de la clínica, por título | — |
 | `POST /consent-templates` | `title` (120), `procedure` (2000), `risks` (5000), `benefits` (3000), `alternatives` (3000, opcional) y `authorization` (2000) | `consent-template.create` |
 | `PUT /consent-templates/:id` | Igual; reemplaza el texto completo | `consent-template.update` |
@@ -729,7 +734,12 @@ paciente, o `null`), `SUMMARY` (`currentIllness`, `evolution`, `studies`, `diagn
 En un consentimiento, `title` es su título y `signature` dice si ya tiene el archivo firmado (`PENDING` o `SIGNED`; `null`
 si se canceló). En los demás tipos ambos son `null`. `GET /documents/:id` agrega `signedFile` y `canSetSignedFile`.
 
-Errores: 409 `BRANCH_REQUIRED`, `NOT_SIGNED` (la hoja de una consulta sin firmar), `ALREADY_CANCELLED`, `NOT_CONSENT`, `FILE_NOT_AVAILABLE` y, en `/consent-templates`,
+En una orden de estudios vigente, `studies` dice cuántos se pidieron (`total`), cuántos siguen sin resultado (`missing`) y si
+ya no se esperan (`closed`). `GET /documents/:id` agrega `followUp`: `results`, `closure`, `candidates` (archivos ya subidos
+que se pueden ligar) y `canEdit`. Cancelar la orden suelta sus resultados.
+
+Errores: 409 `BRANCH_REQUIRED`, `NOT_SIGNED` (la hoja de una consulta sin firmar), `ALREADY_CANCELLED`, `NOT_CONSENT`, `FILE_NOT_AVAILABLE`,
+`NOT_STUDY_ORDER`, `UNKNOWN_STUDY`, `NOTHING_PENDING` y, en `/consent-templates`,
 `NAME_TAKEN`; 403 `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
 
 `GET /specialties` devuelve el catálogo de especialidades (`id`, `name`, `confidential` y `hasForm`: su consulta tiene

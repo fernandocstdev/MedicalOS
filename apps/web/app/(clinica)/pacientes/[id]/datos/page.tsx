@@ -155,7 +155,7 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
                           `Adenda (${dateTime(addendum.createdAt)}, ${doctorName(addendum.author)})`, `${addendum.reason}: ${addendum.content}`,
                         ] as const),
                         ...detail.documents.map((item) => [
-                          `${DOCUMENT_TYPE_LABELS[item.type]} ${formatFolio(item.folio)}${item.cancelledAt ? ' (cancelado)' : ''}`, documentText(item as DocumentBody),
+                          `${DOCUMENT_TYPE_LABELS[item.type]} ${formatFolio(item.folio)}${item.cancelledAt ? ' (cancelado)' : ''}`, [documentText(item as DocumentBody), item.closureReason && `Ya no se esperan resultados: ${item.closureReason}`].filter(Boolean).join('\n'),
                         ] as const),
                       ].filter(([, text]) => text).map(([label, text], i) => (
                         <div key={i}>
