@@ -135,7 +135,8 @@ información médica por [`medical-record.spec.ts`](../../apps/api/src/patients/
 [`billing.spec.ts`](../../apps/api/src/billing/billing.spec.ts) y la de cambios, etiquetas y pagos del paciente por
 [`patient-changes.spec.ts`](../../apps/api/src/patients/patient-changes.spec.ts) y la de archivos por
 [`patient-files.spec.ts`](../../apps/api/src/patients/patient-files.spec.ts) y la de reportes por
-[`reports.spec.ts`](../../apps/api/src/reports/reports.spec.ts).
+[`reports.spec.ts`](../../apps/api/src/reports/reports.spec.ts) y la de presupuestos por
+[`quotes.spec.ts`](../../apps/api/src/quotes/quotes.spec.ts).
 Enfermería tiene los mismos permisos que Asistente en toda la tabla, salvo la información médica de la
 ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Médico, y las [consultas](#consultas).
 
@@ -175,6 +176,9 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `GET /charges`, `GET /charges/:id`, `GET /patients/:id/payments`, `GET /cash-sessions`, `GET /cash-sessions/:id` | ✓ | — | ✓ | — | ✓ |
 | `POST /charges`, `POST /charges/:id/payments`, `POST /cash-sessions`, `POST /cash-sessions/:id/movements`, `POST /cash-sessions/:id/closing` | ✓ | — | ✓ | — | — |
 | `POST /charges/:id/refunds`, `PATCH /charges/:id/discount`, `POST /charges/:id/cancellation` | ✓ | — | — | — | — |
+| `GET /patients/:id/quotes`, `GET /quotes/:id`, `POST /quotes/:id/acceptance`, `POST /quotes/:id/rejection` | ✓ | ✓ (no Enfermería) | ✓ | — | — |
+| `GET /patients/:id/quote-options`, `POST /patients/:id/quotes` | ✓ (descuento, solo aquí) | Si es dentista | — | — | — |
+| `POST /quotes/:id/cancellation` | ✓ | Los suyos | — | — | — |
 | `GET /reports/income`, `GET /reports/payments` | ✓ | — | — | — | ✓ |
 | `GET /reports/activity` | ✓ | — | — | — | — |
 | `GET /encounters/drafts`, `GET /encounters/recent-patients` | ✓ | ✓ | — | — | — |

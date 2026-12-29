@@ -1,7 +1,8 @@
 import { ArrowLeftIcon, FileDownIcon, HistoryIcon, TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
-import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, ENCOUNTER_WRITE_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, TAG_ADMIN_ROLES } from '@medicalos/types';
+import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, ENCOUNTER_WRITE_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, QUOTE_ROLES, TAG_ADMIN_ROLES } from '@medicalos/types';
 import { ChargeList } from '@/components/charge-list';
+import { QuoteList } from '@/components/quote-list';
 import { DocumentList } from '@/components/document-list';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { ArcoStatusChip, DeadlineChip } from '@/components/arco-status';
@@ -16,6 +17,7 @@ import {
 } from '@/lib/medical-record';
 import type { ChargeSummary } from '@/lib/billing';
 import type { DocumentSummary } from '@/lib/documents';
+import type { QuoteSummary } from '@/lib/quotes';
 import type { PatientFile } from '@/lib/files';
 import { defaultDentition, type DentalEntry } from '@/lib/dental';
 import type { SpecialtyRecord } from '@/lib/encounters';
@@ -43,8 +45,9 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
   const handlesArco = hasRole(me.user.role, ARCO_ROLES);
   const seesMedical = hasRole(me.user.role, MEDICAL_INFO_ROLES);
   const seesBilling   = hasRole(me.user.role, BILLING_READ_ROLES);
+  const seesQuotes    = hasRole(me.user.role, QUOTE_ROLES);
   const seesDocuments = hasRole(me.user.role, ENCOUNTER_WRITE_ROLES);
-  const [appointments, arcoRequests, medical, specialtyRecords, documents, charges, tags, files, dentalEntries, evolution] = await Promise.all([
+  const [appointments, arcoRequests, medical, specialtyRecords, documents, charges, tags, files, dentalEntries, evolution, quotes] = await Promise.all([
     usesAgenda
       ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`)
       : Promise.resolve([]),
@@ -59,7 +62,10 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
     apiFetch<PatientFile[]>(`/patients/${encodeURIComponent(patient.id)}/files`),
     seesDocuments ? apiFetch<DentalEntry[]>(`/patients/${encodeURIComponent(patient.id)}/dental-chart`) : Promise.resolve([]),
     seesMedical ? apiFetch<Evolution>(`/patients/${encodeURIComponent(patient.id)}/evolution`) : Promise.resolve(null),
+    seesQuotes ? apiFetch<QuoteSummary[]>(`/patients/${encodeURIComponent(patient.id)}/quotes`) : Promise.resolve([]),
   ]);
+  // El administrador, solo si el paciente ya tiene algo dental: la clínica puede no tener dentistas
+  const makesQuotes = me.user.isDentist || (me.user.role === 'CLINIC_ADMIN' && (dentalEntries.length > 0 || quotes.length > 0));
   const measures = evolution ? measureGroups(evolution) : [];
   const today = todayIn(me.tenant.timezone);
   // Instantes (aceptación, oposición, alta) → fecha en la zona de la clínica, no en UTC
@@ -183,6 +189,20 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
       {dentalEntries.length > 0 && (
         <DentalCard patientId={patient.id} entries={dentalEntries} files={files.filter(({ tooth }) => tooth !== null)} timeZone={me.tenant.timezone}
           initialView={defaultDentition(patient.dateOfBirth, today, dentalEntries.filter(({ closedAt }) => closedAt === null))} />
+      )}
+
+      {(quotes.length > 0 || makesQuotes) && (
+        <Card className="mt-4">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <CardTitle>Presupuestos dentales</CardTitle>
+            {makesQuotes && (
+              <Button asChild variant="outline" size="sm"><Link href={`/pacientes/${patient.id}/presupuestos/nuevo`}>Nuevo presupuesto</Link></Button>
+            )}
+          </CardHeader>
+          <CardContent>
+            {quotes.length === 0 ? <p className="text-sm text-muted-foreground">Sin presupuestos.</p> : <QuoteList quotes={quotes} timeZone={me.tenant.timezone} />}
+          </CardContent>
+        </Card>
       )}
 
       {seesDocuments && documents.length > 0 && (

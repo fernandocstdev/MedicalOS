@@ -112,7 +112,7 @@ function build(slug) {
       tags: tags.filter((_, t) => (worst ? i % 3 === 0 : (i + t) % 4 === 0)).map(({ id, name }) => ({ id, name })) };
   }).sort((a, b) => a.lastName.localeCompare(b.lastName, 'es') || a.firstName.localeCompare(b.firstName, 'es'));
   return { providers, branches, services, appts, availability, blocks, windows, tags, patients, me: {
-    user: { id: uid(9, 1), email: 'recepcion@example.com', firstName: worst ? 'María Guadalupe de los Ángeles' : 'Ana', lastName: worst ? 'Fernández de Lizardi' : 'Soto', role: 'CLINIC_ADMIN', providerId: null },
+    user: { id: uid(9, 1), email: 'recepcion@example.com', firstName: worst ? 'María Guadalupe de los Ángeles' : 'Ana', lastName: worst ? 'Fernández de Lizardi' : 'Soto', role: 'CLINIC_ADMIN', providerId: null, isDentist: false },
     tenant: { slug, name: worst ? 'Centro Médico de Especialidades Pediátricas Nuestra Señora de Guadalupe' : 'Clínica Demo', status: 'ACTIVE', plan: 'PRO', timezone: TZ } } };
 }
 

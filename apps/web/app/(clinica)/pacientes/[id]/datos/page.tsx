@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { APPOINTMENT_STATUS_LABELS, ARCO_REQUEST_STATUS_LABELS, ARCO_REQUEST_TYPE_LABELS, DOCUMENT_TYPE_LABELS, PATIENT_FILE_CATEGORY_LABELS, type AppointmentStatusName } from '@medicalos/types';
+import { APPOINTMENT_STATUS_LABELS, ARCO_REQUEST_STATUS_LABELS, ARCO_REQUEST_TYPE_LABELS, DOCUMENT_TYPE_LABELS, PATIENT_FILE_CATEGORY_LABELS, QUOTE_STATUS_LABELS, type AppointmentStatusName } from '@medicalos/types';
 import { HistoryVersionList } from '@/components/history-version-list';
 import { PrintButton } from '@/components/print-button';
 import { Button } from '@/components/ui/button';
@@ -186,6 +186,19 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
                   <a href={fileHref(patient.id, file.id)} target="_blank" rel="noreferrer" className="font-medium underline-offset-3 hover:underline">{file.name}</a>
                   {' '}· {PATIENT_FILE_CATEGORY_LABELS[file.category]} · {dateTime(file.createdAt)} · {formatBytes(file.sizeBytes)}
                   {file.removedAt && ` · quitado el ${dateTime(file.removedAt)}`}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {data.quotes.length > 0 && (
+          <section>
+            <h2 className="mb-2 text-base font-semibold">Presupuestos ({data.quotes.length})</h2>
+            <ul className="flex flex-col gap-1 rounded-lg border p-4 tabular-nums">
+              {data.quotes.map((quote) => (
+                <li key={quote.folio}>
+                  {dateTime(quote.createdAt)} · {quote.concept} · Total {formatPrice(quote.total)} · Vigente hasta el {formatDate(quote.validUntil)} · {QUOTE_STATUS_LABELS[quote.status]}
                 </li>
               ))}
             </ul>

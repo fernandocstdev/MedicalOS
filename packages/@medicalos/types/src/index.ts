@@ -109,5 +109,6 @@ export * from './dental';
 export * from './documents';
 export * from './billing';
 export * from './files';
+export * from './quotes';
 export * from './patients';
 export * from './providers';

@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient, type Tenant, type User } from '@medicalos/db';
 import type { CancelDocumentInput, IssueDocumentInput } from '@medicalos/validations';
 import { resolveBranch } from '../branches/resolve-branch';
+import { buildLetterhead, readLetterhead, type LetterheadDto } from '../common/letterhead';
 import { StorageService } from '../storage/storage.service';
 import { viewerOf } from './encounter-access';
 import { accessTo, canAmend, ENCOUNTER_INCLUDE } from './encounter-dto';
@@ -11,19 +12,6 @@ const NAME = { select: { firstName: true, lastName: true } } as const;
 const INCLUDE = { encounter: { include: ENCOUNTER_INCLUDE }, cancelledBy: NAME } satisfies Prisma.ClinicalDocumentInclude;
 type DocumentRow = Prisma.ClinicalDocumentGetPayload<{ include: typeof INCLUDE }>;
 type Actor = Pick<User, 'id' | 'role'>;
-
-/** Lo que se imprime alrededor del contenido; copia al emitir, para reimprimir siempre lo mismo. */
-export interface LetterheadDto {
-  clinicName: string;
-  branch:     { name: string; address: string | null; phone: string | null };
-  provider:   { firstName: string; lastName: string; specialty: string; licenseNumber: string; degreeInstitution: string | null };
-  patient:    { firstName: string; lastName: string; dateOfBirth: string; sex: string };
-  /** Enlace temporal al logotipo con que se emitió */
-  logoUrl:    string | null;
-}
-
-/** Como se guarda en `clinical_documents.letterhead`. Los emitidos antes de que hubiera logotipo no traen `logoKey`. */
-type StoredLetterhead = Omit<LetterheadDto, 'logoUrl'> & { logoKey?: string | null };
 
 export interface DocumentSummaryDto {
   id:          string;
@@ -65,12 +53,11 @@ export class DocumentsService {
 
   async get(db: PrismaClient, user: Actor, id: string): Promise<DocumentDto> {
     const { row, canCancel } = await this.load(db, user, id);
-    const { logoKey, ...letterhead } = row.letterhead as unknown as StoredLetterhead;
     return {
       ...toSummary(row),
       patientId:    row.encounter.specialtyRecord.patient.id,
       content:      row.content,
-      letterhead:   { ...letterhead, logoUrl: logoKey && this.storage.enabled ? await this.storage.downloadUrl(logoKey) : null },
+      letterhead:   await readLetterhead(this.storage, row.letterhead),
       cancelReason: row.cancelReason,
       cancelledBy:  row.cancelledBy,
       canCancel,
@@ -85,19 +72,10 @@ export class DocumentsService {
       db.provider.findUniqueOrThrow({ where: { id: row.providerId }, include: { user: NAME } }),
       resolveBranch(db, input.branchId ?? row.branchId),
     ]);
-    const { firstName, lastName, dateOfBirth, sex } = row.specialtyRecord.patient;
-    const { specialty, licenseNumber, degreeInstitution } = provider;
-    const letterhead: StoredLetterhead = {
-      clinicName: tenant.name,
-      logoKey:    tenant.logoKey,
-      branch:     { name: branch.name, address: branch.address, phone: branch.phone },
-      provider:   { ...provider.user, specialty, licenseNumber, degreeInstitution },
-      patient:    { firstName, lastName, dateOfBirth: dateOfBirth.toISOString().slice(0, 10), sex },
-    };
     const { id } = await db.clinicalDocument.create({
       data: {
         encounterId, type: input.type, issuedById: user.id,
-        content: input.content as Prisma.InputJsonValue, letterhead: letterhead as unknown as Prisma.InputJsonValue,
+        content: input.content as Prisma.InputJsonValue, letterhead: buildLetterhead({ tenant, branch, provider, patient: row.specialtyRecord.patient }),
       },
       select: { id: true },
     });

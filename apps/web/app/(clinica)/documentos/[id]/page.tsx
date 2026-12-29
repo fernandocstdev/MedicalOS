@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { DOCUMENT_TYPE_LABELS, ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
+import { CancelIssued } from '@/components/cancel-issued';
 import { DocumentLetterhead } from '@/components/document-letterhead';
 import { PrintButton } from '@/components/print-button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -13,7 +14,7 @@ import { ApiError, apiFetch } from '@/lib/api-client';
 import { ageAt, doseText, formatFolio, type ClinicalDocument, type DocumentBody } from '@/lib/documents';
 import { SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
-import { CancelDocument } from './cancel-document';
+import { cancelDocument } from '../actions';
 
 /** `null`: sin permiso. Memoizado: el título y la página hacen una sola consulta (y un registro en la bitácora). */
 const loadDocument = cache(async (id: string): Promise<ClinicalDocument | null> => {
@@ -51,7 +52,7 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
           <Link href={`/consultas/${document.encounterId}`}><ArrowLeftIcon /> Consulta</Link>
         </Button>
         <div className="flex flex-wrap gap-2">
-          {document.canCancel && <CancelDocument id={document.id} />}
+          {document.canCancel && <CancelIssued noun="documento" action={cancelDocument.bind(null, document.id)} />}
           <PrintButton />
         </div>
       </div>

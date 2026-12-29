@@ -4,7 +4,7 @@ import { optionalText } from './patient';
 const MAX_AMOUNT = 9_999_999.99;
 
 /** Monto en pesos con hasta 2 decimales; acepta `"$1,250.50"`. */
-const money = (min: 0 | 0.01) => z.preprocess(
+export const money = (min: 0 | 0.01) => z.preprocess(
   (value) => {
     if (typeof value !== 'string') return value;
     const clean = value.replace(/[$,\s]/g, '');

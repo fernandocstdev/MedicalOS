@@ -160,9 +160,12 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 - Hecho:
   - Cobros de una cita o un paciente: pagos parciales, descuentos, reembolsos, cancelación, recibo
     imprimible y cuentas por cobrar.
+  - Presupuestos dentales a partir de lo planeado en el odontograma, con folio, vigencia, hoja imprimible y respuesta
+    del paciente.
   - Caja por sucursal: apertura, entradas y salidas de efectivo, corte e historial.
   - Catálogo de servicios con precio y duración.
 - Falta:
+  - Cobrar un presupuesto aceptado, completo o por partes.
   - Saldo a favor: un anticipo se registra hoy como pago parcial de un cobro.
   - Servicios: paquetes de sesiones, promociones y tarifas por profesional.
   - Facturación (módulo opcional): RFC, razón social, régimen fiscal, uso de CFDI y emisión de

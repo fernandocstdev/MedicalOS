@@ -47,6 +47,10 @@ erDiagram
   charges ||--|{ charge_items : "conceptos"
   charges ||--o{ payments : "se paga con"
   payments |o--o{ payments : "se reembolsa con"
+  patients ||--o{ quotes : "presupuestos"
+  providers ||--o{ quotes : "propone"
+  quotes ||--|{ quote_items : "conceptos"
+  quote_items }o--o{ dental_chart_entries : "cubre"
   branches ||--o{ cash_sessions : "caja"
   cash_sessions |o--o{ payments : "recibe"
   cash_sessions ||--o{ cash_movements : "entradas y salidas"
@@ -86,6 +90,8 @@ erDiagram
   charges { uuid id int folio uuid patient_id uuid appointment_id uuid branch_id decimal total decimal paid timestamptz cancelled_at }
   charge_items { uuid id uuid charge_id uuid service_id string description int quantity decimal unit_price }
   payments { uuid id int folio uuid charge_id uuid refund_of_id decimal amount enum method uuid cash_session_id }
+  quotes { uuid id int folio uuid patient_id uuid provider_id uuid branch_id decimal total date valid_until enum response timestamptz cancelled_at }
+  quote_items { uuid id uuid quote_id uuid service_id string description string detail int quantity decimal unit_price }
   cash_sessions { uuid id uuid branch_id decimal opening_amount decimal expected_amount decimal counted_amount timestamptz closed_at }
   cash_movements { uuid id uuid cash_session_id enum kind decimal amount string concept }
   audit_logs { uuid id uuid user_id string action string entity_type uuid entity_id json changes }
@@ -312,6 +318,18 @@ o varios pagos (`CASH`, `TRANSFER`, `CARD`). No incluye facturación (CFDI).
 - Un reembolso es un pago con `refund_of_id` y motivo. La cuenta vuelve a deber ese monto: se ajusta con
   descuento o se cancela.
 - Pagos y conceptos no se editan ni se borran (trigger `billing_append_only`); un cobro cancelado no cambia.
+
+### `quotes`, `quote_items` y `quote_item_entries`
+Presupuesto dental: lo que costaría un tratamiento, con folio, vigencia y membrete copiado como en
+`clinical_documents`.
+
+- Cada concepto puede cubrir tratamientos `PLANNED` del odontograma (`quote_item_entries`). Copia el nombre del servicio
+  y el texto del tratamiento; el precio lo pone quien lo hace y puede diferir del catálogo.
+- **Inmutable**: los triggers (`quote_immutable`) solo permiten registrar la respuesta o cancelarlo, con motivo. Un
+  cambio es otro presupuesto.
+- `response` es `ACCEPTED` o `REJECTED`. El vencimiento se calcula con `valid_until` en la zona de la clínica; lo ya
+  aceptado sigue aceptado después de esa fecha.
+- Aún no se liga a cobros.
 
 ### `cash_sessions` y `cash_movements`
 Turno de caja de una sucursal, con una sola abierta a la vez (índice parcial). El efectivo, cobrado o

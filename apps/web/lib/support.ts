@@ -1,6 +1,6 @@
 import {
   ACTIVITY_REPORT_ROLES, AGENDA_ROLES, ARCO_ROLES, BILLING_ADMIN_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, CLINIC_SETTINGS_ROLES,
-  ENCOUNTER_WRITE_ROLES, hasRole, INCOME_REPORT_ROLES, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES, SCHEDULE_MANAGE_ROLES,
+  ENCOUNTER_WRITE_ROLES, hasRole, INCOME_REPORT_ROLES, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES, QUOTE_ROLES, QUOTE_WRITE_ROLES, SCHEDULE_MANAGE_ROLES,
   USER_ADMIN_ROLES, type UserRoleName,
 } from '@medicalos/types';
 
@@ -286,6 +286,37 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         answer: ['Súbelo en Configuración → Documentos, donde también ves cómo quedará. Los documentos ya emitidos conservan el logotipo que tenían.'],
         link: { href: '/configuracion/documentos', label: 'Ir a Documentos' },
         keywords: 'logo imagen membrete',
+      },
+    ],
+  },
+  {
+    title: 'Presupuestos dentales',
+    items: [
+      {
+        question: '¿Cómo hago un presupuesto?',
+        roles: QUOTE_WRITE_ROLES,
+        answer: [
+          [
+            'En la consulta, marca en el odontograma los tratamientos como “Por hacer”.',
+            'En la ficha del paciente, en “Presupuestos dentales”, elige “Nuevo presupuesto”.',
+            'Elige el servicio de cada tratamiento, ajusta el precio y agrega otros conceptos si hacen falta.',
+            'Revisa la vigencia, elige “Crear presupuesto” y después “Imprimir o guardar PDF”.',
+          ],
+          'Lo hace un dentista o el administrador. El descuento solo lo pone el administrador.',
+        ],
+        keywords: 'cotización odontograma precio dentista plan tratamiento',
+      },
+      {
+        question: '¿Cómo registro si el paciente lo aceptó?',
+        roles: QUOTE_ROLES,
+        answer: ['Abre el presupuesto desde la ficha del paciente y elige “Lo aceptó” o “Lo rechazó”. Mientras siga vigente, puedes corregir la respuesta. Si venció, hay que hacer uno nuevo.'],
+        keywords: 'respuesta aceptado rechazado vencido vigencia',
+      },
+      {
+        question: '¿Puedo cambiar un presupuesto ya hecho?',
+        roles: QUOTE_WRITE_ROLES,
+        answer: ['No se edita, para que coincida con la hoja que tiene el paciente. Haz otro y, si el anterior tenía un error, usa “Cancelar presupuesto”: queda en el historial marcado como cancelado.'],
+        keywords: 'editar modificar corregir cancelar',
       },
     ],
   },

@@ -37,6 +37,15 @@ export const BILLING_READ_ROLES = ['CLINIC_ADMIN', 'RECEPTIONIST', 'ACCOUNTANT']
 /** Cobran y manejan la caja. */
 export const BILLING_WRITE_ROLES = ['CLINIC_ADMIN', 'RECEPTIONIST'] as const satisfies readonly UserRoleName[];
 
+/** Ven los presupuestos, los entregan y registran la respuesta del paciente. */
+export const QUOTE_ROLES = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST'] as const satisfies readonly UserRoleName[];
+
+/** Hacen y cancelan presupuestos (el médico, si su especialidad es dental). */
+export const QUOTE_WRITE_ROLES = ['CLINIC_ADMIN', 'DOCTOR'] as const satisfies readonly UserRoleName[];
+
+/** Ponen descuento en un presupuesto. */
+export const QUOTE_DISCOUNT_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
+
 /** Reembolsan, cancelan cobros y cambian el descuento de uno ya hecho. */
 export const BILLING_ADMIN_ROLES = ['CLINIC_ADMIN'] as const satisfies readonly UserRoleName[];
 

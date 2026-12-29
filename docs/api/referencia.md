@@ -40,7 +40,7 @@ Usuario y clínica de la sesión.
 
 ```json
 {
-  "user":   { "id": "…", "email": "ana@clinica.mx", "firstName": "Ana", "lastName": "Pérez", "role": "CLINIC_ADMIN", "providerId": null },
+  "user":   { "id": "…", "email": "ana@clinica.mx", "firstName": "Ana", "lastName": "Pérez", "role": "CLINIC_ADMIN", "providerId": null, "isDentist": false },
   "tenant": { "slug": "clinicaabc", "name": "Clínica ABC", "status": "ACTIVE", "plan": "STARTER", "timezone": "America/Mexico_City", "trial": null, "paidPeriod": null, "readOnly": false }
 }
 ```
@@ -745,6 +745,25 @@ devuelven en pesos, como texto (`"600.00"`).
 
 Errores 409 con `code`: `ALREADY_CHARGED` (con `chargeId`), `BRANCH_REQUIRED`, `SERVICE_UNAVAILABLE`,
 `DISCOUNT_TOO_HIGH`, `AMOUNT_TOO_HIGH`, `CHARGE_CANCELLED`, `HAS_PAYMENTS`, `CASH_CLOSED`, `CASH_OPEN`.
+
+## Presupuestos
+
+Dentales. Permisos en la [matriz](../arquitectura/autenticacion-y-permisos.md#matriz-de-permisos-por-endpoint);
+validaciones en [`quote.ts`](../../packages/@medicalos/validations/src/quote.ts). Montos en pesos, como texto.
+
+| Endpoint | Cuerpo | Auditoría |
+|---|---|---|
+| `GET /patients/:id/quotes` | — Los 100 más recientes | `patient.quotes.read` |
+| `GET /patients/:id/quote-options` | — `providers` (dentistas) y `planned`: lo por hacer del odontograma, junto por pieza, con `quotedIn` (folio que ya lo incluye) | `patient.dental.read` |
+| `POST /patients/:id/quotes` | `items` (`serviceId`, `description` o `entryIds`; `unitPrice`, `quantity`), `validUntil`, `notes`, `providerId`, `branchId`, `discount` y `discountReason` (solo Administrador) | `quote.create` |
+| `GET /quotes/:id` | — Con conceptos y `letterhead` | `quote.read` |
+| `POST /quotes/:id/acceptance`, `POST /quotes/:id/rejection` | — Se puede corregir mientras siga vigente | `quote.accept`, `quote.reject` |
+| `POST /quotes/:id/cancellation` | `reason` (300) | `quote.cancel` |
+
+`status`: `PENDING`, `EXPIRED`, `ACCEPTED`, `REJECTED` o `CANCELLED`. `validUntil` va de hoy a un año. Sin `providerId`
+firma quien lo hace, si es dentista, o el único que haya. Errores: 409 `PROVIDER_REQUIRED`, `BRANCH_REQUIRED`,
+`SERVICE_UNAVAILABLE`, `ENTRY_NOT_PLANNED`, `INVALID_VALIDITY`, `DISCOUNT_TOO_HIGH`, `AMOUNT_TOO_HIGH`, `QUOTE_EXPIRED`,
+`QUOTE_CANCELLED`; 403 `NOT_DENTAL`, `DISCOUNT_FORBIDDEN`, `NOT_YOUR_QUOTE`.
 
 ## Reportes
 

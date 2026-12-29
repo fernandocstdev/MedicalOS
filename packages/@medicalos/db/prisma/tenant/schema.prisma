@@ -173,6 +173,9 @@ model User {
   cashOpened         CashSession[]  @relation("CashOpenedBy")
   cashClosed         CashSession[]  @relation("CashClosedBy")
   cashMovements      CashMovement[]
+  quotesCreated      Quote[]        @relation("QuoteCreatedBy")
+  quotesResponded    Quote[]        @relation("QuoteRespondedBy")
+  quotesCancelled    Quote[]        @relation("QuoteCancelledBy")
 
   @@map("users")
 }
@@ -194,6 +197,7 @@ model Branch {
   encounters   Encounter[]
   charges      Charge[]
   cashSessions CashSession[]
+  quotes       Quote[]
 
   @@map("branches")
 }
@@ -239,6 +243,7 @@ model Provider {
   services       ProviderService[]
   encounters     Encounter[]
   primaryRecords PatientSpecialtyRecord[]
+  quotes         Quote[]
 
   @@map("providers")
 }
@@ -327,6 +332,7 @@ model Service {
   providers    ProviderService[]
   appointments Appointment[]
   chargeItems  ChargeItem[]
+  quoteItems   QuoteItem[]
 
   @@map("services")
 }
@@ -425,6 +431,7 @@ model Patient {
   dentalEntries    DentalChartEntry[]
   tags             PatientTag[]
   files            PatientFile[]
+  quotes           Quote[]
 
   @@index([lastName, firstName])
   @@index([phone])
@@ -1032,10 +1039,91 @@ model DentalChartEntry {
   recordedBy      User               @relation(fields: [recordedById], references: [id], onDelete: Restrict)
   closedByEntry   DentalChartEntry?  @relation("DentalEntryReplacement", fields: [closedByEntryId], references: [id], onDelete: Restrict)
   replaced        DentalChartEntry[] @relation("DentalEntryReplacement")
+  quoteItems      QuoteItemEntry[]
 
   @@index([patientId, tooth, recordedAt])
   @@index([encounterId])
   @@index([closedEncounterId])
   @@index([closedByEntryId])
   @@map("dental_chart_entries")
+}
+
+enum QuoteResponse {
+  ACCEPTED
+  REJECTED
+}
+
+/// Presupuesto entregado. No se edita: se responde o se cancela y se hace otro (trigger)
+model Quote {
+  id             String         @id @default(uuid()) @db.Uuid
+  /// Consecutivo de la clínica; puede tener saltos
+  folio          Int            @unique @default(autoincrement())
+  patientId      String         @map("patient_id") @db.Uuid
+  /// Profesional que lo propone
+  providerId     String         @map("provider_id") @db.Uuid
+  branchId       String         @map("branch_id") @db.Uuid
+  /// Datos impresos tal como estaban al hacerlo, como en `clinical_documents`
+  letterhead     Json
+  subtotal       Decimal        @db.Decimal(10, 2)
+  discount       Decimal        @default(0) @db.Decimal(10, 2)
+  discountReason String?        @map("discount_reason") @db.VarChar(300)
+  /// subtotal - discount (CHECK)
+  total          Decimal        @db.Decimal(10, 2)
+  notes          String?        @db.VarChar(1000)
+  /// Último día en que se puede aceptar
+  validUntil     DateTime       @map("valid_until") @db.Date
+  createdById    String         @map("created_by_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  response       QuoteResponse?
+  respondedAt    DateTime?      @map("responded_at") @db.Timestamptz(3)
+  /// Quién registró la respuesta del paciente
+  respondedById  String?        @map("responded_by_id") @db.Uuid
+  cancelledAt    DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById  String?        @map("cancelled_by_id") @db.Uuid
+  cancelReason   String?        @map("cancel_reason") @db.VarChar(300)
+
+  patient     Patient     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  provider    Provider    @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  branch      Branch      @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  createdBy   User        @relation("QuoteCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  respondedBy User?       @relation("QuoteRespondedBy", fields: [respondedById], references: [id], onDelete: Restrict)
+  cancelledBy User?       @relation("QuoteCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  items       QuoteItem[]
+
+  @@index([patientId, createdAt])
+  @@map("quotes")
+}
+
+model QuoteItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  quoteId     String  @map("quote_id") @db.Uuid
+  serviceId   String? @map("service_id") @db.Uuid
+  /// Nombre del servicio al hacerlo, o concepto libre
+  description String  @db.VarChar(200)
+  /// Tratamiento y piezas del odontograma, como se imprimen
+  detail      String? @db.VarChar(300)
+  quantity    Int
+  /// El que puso quien lo hizo; puede diferir del catálogo
+  unitPrice   Decimal @map("unit_price") @db.Decimal(10, 2)
+  position    Int
+
+  quote   Quote            @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  service Service?         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  entries QuoteItemEntry[]
+
+  @@unique([quoteId, position])
+  @@map("quote_items")
+}
+
+/// Tratamientos planeados que cubre un concepto
+model QuoteItemEntry {
+  quoteItemId   String @map("quote_item_id") @db.Uuid
+  dentalEntryId String @map("dental_entry_id") @db.Uuid
+
+  quoteItem   QuoteItem        @relation(fields: [quoteItemId], references: [id], onDelete: Restrict)
+  dentalEntry DentalChartEntry @relation(fields: [dentalEntryId], references: [id], onDelete: Cascade)
+
+  @@id([quoteItemId, dentalEntryId])
+  @@index([dentalEntryId])
+  @@map("quote_item_entries")
 }

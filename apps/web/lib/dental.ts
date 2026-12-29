@@ -1,5 +1,5 @@
 import {
-  DENTAL_CONDITIONS, dentalStatusLabel, isPrimary, surfaceLabel, TOOTH_SURFACES,
+  conditionText, DENTAL_CONDITIONS, dentalStatusLabel, isPrimary,
   type DentalCondition, type DentalStatus, type ToothSurface,
 } from '@medicalos/types';
 
@@ -30,9 +30,7 @@ export const toneOf = ({ condition, status }: Pick<DentalEntry, 'condition' | 's
 
 /** `Obturación mesial, oclusal · Por hacer`. El estado de un hallazgo no dice nada nuevo. */
 function text(condition: DentalCondition, status: DentalStatus, tooth: number, surfaces: ToothSurface[]): string {
-  const places = TOOTH_SURFACES.filter((surface) => surfaces.includes(surface)).map((surface) => surfaceLabel(surface, tooth).toLowerCase()).join(', ');
-  const { label, kind } = DENTAL_CONDITIONS[condition];
-  return `${label}${places ? ` ${places}` : ''}${kind === 'TREATMENT' ? ` · ${dentalStatusLabel(condition, status)}` : ''}`;
+  return `${conditionText(condition, tooth, surfaces)}${DENTAL_CONDITIONS[condition].kind === 'TREATMENT' ? ` · ${dentalStatusLabel(condition, status)}` : ''}`;
 }
 export const entryText = ({ condition, status, tooth, surface }: DentalEntry) => text(condition, status, tooth, surface ? [surface] : []);
 

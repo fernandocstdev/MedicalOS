@@ -4,6 +4,7 @@ import { patientStatusOf, type PatientActivity, type PatientStatusName } from '@
 import type { CreatePatientInput, ListPatientsQuery, UpdatePatientInput } from '@medicalos/validations';
 import { exportEncounters, type EncounterExportDto } from '../encounters/encounter-export';
 import { exportCharges, type ChargeExportDto } from '../billing/charge-export';
+import { exportQuotes, type QuoteExportDto } from '../quotes/quotes.service';
 import { nextDate, zonedToUtc } from '../agenda/zoned-time';
 import { StorageService } from '../storage/storage.service';
 import { exportFiles, type FilesExportDto } from './patient-files';
@@ -66,6 +67,7 @@ export interface PatientExportDto extends FilesExportDto {
   /** Consultas; las confidenciales, sin contenido si quien exporta no puede leerlas */
   encounters:   EncounterExportDto[];
   charges: ChargeExportDto[];
+  quotes:  QuoteExportDto[];
   arcoRequests: { type: string; status: string; receivedOn: string; resolvedAt: string | null }[];
   /** Información médica de la ficha, con las alergias y medicamentos quitados (historial) */
   medical:      MedicalRecordDto;
@@ -286,6 +288,7 @@ export class PatientsService {
       ...await exportFiles(db, id, viewer),
       encounters: await exportEncounters(db, id, viewer),
       charges:    await exportCharges(db, id),
+      quotes:     await exportQuotes(db, id),
     };
   }
 
