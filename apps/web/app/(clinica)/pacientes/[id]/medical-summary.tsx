@@ -12,7 +12,7 @@ const unlessListed = (kind: 'allergies' | 'medications', status: MedicalRecord['
 
 /** Lo que hay que saber antes de atender. Alergias y medicamentos se corrigen en un panel, sin salir de la ficha. */
 export function MedicalSummary({ patientId, medical }: { patientId: string; medical: MedicalRecord }) {
-  const { allergies, medications, history, allergyStatus, medicationStatus } = medical;
+  const { allergies, medications, allergyStatus, medicationStatus } = medical;
   return (
     <Section title="Información médica" action={
       <Sheet>
@@ -31,22 +31,30 @@ export function MedicalSummary({ patientId, medical }: { patientId: string; medi
         </SheetContent>
       </Sheet>
     }>
-      <Facts>
-        <Fact label="Alergias">
-          {allergies.length === 0 ? unlessListed('allergies', allergyStatus) : (
-            <span className="flex flex-wrap gap-1.5 sm:justify-end">
-              {allergies.toSorted((a, b) => Number(b.severity === 'SEVERE') - Number(a.severity === 'SEVERE'))
-                .map(({ id, substance, severity }) => <AllergyChip key={id}>{substance}{severity === 'SEVERE' && ', grave'}</AllergyChip>)}
-            </span>
-          )}
-        </Fact>
-        <Fact label="Medicamentos">
-          {medications.length === 0 ? unlessListed('medications', medicationStatus) : (
-            <ul className="sm:text-right">{medications.map(({ id, name, dosage }) => <li key={id}>{[name, dosage].filter(Boolean).join(' ')}</li>)}</ul>
-          )}
-        </Fact>
-        <Fact label="Enfermedades">{history?.chronicConditions ? <span className="whitespace-pre-line">{history.chronicConditions}</span> : 'Sin registro'}</Fact>
-      </Facts>
+      <MedicalFacts medical={medical} />
     </Section>
+  );
+}
+
+/** Alergias, medicamentos y enfermedades: lo que se tiene a la vista en la ficha y al atender. */
+export function MedicalFacts({ medical }: { medical: MedicalRecord }) {
+  const { allergies, medications, history, allergyStatus, medicationStatus } = medical;
+  return (
+    <Facts>
+      <Fact label="Alergias">
+        {allergies.length === 0 ? unlessListed('allergies', allergyStatus) : (
+          <span className="flex flex-wrap gap-1.5 sm:justify-end">
+            {allergies.toSorted((a, b) => Number(b.severity === 'SEVERE') - Number(a.severity === 'SEVERE'))
+              .map(({ id, substance, severity }) => <AllergyChip key={id}>{substance}{severity === 'SEVERE' && ', grave'}</AllergyChip>)}
+          </span>
+        )}
+      </Fact>
+      <Fact label="Medicamentos">
+        {medications.length === 0 ? unlessListed('medications', medicationStatus) : (
+          <ul className="sm:text-right">{medications.map(({ id, name, dosage }) => <li key={id}>{[name, dosage].filter(Boolean).join(' ')}</li>)}</ul>
+        )}
+      </Fact>
+      <Fact label="Enfermedades">{history?.chronicConditions ? <span className="whitespace-pre-line">{history.chronicConditions}</span> : 'Sin registro'}</Fact>
+    </Facts>
   );
 }

@@ -3,28 +3,23 @@
 import { useState, useTransition } from 'react';
 import { DEFAULT_CONSENT_AUTHORIZATION } from '@medicalos/types';
 import { ConsentFields, type ConsentValues } from '@/components/consent-fields';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { ConsentTemplate } from '@/lib/documents';
 import { issueDocument, type IssueResult } from '../../../../documentos/actions';
-import { BranchField, type BranchOption } from './branch-field';
+import { IssueLayout, type IssueProps } from './issue-layout';
 
 const EMPTY: ConsentValues = { title: '', procedure: '', risks: '', benefits: '', alternatives: '', authorization: DEFAULT_CONSENT_AUTHORIZATION };
 
-interface Props {
-  encounterId:    string;
-  templates:      ConsentTemplate[];
+interface Props extends IssueProps {
+  templates: ConsentTemplate[];
   /** Menor de edad: de entrada firma otra persona */
-  minor:          boolean;
-  branches:       BranchOption[];
-  hasAppointment: boolean;
+  minor:     boolean;
 }
 
 /** Consentimiento informado: se parte de un texto de la clínica y se ajusta para el paciente. */
-export function ConsentIssueForm({ encounterId, templates, minor, branches, hasAppointment }: Props) {
+export function ConsentIssueForm({ templates, minor, ...shared }: Props) {
   const [templateId, setTemplate] = useState('');
   const [values, setValues]       = useState(EMPTY);
   const [other, setOther]         = useState(minor);
@@ -44,8 +39,9 @@ export function ConsentIssueForm({ encounterId, templates, minor, branches, hasA
     } : EMPTY);
   };
 
+  const dirty = (Object.keys(EMPTY) as (keyof ConsentValues)[]).some((name) => values[name] !== EMPTY[name]) || person.name !== '' || person.relationship !== '';
   const submit = () => startTransition(async () => {
-    setResult(await issueDocument(encounterId, { type: 'CONSENT', content: { ...values, representative: other ? person : null }, ...(branchId && { branchId }) }));
+    setResult(await issueDocument(shared.encounterId, { type: 'CONSENT', content: { ...values, representative: other ? person : null }, ...(branchId && { branchId }) }));
   });
 
   const personField = (name: 'name' | 'relationship', label: string, max: number, placeholder: string) => {
@@ -62,7 +58,8 @@ export function ConsentIssueForm({ encounterId, templates, minor, branches, hasA
   };
 
   return (
-    <form className="flex flex-col gap-5" noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
+    <IssueLayout {...shared} body={{ type: 'CONSENT', content: { ...values, title: values.title || 'Título', representative: other ? { name: person.name || 'Quien firma', relationship: person.relationship || 'Representante' } : null } }}
+      dirty={dirty} pending={pending} result={result} branchId={branchId} onBranch={setBranch} onSubmit={submit}>
       {templates.length > 0 ? (
         <Field>
           <FieldLabel htmlFor="template">Texto de la clínica</FieldLabel>
@@ -92,14 +89,6 @@ export function ConsentIssueForm({ encounterId, templates, minor, branches, hasA
           {personField('relationship', 'Parentesco o representación', 60, 'Madre')}
         </div>
       )}
-
-      <BranchField value={branchId} onChange={setBranch} branches={branches} hasAppointment={hasAppointment} disabled={pending} />
-
-      {result?.error && <Alert variant="destructive"><AlertDescription>{result.error}</AlertDescription></Alert>}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <p className="mr-auto text-sm text-muted-foreground">Al emitirlo ya no se puede cambiar, solo cancelar.</p>
-        <Button type="submit" disabled={pending}>{pending ? 'Emitiendo…' : 'Emitir consentimiento'}</Button>
-      </div>
-    </form>
+    </IssueLayout>
   );
 }

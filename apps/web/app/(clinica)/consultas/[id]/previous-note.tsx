@@ -1,6 +1,5 @@
 'use client';
 
-import { HistoryIcon } from 'lucide-react';
 import { useRef, useState, useTransition } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -56,11 +55,11 @@ export function PreviousNote({ encounterId, label, disabled, onAdd }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={change}>
-      <Button type="button" variant="outline" size="sm" disabled={disabled} ref={button} onClick={() => change(true)}><HistoryIcon /> Consulta anterior</Button>
+      <Button type="button" variant="ghost" size="sm" className="-mr-2.5" disabled={disabled} ref={button} onClick={() => change(true)}>Usar en la nota</Button>
       {/* Al cerrar, el foco vuelve al botón: no hay un Trigger de Radix que lo haga */}
       <SheetContent onCloseAutoFocus={(event) => { event.preventDefault(); button.current?.focus(); }}>
         <header className="flex flex-col gap-1 px-6 pt-6 pr-16 pb-4">
-          <SheetTitle className="text-lg font-medium">Consulta anterior</SheetTitle>
+          <SheetTitle className="text-lg font-medium">Última consulta</SheetTitle>
           <SheetDescription className="text-sm text-muted-foreground">{label}. Elige qué traer; se agrega sin borrar lo que ya escribiste.</SheetDescription>
         </header>
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-6">

@@ -35,7 +35,7 @@ export function NoteTemplates({ encounterId, templates, values, disabled, onAdd 
 
   return (
     <Sheet open={open} onOpenChange={change}>
-      <Button type="button" variant="outline" size="sm" disabled={disabled} ref={button} onClick={() => change(true)}><FileTextIcon /> Plantillas</Button>
+      <Button type="button" variant="ghost" size="sm" className="-mr-2.5" disabled={disabled} ref={button} onClick={() => change(true)}><FileTextIcon /> Plantillas</Button>
       {/* Al cerrar, el foco vuelve al botón: no hay un Trigger de Radix que lo haga */}
       <SheetContent onCloseAutoFocus={(event) => { event.preventDefault(); button.current?.focus(); }}>
         <header className="flex flex-col gap-1 px-6 pt-6 pr-16 pb-4">

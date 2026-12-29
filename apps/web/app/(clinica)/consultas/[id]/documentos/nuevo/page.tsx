@@ -1,18 +1,15 @@
-import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPES, ENCOUNTER_WRITE_ROLES, hasRole, type DocumentTypeName } from '@medicalos/types';
-import { PageHeader } from '@/components/page-header';
+import { DOCUMENT_TYPES, ENCOUNTER_WRITE_ROLES, hasRole, type DocumentTypeName } from '@medicalos/types';
+import { AllergyChip } from '@/components/allergy-chip';
+import { Fact, Facts } from '@/components/section';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { formatLongDate, formatTime, localDateOf, todayIn } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { activeBranches, type Branch } from '@/lib/branches';
 import type { ConsentTemplate } from '@/lib/documents';
 import { diagnosisText, type Encounter } from '@/lib/encounters';
-import type { MedicalRecord } from '@/lib/medical-record';
-import { ageText, isMinor } from '@/lib/patients';
+import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
+import { ageText, formatDate, isMinor } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { summaryDraft, type SummarySource } from '@/lib/summary';
 import { ConsentIssueForm } from './consent-issue-form';
@@ -21,7 +18,7 @@ import { SummaryForm } from './summary-form';
 
 export default async function NewDocumentPage(props: PageProps<'/consultas/[id]/documentos/nuevo'>) {
   const [{ id }, { tipo }, me] = await Promise.all([props.params, props.searchParams, getMe()]);
-  const type = DOCUMENT_TYPES.find((item) => item === tipo);
+  const type = tipo === undefined ? 'PRESCRIPTION' : DOCUMENT_TYPES.find((item) => item === tipo);
   if (!type) notFound();
   if (!hasRole(me.user.role, ENCOUNTER_WRITE_ROLES)) redirect(`/consultas/${id}`);
 
@@ -38,45 +35,47 @@ export default async function NewDocumentPage(props: PageProps<'/consultas/[id]/
     type === 'CONSENT' ? apiFetch<ConsentTemplate[]>('/consent-templates') : Promise.resolve([]),
     type === 'SUMMARY' ? apiFetch<SummarySource>(`/encounters/${encounter.id}/summary-source`) : null,
   ]);
-  const form = { encounterId: encounter.id, branches: branches.map(({ id: value, name }) => ({ id: value, name })), hasAppointment: encounter.appointment !== null };
-  const draft = source && summaryDraft(source, medical, encounter.id, me.tenant.timezone);
+  const timeZone = me.tenant.timezone;
+  const draft = source && summaryDraft(source, medical, encounter.id, timeZone);
   const missingAddress = branches.filter((branch) => !branch.address);
-
-  return (
-    <div className="max-w-3xl">
-      <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
-        <Link href={`/consultas/${id}`}><ArrowLeftIcon /> Consulta</Link>
-      </Button>
-      <PageHeader title={DOCUMENT_TYPE_LABELS[type]} description={`${patient.firstName} ${patient.lastName} · ${ageText(patient.dateOfBirth)}`} />
-      <div className="flex flex-col gap-4">
-        {type === 'PRESCRIPTION' && medical.allergies.length > 0 && (
-          <Alert variant="destructive">
-            <TriangleAlertIcon />
-            <AlertDescription>Alergias: {medical.allergies.map((item) => item.substance).join(', ')}</AlertDescription>
-          </Alert>
-        )}
-        {type === 'PRESCRIPTION' && medical.allergyStatus === 'UNKNOWN' && (
-          <Alert><AlertDescription>No se ha preguntado al paciente si tiene alergias.</AlertDescription></Alert>
-        )}
-        {missingAddress.length > 0 && (
-          <Alert>
-            <AlertDescription>
-              Falta el domicilio de {missingAddress.map((branch) => branch.name).join(', ')}, que debe ir impreso en {type === 'CONSENT' ? 'los consentimientos' : 'los documentos'}. Se captura en Configuración → Sucursales.
-            </AlertDescription>
-          </Alert>
-        )}
-        <Card>
-          <CardContent>
-            {draft && <SummaryForm {...form} specialty={encounter.specialty.name} initial={draft.values} partial={draft.partial} />}
-            {type === 'CONSENT' && <ConsentIssueForm {...form} templates={consents} minor={isMinor(patient.dateOfBirth, todayIn(me.tenant.timezone))} />}
-            {type !== 'CONSENT' && type !== 'SUMMARY' && (
-              <DocumentForm {...form} type={type} initial={initialText(type, encounter, me.tenant.timezone)} today={todayIn(me.tenant.timezone)} />
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+  const heading = (
+    <>
+      <header>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Nuevo documento</h1>
+        <p className="text-muted-foreground tabular-nums wrap-anywhere">{patient.firstName} {patient.lastName}, consulta del {formatDate(localDateOf(encounter.date, timeZone))}</p>
+      </header>
+      {type === 'PRESCRIPTION' && (
+        <Facts>
+          <Fact label="Alergias">
+            {medical.allergies.length > 0
+              ? <span className="flex flex-wrap gap-1.5 sm:justify-end">{medical.allergies.map(({ id: key, substance, severity }) => <AllergyChip key={key}>{substance}{severity === 'SEVERE' && ', grave'}</AllergyChip>)}</span>
+              : medical.allergyStatus === 'NONE' ? STATUS_TEXT.allergies.NONE : 'No se ha preguntado al paciente'}
+          </Fact>
+        </Facts>
+      )}
+      {missingAddress.length > 0 && (
+        <Alert>
+          <AlertDescription>
+            Falta el domicilio de {missingAddress.map((branch) => branch.name).join(', ')}, que debe ir impreso en {type === 'CONSENT' ? 'los consentimientos' : 'los documentos'}. Se captura en Configuración → Sucursales.
+          </AlertDescription>
+        </Alert>
+      )}
+    </>
   );
+  const form = {
+    encounterId: encounter.id, heading, timeZone, now: new Date().toISOString(), hasAppointment: encounter.appointment !== null,
+    branches: branches.map(({ id: value, name, address, phone }) => ({ id: value, name, address, phone })),
+    letterhead: {
+      clinicName: me.tenant.name, logoUrl: null, patient,
+      provider: { firstName: encounter.provider.firstName, lastName: encounter.provider.lastName, specialty: encounter.specialty.name, licenseNumber: encounter.licenseNumber, degreeInstitution: null },
+    },
+  };
+
+  if (draft) return <SummaryForm {...form} specialty={encounter.specialty.name} initial={draft.values} partial={draft.partial} />;
+  if (type === 'CONSENT') return <ConsentIssueForm {...form} templates={consents} minor={isMinor(patient.dateOfBirth, todayIn(timeZone))} />;
+  if (type === 'SUMMARY') return null;
+  // `key`: al cambiar de tipo se empieza de nuevo
+  return <DocumentForm key={type} {...form} type={type} initial={initialText(type, encounter, timeZone)} today={todayIn(timeZone)} />;
 }
 
 /** Texto de arranque, tomado de la consulta; el médico lo ajusta. */

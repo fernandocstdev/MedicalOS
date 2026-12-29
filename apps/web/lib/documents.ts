@@ -78,7 +78,7 @@ export const formatFolio = (folio: number) => String(folio).padStart(5, '0');
 export const ageAt = (dateOfBirth: string, iso: string) => ageText(dateOfBirth, new Date(iso));
 
 /** `500 mg · Oral · Cada 8 h · 3 días` */
-export const doseText = ({ dose, route, frequency, duration }: PrescriptionItem) => [dose, route, frequency, duration].join(' · ');
+export const doseText = ({ dose, route, frequency, duration }: PrescriptionItem) => [dose, route, frequency, duration].filter(Boolean).join(' · ');
 
 /** Contenido en una línea, para la copia ARCO. */
 export function documentText({ type, content }: DocumentBody): string {

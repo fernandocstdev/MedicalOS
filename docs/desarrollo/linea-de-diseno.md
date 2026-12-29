@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.5** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.6** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -189,7 +189,7 @@ panel lateral. Las tarjetas se separan con su borde.
 
 **Encabezado:** en escritorio no hay; el contenido empieza arriba. En móvil es una fila con menú, logo y buscar.
 
-**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda y pacientes, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
+**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, pacientes, la consulta y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
 y la página actual en `foreground` sobre gris con `rounded-md`. Empieza con el ícono de
 la sección y todo se separa con `ChevronRight`.
 
@@ -301,7 +301,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 | --- | --- |
 | **Pacientes** | Lista y ficha lado a lado, filtro visible, lo importante a la vista, ficha por apartados |
 | **Expediente** | Apartados y pestañas cuando convenga; jerarquía entre antecedentes, diagnósticos, tratamientos y notas; sin mostrar todo a la vez; identificación del paciente siempre visible |
-| **Consultas** | Campos agrupados por contexto, secciones diferenciadas, acciones principales visibles, estado de guardado claro |
+| **Consultas** | La nota al centro y el contexto del paciente a un lado, acciones siempre visibles, estado de guardado claro |
 | **Agenda** | Calendario minimalista, divisiones suaves, citas con el color y el ícono de su estado |
 
 **Pacientes en detalle**
@@ -332,6 +332,28 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - Título y botones en una fila que se queda fija arriba. Abajo, secciones separadas por una línea: a la izquierda su título y
   para qué sirve; a la derecha los campos, en dos columnas. En móvil, una sola.
 - Lo opcional se dice en la etiqueta. Al fallar, se va al primer campo con error o al aviso.
+
+**Consulta**
+
+- **De borde a borde del panel**, sin ruta ni tarjetas: a la izquierda la nota y a la derecha, desde 1280 px, una columna de
+  340 px con el contexto. Cada zona se desplaza por dentro, para tener las alergias a la vista mientras se escribe.
+- **Encabezado fijo:** quién es el paciente, el estado y los botones. En el celular solo se quedan fijos los botones.
+- **Guardado:** a mano. "Guardar" aparece solo con cambios, junto a "Cambios sin guardar"; después se lee la hora. La acción
+  principal es Firmar consulta. Al fallar, se va al primer campo con error o al aviso.
+- **Contexto:** Antes de atender (alergias, medicamentos, enfermedades, estudios sin resultado), Signos vitales y Última consulta.
+  De la última consulta salen la fecha y el médico; **su nota se pide con un botón**, porque cada lectura queda en la bitácora.
+- **Diagnósticos:** renglones sin caja hasta que se usan. "Principal" se elige solo si hay más de uno.
+- **Tomas, adendas y plantillas** se capturan en un panel lateral, sin perder la nota de vista.
+- **Firmada:** los mismos campos en recuadros `muted`, con Imprimir, Emitir documento y Agregar adenda, y arriba la siguiente cita.
+- **Pantallas angostas:** el contexto va debajo de la nota. Para quien no la lee (Enfermería), justo después del paciente.
+  El nombre del paciente es siempre lo primero.
+
+**Emitir un documento**
+
+- Dos columnas iguales: a la izquierda el tipo, los campos y los botones; a la derecha **la hoja como se imprime**, que cambia al
+  escribir. En pantallas angostas, la hoja va debajo.
+- La hoja es el mismo componente del documento emitido (`DocumentPaper`). Lo que se agrega al emitir se avisa.
+- En la receta, las alergias van arriba de los campos. Cambiar de tipo con algo escrito pide confirmar.
 
 **Lista de médicos**
 
@@ -466,6 +488,8 @@ agrega nada solo para que una pantalla parezca más completa.
 | Sección sin tarjeta y recuadro de datos | [`section.tsx`](../../apps/web/components/section.tsx) |
 | Etiqueta de alergias | [`allergy-chip.tsx`](../../apps/web/components/allergy-chip.tsx) |
 | Lista con filtro y detalle al lado | [`patients-panel.tsx`](../../apps/web/app/(clinica)/pacientes/patients-panel.tsx) |
+| Trabajo a la izquierda y contexto del paciente a la derecha | [`encounter-layout.tsx`](../../apps/web/app/(clinica)/consultas/[id]/encounter-layout.tsx) |
+| Hoja de un documento, emitido o en vista previa | [`document-paper.tsx`](../../apps/web/components/document-paper.tsx) |
 | Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-panel.tsx`](../../apps/web/app/(clinica)/agenda/appointment-panel.tsx) |
 | Calendario por horas, mes | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx) |
 | Error de carga | [`load-error.tsx`](../../apps/web/components/load-error.tsx) |

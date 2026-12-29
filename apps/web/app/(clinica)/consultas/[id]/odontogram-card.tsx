@@ -6,9 +6,9 @@ import {
   type DentalCondition, type DentalStatus, type ToothSurface,
 } from '@medicalos/types';
 import { DentalChart, DentalSummary, DentitionPicker } from '@/components/dental-chart';
+import { Section } from '@/components/section';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -46,12 +46,9 @@ export function OdontogramCard({ encounterId, chart: { entries, closed }, canEdi
   const closedHere = closed.filter((entry) => teeth.length === 1 && entry.tooth === tooth);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Odontograma</CardTitle>
-        <CardDescription>{canEdit ? 'Elige una pieza para ver o registrar. Se guarda al momento.' : 'Como quedó en esta consulta. Elige una pieza para ver su detalle.'}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+    <Section title="Odontograma">
+      <div className="flex flex-col gap-5">
+        <p className="-mt-2 text-xs text-muted-foreground">{canEdit ? 'Elige una pieza para ver o registrar. Se guarda al momento.' : 'Como quedó en esta consulta. Elige una pieza para ver su detalle.'}</p>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <DentitionPicker view={view} onChange={(next) => { setView(next); setTeeth([]); }} />
           {canEdit && (
@@ -64,7 +61,7 @@ export function OdontogramCard({ encounterId, chart: { entries, closed }, canEdi
         <DentalChart entries={entries} view={view} selected={teeth} disabled={pending} onSelect={select} />
 
         {teeth.length > 0 && (
-          <section aria-labelledby="tooth-title" className="flex flex-col gap-4 rounded-xl border p-4">
+          <section aria-labelledby="tooth-title" className="flex flex-col gap-4 rounded-xl bg-muted p-4">
             <h3 id="tooth-title" className="font-medium first-letter:uppercase">
               {teeth.length === 1 ? <>Pieza {tooth}<span className="font-normal text-muted-foreground"> · {toothName(tooth)}</span></> : `Piezas ${teeth.join(', ')}`}
             </h3>
@@ -104,8 +101,8 @@ export function OdontogramCard({ encounterId, chart: { entries, closed }, canEdi
             <ul>{closed.map((entry) => <li key={entry.id}><span className="font-medium tabular-nums">{entry.tooth}</span> {entryText(entry)}</li>)}</ul>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 

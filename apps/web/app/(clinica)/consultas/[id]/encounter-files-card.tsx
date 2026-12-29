@@ -3,8 +3,8 @@
 import { useState, useTransition, type FormEvent } from 'react';
 import { CLINICAL_FILE_CATEGORIES } from '@medicalos/types';
 import { FileList, ToothField, toothFrom, UploadForm } from '@/components/patient-files';
+import { Section } from '@/components/section';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { PatientFile } from '@/lib/files';
@@ -24,18 +24,15 @@ interface Props {
 export function EncounterFilesCard({ patientId, encounter, files, unplaced, dental, timeZone }: Props) {
   const { id, specialty: { name, confidential } } = encounter;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Archivos</CardTitle>
-        {confidential && <CardDescription>Confidenciales: solo los ven los profesionales de {name}.</CardDescription>}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <Section title="Archivos">
+      <div className="flex flex-col gap-4">
+        {confidential && <p className="-mt-2 text-xs text-muted-foreground">Confidenciales: solo los ven los profesionales de {name}.</p>}
         <FileList patientId={patientId} files={files} timeZone={timeZone} encounter={{ id, confidential }} empty="Sin archivos en esta consulta." />
         {unplaced.length > 0 && <PlaceForm patientId={patientId} encounterId={id} files={unplaced} dental={dental} confidential={confidential} specialty={name} />}
         <UploadForm patientId={patientId} encounterId={id} categories={CLINICAL_FILE_CATEGORIES} dental={dental}
           hint={confidential ? `Solo lo verán los profesionales de ${name}.` : 'Lo verán Administrador, Médico y Enfermería.'} />
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }
 

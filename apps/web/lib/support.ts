@@ -212,13 +212,13 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       {
         question: '¿La nota se guarda sola?',
         roles: ENCOUNTER_WRITE_ROLES,
-        answer: ['No. Usa “Guardar borrador” mientras escribes; junto al botón se lee si hay cambios sin guardar. Puedes cerrar la consulta y continuarla después, y tus consultas por firmar aparecen en el inicio.'],
+        answer: ['No. En cuanto escribes aparece “Guardar” arriba, junto a “Cambios sin guardar”; al guardar se lee la hora. Puedes cerrar la consulta y continuarla después, y tus consultas por firmar aparecen en el inicio.'],
         keywords: 'autoguardado perder borrador',
       },
       {
         question: '¿Qué pasa al firmar una consulta?',
         roles: ENCOUNTER_WRITE_ROLES,
-        answer: ['Con “Firmar y terminar”, la cita queda como Completada y ya no se pueden cambiar la nota, el formulario, los diagnósticos ni los signos vitales. Sí puedes seguir emitiendo documentos.'],
+        answer: ['Con “Firmar consulta”, la cita queda como Completada y ya no se pueden cambiar la nota, el formulario, los diagnósticos ni los signos vitales. Sí puedes seguir emitiendo documentos.'],
         keywords: 'terminar finalizar cerrar firma',
       },
       {
@@ -230,14 +230,14 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       {
         question: '¿Cómo uso la nota de la consulta anterior?',
         roles: ENCOUNTER_WRITE_ROLES,
-        answer: ['En la nota, elige “Consulta anterior”: marca qué quieres traer (diagnósticos, plan…) y “Agregar a la nota”. Se suma a lo que ya escribiste, sin borrarlo. Aparece si el paciente tiene otra consulta firmada en la misma especialidad.'],
+        answer: ['En “Última consulta”, a un lado de la nota, elige “Usar en la nota”: marca qué quieres traer (diagnósticos, plan…) y “Agregar a la nota”. Se suma a lo que ya escribiste, sin borrarlo. Aparece si el paciente tiene otra consulta firmada en la misma especialidad.'],
         keywords: 'copiar repetir seguimiento reutilizar',
       },
       {
         question: '¿Cómo guardo un texto que uso seguido?',
         roles: ENCOUNTER_WRITE_ROLES,
         answer: [
-          'Escribe la nota, abre “Plantillas”, elige qué textos incluir y ponle un nombre. Para usarla en otra consulta, ábrela ahí mismo y elige “Usar”.',
+          'Escribe la nota, abre “Plantillas” (arriba de la nota), elige qué textos incluir y ponle un nombre. Para usarla en otra consulta, ábrela ahí mismo y elige “Usar”.',
           'Solo tú ves tus plantillas. Antes de guardar, revisa que no tengan datos del paciente. Para cambiar una, guárdala otra vez con el mismo nombre.',
         ],
         keywords: 'plantilla formato predeterminado exploración normal',
@@ -266,7 +266,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       {
         question: '¿Cómo registro los signos vitales?',
         roles: MEDICAL_INFO_ROLES,
-        answer: ['Dentro de la consulta, en “Signos vitales”, elige “Agregar toma”. Enfermería puede hacerlo desde la cita, con el botón “Signos vitales”, antes de que el médico firme.'],
+        answer: ['Dentro de la consulta, en “Signos vitales”, a un lado de la nota, elige “Agregar toma”. Enfermería puede hacerlo desde la cita, con el botón “Signos vitales”, antes de que el médico firme.'],
         keywords: 'presión peso talla temperatura enfermería',
       },
       {
@@ -293,14 +293,14 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       {
         question: '¿Cómo hago una receta, una orden de estudios o una constancia?',
         roles: ENCOUNTER_WRITE_ROLES,
-        answer: ['Dentro de la consulta, en “Documentos”, elige el tipo. Solo los emite el profesional que atiende esa consulta. Todos quedan con folio en la consulta y en la ficha del paciente.'],
+        answer: ['Dentro de la consulta, usa “Emitir documento” y elige el tipo. A un lado ves cómo se va a imprimir. Solo los emite el profesional que atiende esa consulta. Todos quedan con folio en la consulta y en la ficha del paciente.'],
         keywords: 'certificado reposo incapacidad asistencia indicaciones laboratorio',
       },
       {
         question: '¿Cómo hago un consentimiento informado?',
         roles: ENCOUNTER_WRITE_ROLES,
         answer: [
-          'Dentro de la consulta, en “Documentos”, elige “Consentimiento informado”. Parte de un texto de la clínica, ajústalo para el paciente, indica quién firma y emítelo.',
+          'Dentro de la consulta, usa “Emitir documento” y elige “Consentimiento informado”. Parte de un texto de la clínica, ajústalo para el paciente, indica quién firma y emítelo.',
           'Imprímelo y recaba las firmas, también las de los dos testigos. Después abre el documento y sube el archivo en “Documento firmado”; mientras falte, verás “Falta la firma”. Si recepción ya lo escaneó como “Consentimiento firmado” en la ficha, elígelo ahí mismo.',
         ],
         keywords: 'carta firma testigos riesgos cirugía extracción menor tutor',

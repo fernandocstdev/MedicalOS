@@ -84,11 +84,11 @@ export interface EncounterExport extends Pick<EncounterSummary, 'date' | 'status
 
 /** Campos de la nota, en el orden de la nota de evolución (NOM-004). */
 export const NOTE_FIELDS = [
-  { name: 'reason',         label: 'Motivo de consulta',              rows: 2, max: 500,  required: true,  placeholder: '' },
-  { name: 'currentIllness', label: 'Padecimiento actual o evolución', rows: 5, max: 5000, required: true,  placeholder: 'Inicio, síntomas, evolución, tratamientos previos…' },
-  { name: 'physicalExam',   label: 'Exploración física',              rows: 4, max: 5000, required: false, placeholder: '' },
-  { name: 'plan',           label: 'Plan e indicaciones',             rows: 5, max: 5000, required: true,  placeholder: 'Tratamiento, estudios, cuidados y próxima cita' },
-  { name: 'prognosis',      label: 'Pronóstico',                      rows: 2, max: 1000, required: false, placeholder: '' },
+  { name: 'reason',         label: 'Motivo de consulta',              rows: 1, max: 500,  required: true,  placeholder: '' },
+  { name: 'currentIllness', label: 'Padecimiento actual o evolución', rows: 4, max: 5000, required: true,  placeholder: 'Inicio, síntomas, evolución, tratamientos previos…' },
+  { name: 'physicalExam',   label: 'Exploración física',              rows: 3, max: 5000, required: false, placeholder: '' },
+  { name: 'plan',           label: 'Plan e indicaciones',             rows: 4, max: 5000, required: true,  placeholder: 'Tratamiento, estudios, cuidados y próxima cita' },
+  { name: 'prognosis',      label: 'Pronóstico',                      rows: 1, max: 1000, required: false, placeholder: '' },
 ] as const;
 
 export type NoteFieldName = (typeof NOTE_FIELDS)[number]['name'];
@@ -132,8 +132,8 @@ export function vitalRows(vitals: VitalSigns): [string, string][] {
   const bmi = bodyMassIndex(vitals);
   const rows: [string, string | null][] = [
     ['Presión', vitals.systolic === null ? null : `${vitals.systolic}/${vitals.diastolic} mmHg`],
-    ['Frec. cardiaca', vitals.heartRate === null ? null : `${vitals.heartRate} lpm`],
-    ['Frec. respiratoria', vitals.respiratoryRate === null ? null : `${vitals.respiratoryRate} rpm`],
+    ['Frecuencia cardiaca', vitals.heartRate === null ? null : `${vitals.heartRate} lpm`],
+    ['Frecuencia respiratoria', vitals.respiratoryRate === null ? null : `${vitals.respiratoryRate} rpm`],
     ['Temperatura', vitals.temperatureC === null ? null : `${vitals.temperatureC} °C`],
     ['Saturación', vitals.spo2 === null ? null : `${vitals.spo2} %`],
     ['Glucosa', vitals.glucose === null ? null : `${vitals.glucose} mg/dL`],
