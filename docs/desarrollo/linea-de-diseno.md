@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.2** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.3** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -67,7 +67,7 @@ No se inventan otros blancos o grises ni se agregan sombras para separar niveles
 | --- | --- |
 | La consulta en curso | Botones, ni siquiera el principal: van en negro |
 | La línea de la hora actual y el día de hoy en el mes pequeño | Enlaces: se reconocen por el subrayado (`link`) |
-| La línea y los puntos de la gráfica del inicio; en las demás, el último dato | La línea o las barras de las otras gráficas: van en negro |
+| La línea, el área y el punto de la gráfica del inicio; en las demás, el último dato | La línea o las barras de las otras gráficas: van en negro |
 | El anillo de foco | Pestañas, filtros y opciones elegidas |
 | "Tratamiento" en el odontograma | Íconos, títulos, fondos y adornos |
 
@@ -276,8 +276,9 @@ Prioriza citas del día, próximas consultas, pacientes pendientes, ingresos, pa
 - **Acciones:** a lo más dos botones junto al saludo; el principal, en negro.
 - **Sin tarjetas:** a las secciones las separa el espacio, y a las cifras, una línea vertical (`Figures`): etiqueta, cifra de
   20 px y una nota. Solo llevan recuadro `muted` los datos del paciente.
-- **Gráfica** (`DayChart`): línea azul con un punto por día u hora, directo sobre el panel blanco. El punto de ahora es más grande. Arriba se
-  lee el total y, al señalar un punto, el suyo. Quien ve reportes tiene los últimos 30 días (cobrado y citas); los demás, las citas de hoy por hora.
+- **Gráfica** (`DayChart`): línea azul de 2.5 px con un área que se desvanece, directo sobre el panel blanco y sin líneas
+  guía. Un solo punto con su línea vertical marca lo de ahora o lo que se señala; arriba, un recuadro `muted` da su cifra y, por día,
+  el cambio contra una semana antes. El recuadro tiene su propio espacio y nunca tapa la línea. El total va junto al título. Quien ve reportes tiene los últimos 30 días (cobrado y citas); los demás, las citas de hoy por hora.
 - **Lista del día:** elegir una cita la muestra en la columna derecha; en pantallas angostas, abre la cita. La elegida va con fondo gris.
 - **Paciente:** hora, estado, motivo, médico y teléfono. Las alergias y los antecedentes **se piden con un botón**: cada lectura
   queda en la bitácora, y el inicio se actualiza solo. Quien da consulta la inicia desde ahí.
