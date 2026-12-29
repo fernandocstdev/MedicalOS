@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { specialtyKey } from '@medicalos/types';
 import { describe, expect, it } from 'vitest';
 import { BASE_FORMS } from './base-forms';
-import { formChangesSchema, formDefinitionSchema, type FormDefinition } from './form';
+import { formChangesSchema, formDefinitionSchema, publishFormSchema, type FormDefinition } from './form';
 
 const DEFINITION: FormDefinition = { sections: [{ title: 'A', fields: [
   { type: 'text', key: 'note', label: 'Nota', max: 5 },
@@ -44,6 +44,24 @@ describe('formDefinitionSchema', () => {
     const [section] = DEFINITION.sections;
     expect(formDefinitionSchema.safeParse({ sections: [section, section] }).success).toBe(false);
     expect(formDefinitionSchema.safeParse({ sections: [{ title: 'A', fields: [{ type: 'number', key: 'x', label: 'X', min: 5, max: 1, decimals: 0 }] }] }).success).toBe(false);
+  });
+});
+
+describe('publishFormSchema', () => {
+  const issues = (fields: object[], title = 'A') => publishFormSchema.safeParse({ version: 0, definition: { sections: [{ title, fields }] } })
+    .error?.issues.map(({ path, message }) => `${path.slice(1).join('.')}: ${message}`);
+
+  it('un campo nuevo va sin clave', () => {
+    expect(issues([{ type: 'boolean', label: 'Fuma' }, { type: 'boolean', label: 'Bebe' }])).toBeUndefined();
+  });
+
+  it('dice en qué campo está cada error', () => {
+    expect(issues([{ type: 'boolean', label: ' ' }], '')).toEqual(['sections.0.title: Requerido', 'sections.0.fields.0.label: Requerido']);
+    expect(issues([{ type: 'number', label: 'X', min: 5, max: 1, decimals: 0 }])).toEqual(['sections.0.fields.0.max: Debe ser mayor que el mínimo']);
+    expect(issues([{ type: 'number', label: 'X', min: undefined, max: 1, decimals: 0 }])).toEqual(['sections.0.fields.0.min: Escribe un número']);
+    expect(issues([{ type: 'select', label: 'X', options: ['A'] }])).toEqual(['sections.0.fields.0.options: Escribe al menos dos opciones']);
+    expect(issues([{ type: 'select', label: 'X', options: ['A', 'A'] }])).toEqual(['sections.0.fields.0.options: Hay opciones repetidas']);
+    expect(issues([])).toEqual(['sections.0.fields: Agrega al menos un campo']);
   });
 });
 

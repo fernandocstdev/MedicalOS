@@ -7,8 +7,9 @@
     clínica, y la API publica sola sus versiones nuevas. Así no hace falta un script por schema. `base_version` distingue
     las que modificó la clínica, que no se actualizan.
   - La versión vigente es la de número más alto; no hay `current_version_id`.
-  - Quedan para cuando se usen: el tipo `date`, el tipo `component`, quién publicó la versión y el rechazo de claves
-    reutilizadas, que llega con el editor (en las de fábrica lo cuida quien las escribe).
+  - Quedan para cuando se usen: el tipo `date`, el tipo `component`, y quién publicó la versión (está en la bitácora).
+  - El editor no guarda borradores: al guardar se publica la versión. Rechaza reutilizar una clave con otro tipo, unidad o
+    escala; en las de fábrica lo cuida quien las escribe.
 
 ## Contexto
 

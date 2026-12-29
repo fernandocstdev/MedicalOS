@@ -1,7 +1,8 @@
 'use client';
 
 import { PlusIcon, XIcon } from 'lucide-react';
-import { useEffect, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
+import { SpecialtyFields } from '@/components/specialty-fields';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -14,8 +15,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { NOTE_FIELDS, type Diagnosis, type EncounterNote, type NoteFieldName } from '@/lib/encounters';
 import { formChangesBetween, toFormInputs, type EncounterForm, type FormInputs } from '@/lib/specialty-form';
+import { useUnsavedWarning } from '@/lib/use-unsaved-warning';
 import { saveNote, signNote, type NoteChanges, type NoteResult } from '../actions';
-import { SpecialtyFields } from './specialty-fields';
 
 type Values = Record<NoteFieldName, string>;
 interface Draft { values: Values; diagnoses: Diagnosis[]; form: FormInputs }
@@ -48,24 +49,7 @@ export function NoteForm({ encounterId, note, form, specialty }: { encounterId: 
   const [pending, startTransition] = useTransition();
   const dirty = Object.keys(changesBetween(saved, current)).length > 0;
 
-  // Salir con cambios sin guardar pide confirmación: al cerrar o recargar, y al seguir un enlace de la app
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    const confirmLink = (event: MouseEvent) => {
-      const link = (event.target as Element).closest?.('a[href]');
-      if (!link || link.getAttribute('href')!.startsWith('#') || event.metaKey || event.ctrlKey) return;
-      if (window.confirm('La nota tiene cambios sin guardar. ¿Salir sin guardarlos?')) return;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    window.addEventListener('beforeunload', warn);
-    document.addEventListener('click', confirmLink, true);
-    return () => {
-      window.removeEventListener('beforeunload', warn);
-      document.removeEventListener('click', confirmLink, true);
-    };
-  }, [dirty]);
+  useUnsavedWarning(dirty, 'La nota tiene cambios sin guardar. ¿Salir sin guardarlos?');
 
   const run = (next: 'save' | 'sign') => {
     setTask(next);

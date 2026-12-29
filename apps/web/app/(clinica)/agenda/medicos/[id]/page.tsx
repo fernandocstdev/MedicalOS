@@ -5,7 +5,7 @@ import { canManageSchedule, hasRole, PROVIDER_ADMIN_ROLES } from '@medicalos/typ
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { doctorName, WEEK_DAYS, type ProviderDetail } from '@/lib/agenda';
+import { doctorName, WEEK_DAYS, type SpecialtyOption, type ProviderDetail } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { activeBranches, placeLabel, usesPlaces, type Branch } from '@/lib/branches';
 import { formatDuration, formatPrice, servicesOf, type Service } from '@/lib/services';
@@ -28,7 +28,7 @@ export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id
   const { id } = await props.params;
   const [me, provider, branches, services, specialties] = await Promise.all([
     getMe(), loadProvider(id), apiFetch<Branch[]>('/branches'), apiFetch<Service[]>('/services'),
-    apiFetch<{ name: string }[]>('/specialties'),
+    apiFetch<SpecialtyOption[]>('/specialties'),
   ]);
   const offered = servicesOf(services, provider.id);
   const showPlaces = usesPlaces(activeBranches(branches));
@@ -116,10 +116,16 @@ export default async function ProviderPage(props: PageProps<'/agenda/medicos/[id
 
         {isAdmin && (
           <Card>
-            <CardHeader><CardTitle>Perfil</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle>Perfil</CardTitle>
+              <CardDescription>
+                Los campos de la consulta dependen de la especialidad. Se cambian en{' '}
+                <Link href="/configuracion/formularios" className="text-primary hover:underline">Configuración → Formularios</Link>.
+              </CardDescription>
+            </CardHeader>
             <CardContent>
               <ProviderProfileForm action={updateProvider.bind(null, provider.id, profile)} initial={profile}
-                specialties={specialties.map(({ name }) => name)} />
+                specialties={specialties} />
             </CardContent>
           </Card>
         )}

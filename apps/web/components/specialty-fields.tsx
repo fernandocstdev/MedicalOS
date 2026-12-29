@@ -24,8 +24,8 @@ export function SpecialtyFields({ title, definition, values, disabled, error, on
         <h3 id="specialty-form" className="font-medium">{title}</h3>
         <p className="text-sm text-muted-foreground">Llena solo lo que aplique a esta consulta.</p>
       </div>
-      {definition.sections.map((section) => (
-        <fieldset key={section.title} disabled={disabled} className="min-w-0">
+      {definition.sections.map((section, index) => (
+        <fieldset key={index} disabled={disabled} className="min-w-0">
           <legend className="mb-3 text-sm font-medium text-muted-foreground">{section.title}</legend>
           <div className="grid items-start gap-x-4 gap-y-5 sm:grid-cols-2">
             {section.fields.map((field) => (

@@ -269,8 +269,9 @@ La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especiali
   por apartado.
 
 ### `form_templates`, `form_template_versions`, `form_responses`
-El formulario propio de cada especialidad ([ADR 0007](../adr/0007-formularios-por-especialidad.md)). Hoy lo tienen
-medicina general, nutrición y psicología; las demás atienden solo con la nota.
+El formulario propio de cada especialidad ([ADR 0007](../adr/0007-formularios-por-especialidad.md)). De fábrica lo
+tienen medicina general, nutrición y psicología; el administrador los cambia, o crea el de otra especialidad, en
+Configuración → Formularios. Sin formulario se atiende solo con la nota.
 
 - Los de fábrica viven en código
   ([`base-forms.ts`](../../packages/@medicalos/validations/src/base-forms.ts)). La API los copia a la clínica la
@@ -280,6 +281,10 @@ medicina general, nutrición y psicología; las demás atienden solo con la nota
   siempre se lee con las etiquetas y opciones con que se capturó.
 - La consulta recibe la versión vigente al abrirse y la conserva mientras es borrador. Firmada, el mismo trigger de
   los signos vitales congela la respuesta.
+- El editor publica una versión nueva con `base_version` vacía; volver al de fábrica publica otra copia de este. Dejar
+  de usarlo solo apaga `is_active`.
+- Una clave significa lo mismo en todas las versiones: la API rechaza reutilizarla con otro tipo, unidad o escala. A los
+  campos nuevos de la clínica les pone una propia (`c_…`), que no choca con las de fábrica.
 - `data` guarda solo lo contestado, por clave. La base no conoce su forma: la valida la API con `formChangesSchema`.
 
 ### `clinical_documents`
@@ -328,7 +333,7 @@ Bitácora append-only. Ver [auditoría](auditoria.md).
 
 ## Fuera del modelo por ahora
 
-Editor de formularios por clínica, odontograma, archivos por consulta y facturas.
+Odontograma, archivos por consulta y facturas.
 
 ## Tipos duplicados
 

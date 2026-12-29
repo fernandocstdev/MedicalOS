@@ -71,6 +71,9 @@ export const WEEK_DAYS = [
 export const initials = ({ firstName, lastName }: { firstName: string; lastName: string }) =>
   `${[...firstName][0] ?? ''}${[...lastName][0] ?? ''}`.toUpperCase();
 
+/** Especialidad del catálogo de la clínica. `hasForm`: su consulta tiene campos propios. */
+export interface SpecialtyOption { id: string; name: string; confidential: boolean; hasForm: boolean }
+
 export const doctorName = (provider: Pick<Provider, 'firstName' | 'lastName'>) =>
   `${provider.firstName} ${provider.lastName}`;
 

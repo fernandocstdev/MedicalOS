@@ -7,7 +7,7 @@ import { CLINIC_SETTINGS_ROLES, hasRole } from '@medicalos/types';
 import { OnboardingShell, StepActions, StepHeading, StepNav } from '@/components/onboarding-shell';
 import { LinkCard } from '@/components/option-card';
 import { Button } from '@/components/ui/button';
-import { doctorName, type Provider, type ProviderDetail, type ScheduleInterval } from '@/lib/agenda';
+import { doctorName, type SpecialtyOption, type Provider, type ProviderDetail, type ScheduleInterval } from '@/lib/agenda';
 import { ApiError, apiFetch, isRootPortal } from '@/lib/api-client';
 import { activeBranches, usesPlaces, type Branch } from '@/lib/branches';
 import { SETUP_STEPS, setupHref, type Onboarding, type SetupSlug } from '@/lib/onboarding';
@@ -110,7 +110,7 @@ const STEPS: Record<(typeof SETUP_STEPS)[number]['slug'], (me: Me, links: StepLi
   },
 
   consulta: async (_me, { back = setupHref('consultorio'), next }) => {
-    const [providers, specialties] = await Promise.all([apiFetch<Provider[]>('/providers'), apiFetch<{ name: string }[]>('/specialties')]);
+    const [providers, specialties] = await Promise.all([apiFetch<Provider[]>('/providers'), apiFetch<SpecialtyOption[]>('/specialties')]);
     if (providers.length > 0) {
       return {
         title: 'Médicos', description: 'Ya puedes definir su horario de atención.',
@@ -135,7 +135,7 @@ const STEPS: Record<(typeof SETUP_STEPS)[number]['slug'], (me: Me, links: StepLi
       title: '¿Das consulta?', description: 'Con tu perfil abrimos tu agenda y tus datos salen en recetas y constancias.',
       content: (
         <ConsultChoice backHref={back} nextHref={skipHref}>
-          <ProviderProfileForm action={createOwnProvider} specialties={specialties.map(({ name }) => name)} submitLabel="Guardar y continuar"
+          <ProviderProfileForm action={createOwnProvider} specialties={specialties} submitLabel="Guardar y continuar"
             nav={<StepNav backHref={back} skipHref={skipHref} />} />
         </ConsultChoice>
       ),
