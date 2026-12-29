@@ -94,6 +94,14 @@ export const formatLongDate = (date: string) =>
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
   });
 
+const isThisYear = (date: string) => date.startsWith(`${new Date().getFullYear()}-`);
+
+/** `2026-12-08` → `martes 8 de diciembre`; con el año solo si no es el actual. */
+export const formatDay = (date: string) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString('es-MX', {
+    weekday: 'long', day: 'numeric', month: 'long', ...(isThisYear(date) ? {} : { year: 'numeric' }), timeZone: 'UTC',
+  }).replace(',', '');
+
 /** Instante ISO → `09:30` en la hora de la clínica. */
 export const formatTime = (iso: string, timeZone: string) =>
   new Date(iso).toLocaleTimeString('es-MX', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -175,9 +183,6 @@ export const formatAppointmentDate = (iso: string, timeZone: string) =>
 /** Primera letra en mayúscula: las fechas de `toLocale*` en español empiezan en minúscula. */
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Citas de un día (`GET /appointments/days`), sin contar las canceladas. */
-export interface DayCount { date: string; count: number }
-
 /** Días de las semanas completas (lunes a domingo) que cubren un mes `AAAA-MM`: de 28 a 42. */
 export function monthDays(month: string): string[] {
   const days: string[] = [];
@@ -192,16 +197,16 @@ export function shiftMonth(date: string, months: number): string {
   return new Date(Date.UTC(year, month - 1 + months, Math.min(day, last))).toISOString().slice(0, 10);
 }
 
-/** `2026-12` → `diciembre de 2026` */
+/** `2026-12` → `diciembre 2026` */
 export const formatMonth = (month: string) =>
-  new Date(`${month}-01T12:00:00Z`).toLocaleDateString('es-MX', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  new Date(`${month}-01T12:00:00Z`).toLocaleDateString('es-MX', { month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' de ', ' ');
 
-/** `21 al 27 de diciembre de 2026`, o `28 de diciembre al 3 de enero de 2027` si cruza de mes. */
+/** `21 a 25 dic`, o `28 dic a 1 ene` si cruza de mes; con el año solo si no es el actual. */
 export function formatWeek(from: string, to: string): string {
-  const format = (date: string, options: Intl.DateTimeFormatOptions) =>
-    new Date(`${date}T12:00:00Z`).toLocaleDateString('es-MX', { ...options, timeZone: 'UTC' });
-  const start = format(from, from.slice(0, 7) === to.slice(0, 7) ? { day: 'numeric' } : { day: 'numeric', month: 'long' });
-  return `${start} al ${format(to, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  const day   = (date: string) => Number(date.slice(8));
+  const month = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('es-MX', { month: 'short', timeZone: 'UTC' }).replace('.', '');
+  const start = from.slice(0, 7) === to.slice(0, 7) ? day(from) : `${day(from)} ${month(from)}`;
+  return `${start} a ${day(to)} ${month(to)}${isThisYear(from) ? '' : ` ${to.slice(0, 4)}`}`;
 }
 
 /**

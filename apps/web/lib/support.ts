@@ -74,7 +74,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         roles: AGENDA_ROLES,
         answer: [
           [
-            'En la agenda, elige un espacio libre del calendario o el botón “Agendar cita”.',
+            'En la agenda, usa el botón “Agendar cita” o elige un espacio libre en la vista Semana.',
             'Selecciona médico, fecha y, si aplica, servicio. La cita dura lo que dura el servicio.',
             'Elige el horario y busca al paciente.',
             'Agrega el motivo, si lo quieres registrar, y guarda.',
@@ -98,7 +98,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         question: '¿Cómo cambio una cita de día, hora o médico?',
         roles: AGENDA_ROLES,
         answer: [
-          'Elige la cita en el calendario y después “Reprogramar”. La cita vuelve a quedar como Programada, así que confirma el nuevo horario con el paciente.',
+          'Elige la cita en la agenda y después “Cambiar horario”. La cita vuelve a quedar como Programada, así que confirma el nuevo horario con el paciente.',
           'Solo se puede reprogramar antes de registrar la llegada. Las citas no se mueven arrastrándolas.',
         ],
         keywords: 'mover reagendar editar modificar',

@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.3** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.4** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -336,24 +336,22 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 
 **Agenda en detalle**
 
-- **Sin marcos:** el calendario va directo sobre el panel, sin tarjeta. Solo hay líneas horizontales suaves (las horas o las
-  semanas); nada de divisiones verticales. Los controles se distinguen por su fondo `muted`, no por un borde.
-- Arriba, el periodo, la vista (Día, Semana, Mes y, si hay, Consultorios) y los filtros; abajo, el calendario. Es la única
-  pantalla que se ensancha más que las demás.
-- Junto al título va una hoja de calendario con la fecha (decorativa; no sale en móvil).
-- Abre en la semana. En pantallas angostas, el día de hoy queda a la vista.
-- **Cita:** el aspecto de su [estado](#25-estados), con el nombre y su ícono; la etiqueta
-  completa aparece si cabe. Mientras su detalle está abierto lleva anillo negro.
-- **Detalle de la cita:** el clic lo abre en un panel a la derecha (en móvil, desde abajo), en cualquier vista: paciente,
-  estado, horario, médico, motivo y teléfono. Abajo, una acción principal a todo el ancho y las demás en dos
-  columnas con ícono; cancelar va en `destructive` y pide confirmación. La página completa queda en "Cita completa".
+- **De borde a borde del panel**, sin ruta ni pestañas: a la izquierda la vista y a la derecha, desde 1280 px, el detalle de la
+  cita elegida, separados por una línea. Cada zona se desplaza por dentro.
+- **Encabezado de una fila:** periodo de 16 px, flechas, Hoy (solo fuera del periodo actual), Día, Semana y Mes, y Agendar cita.
+- **Filtros** (médico, sucursal, acomodo del día) y el enlace a Médicos, en una segunda fila; solo sale si hay algo que elegir.
+  Con un solo médico, Médicos es un ícono del encabezado.
+- **Día** (la inicial): lista con hora, paciente, motivo y estado. Al lado, la ficha para atender: motivo, antes de atender,
+  consultas anteriores y datos de la cita. Las alergias, los antecedentes y las consultas **se piden con un botón**: cada lectura queda en la bitácora.
+- **Acomodo del día:** con varios médicos o consultorios, también por columnas, con la rejilla de la semana.
+- **Semana:** una hora mide 100 px, con una línea suave por hora y por columna. Fuera de horario, gris; un día sin horario dice "Sin consulta".
+- **Mes:** solo cuántas citas hay cada día. Toda la celda lleva a ese día.
+- **Cita en la rejilla:** el color de su [estado](#25-estados), nombre con ícono, hora y motivo. La elegida va en negro; en la lista, con fondo gris.
+- **Al abrir** se muestra una cita: de hoy, quien espera, si no quien sigue.
+- **Detalle en Semana y Mes:** paciente, estado, datos en un recuadro `muted`, la acción principal, Cambiar horario y las demás
+  con ícono. Cancelar va en `destructive` y pide confirmación. En pantallas angostas, este detalle se abre en un panel (en móvil, desde abajo).
 - **Espacio libre:** en blanco; se revela al pasar el cursor o con el teclado. Con el dedo se ve siempre, discreto.
-- **Hoy:** en semana, subrayado en `foreground`; en mes, el número en un círculo negro. La hora actual es una línea
-  `brand` de lado a lado con la hora en su columna.
-- **Columna izquierda** (desde 1280 px, menos en mes), en dos tarjetas: el mes para saltar de fecha, con un punto en los días con citas, y las
-  siguientes citas por atender.
-- **Mes:** hasta tres citas por día (cuatro si solo sobra una) y "+N más", con el color y el ícono de su estado. El
-  resto de la celda lleva a ese día. En móvil queda solo cuántas hay.
+- **Hoy:** el número en un círculo negro. La hora actual es una línea `brand` con un punto, solo en la columna de hoy.
 
 ## 11. Estados e interacción
 
@@ -450,8 +448,8 @@ agrega nada solo para que una pantalla parezca más completa.
 | Fila de una lista que se abre completa | [`row-link.tsx`](../../apps/web/components/row-link.tsx) |
 | Estatus de un paciente, de un médico | [`patient-status.tsx`](../../apps/web/components/patient-status.tsx), [`provider-status.tsx`](../../apps/web/components/provider-status.tsx) |
 | Buscador con filtros en un menú | [`patient-search.tsx`](../../apps/web/app/(clinica)/pacientes/patient-search.tsx) |
-| Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-sheet.tsx`](../../apps/web/app/(clinica)/agenda/appointment-sheet.tsx) |
-| Calendario por horas, mes, mes pequeño | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx), [`mini-calendar.tsx`](../../apps/web/app/(clinica)/agenda/mini-calendar.tsx) |
+| Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-panel.tsx`](../../apps/web/app/(clinica)/agenda/appointment-panel.tsx) |
+| Calendario por horas, mes | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx) |
 | Error de carga | [`load-error.tsx`](../../apps/web/components/load-error.tsx) |
 | Botones, inputs, tarjetas, tablas, diálogos | [`components/ui`](../../apps/web/components/ui) |
 

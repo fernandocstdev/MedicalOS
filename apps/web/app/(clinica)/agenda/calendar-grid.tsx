@@ -1,11 +1,11 @@
 import { PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { APPOINTMENT_STATUS_LABELS } from '@medicalos/types';
-import { APPOINTMENT_STATUS_STYLES, AppointmentStatusChip } from '@/components/appointment-status';
+import { APPOINTMENT_STATUS_STYLES } from '@/components/appointment-status';
 import { formatTime, minutesOf, minutesOfDay, type Appointment, type ScheduleBlock } from '@/lib/agenda';
 import { cn } from '@/lib/utils';
 import { NowLine } from './now-line';
-import { AppointmentLink } from './appointment-sheet';
+import { AppointmentLink } from './appointment-panel';
 
 /** Espacio libre con el médico que lo ofrece (en la vista por consultorio, una columna mezcla médicos). */
 export interface CalendarSlot {
@@ -19,7 +19,7 @@ export interface CalendarColumn {
   key:          string;
   title:        string;
   subtitle?:    string;
-  /** Vista de semana: número del día, grande y con enlace a su vista */
+  /** Vista de semana: número del día, con enlace a su vista */
   day?:         { number: number; href: string };
   /** Resalta el día en la vista de semana */
   isToday:      boolean;
@@ -40,12 +40,12 @@ interface Props {
   columns:  CalendarColumn[];
   timeZone: string;
   now:      Date;
-  /** Segunda línea de cada cita (consultorio, o médico en la vista por consultorio) */
+  /** Tercera línea de cada cita, si cabe (consultorio, o médico en la vista por consultorio) */
   describe?: (appointment: Appointment) => string | undefined;
 }
 
-/** Alto de un minuto en px: una consulta de 30 min mide 42 px. */
-const PX_PER_MINUTE = 1.4;
+/** Alto de un minuto en px: una hora mide 100 px. */
+const PX_PER_MINUTE = 100 / 60;
 /** Alto mínimo de una cita o espacio libre para que se lea y se pueda tocar. */
 const MIN_BLOCK_PX = 21;
 /** Las medidas se calculan en px y se pintan en rem, para que crezcan con el tamaño de letra del navegador. */
@@ -84,8 +84,8 @@ function pxPerMinute(columns: CalendarColumn[]) {
 
 /**
  * Calendario por columnas (días de un médico, médicos de un día o consultorios de una sucursal) sobre una rejilla de horas.
- * Sin divisiones verticales: solo las horas. Fuera de horario en gris; bloqueos rayados; espacios libres como enlaces para agendar;
- * citas con el color de su estado. Las canceladas no se dibujan (liberan el espacio).
+ * Una línea suave por hora y por columna. Fuera de horario en gris; bloqueos rayados; espacios libres como enlaces para agendar;
+ * citas con el color de su estado; la elegida, en negro. Las canceladas no se dibujan (liberan el espacio).
  */
 export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
   const range  = visibleRange(columns, timeZone);
@@ -103,22 +103,22 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
   // Todo lleva su celda explícita: la línea de la hora actual cruza la fila completa por encima
   return (
     // Se desplaza por dentro para que los títulos de las columnas y las horas queden siempre a la vista
-    <div data-calendar-scroll className="relative max-h-[85svh] min-w-0 scroll-pt-20 scroll-pl-14 overflow-auto">
+    <div data-calendar-scroll className="relative min-h-0 min-w-0 flex-1 scroll-pt-14 scroll-pl-14 overflow-auto max-xl:max-h-[85svh]">
       <div className="grid min-w-fit" style={{ gridTemplateColumns: `3.5rem repeat(${columns.length}, minmax(${columns[0]?.day ? '7rem' : '9rem'}, 1fr))` }}>
-        <div className="sticky top-0 left-0 z-40 border-b border-border/70 bg-panel" style={{ gridArea: '1 / 1' }} />
+        <div className="sticky -top-px left-0 z-40 border-b bg-panel" style={{ gridArea: '1 / 1' }} />
         {columns.map((column, index) => (
           <div key={column.key} data-today={(column.day && column.isToday) || undefined} title={column.subtitle ? `${column.title} · ${column.subtitle}` : column.title} style={{ gridArea: `1 / ${index + 2}` }}
-            className={cn('sticky top-0 z-30 flex flex-col justify-center border-b border-border/70 bg-panel px-2 py-2.5 text-center', column.day && column.isToday && 'shadow-[inset_0_-2px_0_var(--foreground)]')}>
+            className="sticky -top-px z-30 flex min-h-11 flex-col items-center justify-center border-b bg-panel px-2 py-1.5 text-center">
             {column.day ? (
               <Link href={column.day.href} aria-label={`Ver ${column.title}`} aria-current={column.isToday ? 'date' : undefined}
-                className={cn('mx-auto flex flex-col items-center rounded-lg px-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', !column.isToday && 'text-muted-foreground')}>
-                <span className="text-lg leading-6 font-semibold tracking-[-0.02em] tabular-nums">{column.day.number}</span>
-                <span className="text-xs">{column.title.split(' ')[0]}</span>
+                className={cn('flex items-center gap-1.5 rounded-lg px-2 py-0.5 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', !column.isToday && 'text-muted-foreground')}>
+                {column.title.split(' ')[0]}
+                <span className={cn('flex size-6 items-center justify-center rounded-full font-medium text-foreground tabular-nums', column.isToday && 'bg-primary text-primary-foreground')}>{column.day.number}</span>
               </Link>
             ) : (
-              <span className="line-clamp-2 text-sm font-medium wrap-anywhere">{column.title}</span>
+              <span className="line-clamp-2 font-medium wrap-anywhere">{column.title}</span>
             )}
-            {column.subtitle && <div className="truncate text-xs text-muted-foreground">{column.subtitle}</div>}
+            {column.subtitle && <div className="max-w-full truncate text-xs text-muted-foreground">{column.subtitle}</div>}
           </div>
         ))}
 
@@ -134,16 +134,18 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
           const date = column.date;
           const active = column.appointments.filter((appointment) => appointment.status !== 'CANCELLED');
           return (
-            <div key={column.key} className="relative bg-muted/50" style={{ height, gridArea: `2 / ${index + 2}` }}>
-              {/* -left-px: tapa la rendija que deja el redondeo entre columnas */}
+            <div key={column.key} className="relative border-l border-border/70 bg-muted" style={{ height, gridArea: `2 / ${index + 2}` }}>
               {column.schedule.map((window, index) => (
-                <div key={`${window.startTime}-${index}`} className="absolute right-0 -left-px bg-panel"
+                <div key={`${window.startTime}-${index}`} className="absolute inset-x-0 bg-panel"
                   style={{ top: rem(top(minutesOf(window.startTime))), height: rem(span(minutesOf(window.startTime), minutesOf(window.endTime))) }} />
               ))}
 
               {hours.slice(1).map((minutes) => (
-                <div key={minutes} aria-hidden className="absolute right-0 -left-px border-t border-border/60" style={{ top: rem(top(minutes)) }} />
+                <div key={minutes} aria-hidden className="absolute inset-x-0 border-t border-border/70" style={{ top: rem(top(minutes)) }} />
               ))}
+
+              {column.schedule.length === 0 && column.blocks.length === 0 && active.length === 0 && <p className="absolute inset-x-1 top-5 text-center text-xs text-muted-foreground">Sin consulta</p>}
+              {column.showNow && <NowLine now={now.toISOString()} timeZone={timeZone} start={range.start} end={range.end} pxPerMinute={scale} />}
 
               {column.blocks.map((block) => {
                 const start = clamp(block.startsAt, date, range.start);
@@ -191,38 +193,31 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                 const time   = `${formatTime(appointment.startsAt, timeZone)}–${formatTime(appointment.endsAt, timeZone)}`;
                 const name   = `${appointment.patient.firstName} ${appointment.patient.lastName}`;
                 const detail = describe?.(appointment);
+                const about  = [formatTime(appointment.startsAt, timeZone), appointment.reason].filter(Boolean).join(' ');
                 const { icon: StatusIcon, block } = APPOINTMENT_STATUS_STYLES[appointment.status];
-                const showChip = blockH >= (detail ? 80 : 66);
                 return (
                   <AppointmentLink key={appointment.id} appointment={appointment}
-                    title={[name, time, APPOINTMENT_STATUS_LABELS[appointment.status], detail].filter(Boolean).join(' · ')}
+                    title={[name, time, appointment.reason, APPOINTMENT_STATUS_LABELS[appointment.status], detail].filter(Boolean).join(' · ')}
                     aria-label={`${name}, ${time}, ${APPOINTMENT_STATUS_LABELS[appointment.status]}`}
                     className={cn(
-                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg px-2.5 text-left text-foreground transition-[filter] duration-150 outline-none hover:brightness-[0.97] dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-ring data-selected:ring-2 data-selected:ring-foreground',
-                      blockH >= 56 ? 'py-1.5' : 'justify-center',
-                      block,
+                      'absolute inset-x-1 z-10 flex flex-col overflow-hidden rounded-lg px-2 text-left text-xs leading-4 transition-[filter] duration-150 outline-none hover:brightness-[0.97] dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+                      blockH >= 44 ? 'py-1.5' : 'justify-center',
+                      block, 'xl:data-selected:border-primary xl:data-selected:bg-primary xl:data-selected:text-primary-foreground',
                     )}
                     style={{ top: rem(top(start) + 1), height: rem(blockH) }}>
                     {/* shrink-0: en un bloque bajo, flex encogería el renglón y cortaría el nombre */}
-                    <span className={cn('flex shrink-0 items-center gap-1 font-medium', blockH >= 24 ? 'text-[13px] leading-[1.125rem]' : 'text-xs leading-4')}>
+                    <span className="flex shrink-0 items-center gap-1 font-medium">
                       <span className="min-w-0 flex-1 truncate">{name}</span>
-                      {!showChip && <StatusIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />}
+                      <StatusIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
                     </span>
-                    {blockH >= 38 && <span className="shrink-0 truncate text-xs tabular-nums">{time}</span>}
-                    {detail && blockH >= 60 && <span className="shrink-0 truncate text-xs">{detail}</span>}
-                    {showChip && <AppointmentStatusChip status={appointment.status} className="shrink-0 self-start bg-transparent px-0 text-current" />}
+                    {blockH >= 36 && <span className="shrink-0 truncate tabular-nums">{about}</span>}
+                    {detail && blockH >= 60 && <span className="shrink-0 truncate">{detail}</span>}
                   </AppointmentLink>
                 );
               })}
             </div>
           );
         })}
-
-        {columns.some((column) => column.showNow) && (
-          <div className="pointer-events-none relative" style={{ gridRow: 2, gridColumn: '1 / -1' }}>
-            <NowLine now={now.toISOString()} timeZone={timeZone} start={range.start} end={range.end} pxPerMinute={scale} />
-          </div>
-        )}
       </div>
     </div>
   );

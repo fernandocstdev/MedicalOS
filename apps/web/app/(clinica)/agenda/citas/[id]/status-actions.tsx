@@ -36,11 +36,11 @@ interface Props {
   today:   boolean;
   /** Quien la ve es el médico de la cita: la consulta se inicia desde su propio botón, no desde aquí */
   ownEncounter: boolean;
-  /** Con más acciones (enlaces), todas van en dos columnas con ícono y la principal arriba, a todo el ancho */
+  /** Con más acciones (enlaces), todas van en columnas con ícono, según quepan, y la principal arriba, a todo el ancho */
   children?: ReactNode;
 }
 
-/** Acción de la lista en dos columnas. */
+/** Acción de la lista en columnas. */
 export const ACTION_ITEM = 'justify-start px-2 font-normal text-foreground pointer-coarse:h-11 [&_svg]:text-muted-foreground';
 
 /**
@@ -78,13 +78,13 @@ export function StatusActions({ id, status, started, today, ownEncounter, childr
   return (
     <div className="flex flex-col gap-3">
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-      <div className={menu ? 'grid grid-cols-2 gap-1' : 'flex flex-wrap gap-2'}>
+      <div className={menu ? 'grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-1' : 'flex flex-wrap gap-2'}>
         {targets.filter((target) => target !== 'CANCELLED').map((target) => {
           const item = menu && variantOf(target) !== 'default';
           const Icon = APPOINTMENT_STATUS_STYLES[target].icon;
           return (
             <Button key={target} variant={item ? 'ghost' : variantOf(target)} disabled={pending} onClick={() => run(target)}
-              className={cn(item && ACTION_ITEM, menu && !item && 'order-first col-span-2 mb-2 h-10')}>
+              className={cn(item && ACTION_ITEM, menu && !item && 'order-first col-span-full mb-1')}>
               {item && <Icon />}{running === target ? ACTIONS[target].pending : ACTIONS[target].label}
             </Button>
           );

@@ -179,11 +179,12 @@ export function ClinicShell({ tenantName, userName, userInitials, sidebarCollaps
           </button>
         </header>
         <div className="relative isolate flex-1 rounded-t-2xl bg-panel px-4 pt-5 pb-8 shadow-panel sm:px-6 md:rounded-2xl md:px-8 md:py-7 dark:shadow-none print:bg-transparent print:p-0 print:shadow-none">
-          {/* El inicio y el calendario aprovechan las pantallas anchas */}
-          <div className={cn('mx-auto w-full', pathname === '/' || pathname === '/agenda' ? 'max-w-[100rem]' : 'max-w-6xl')}>
-            {notice}
-            {/* En el inicio la ruta solo repetiría el título */}
-            {pathname !== '/' && (
+          {/* El inicio aprovecha las pantallas anchas; el calendario va de borde a borde del panel */}
+          <div className={cn('mx-auto w-full', pathname === '/' ? 'max-w-[100rem]' : pathname !== '/agenda' && 'max-w-6xl')}>
+            {/* El calendario se sale del relleno del panel: el aviso guarda ese espacio */}
+            <div className={cn('empty:hidden', pathname === '/agenda' && 'pb-5 md:pb-7')}>{notice}</div>
+            {/* En el inicio y el calendario la ruta solo repetiría el título */}
+            {pathname !== '/' && pathname !== '/agenda' && (
               <nav aria-label="Ruta" className="mb-4 min-w-0 print:hidden">
                 <ol className="flex items-center gap-1.5 text-xs text-subtle-foreground">
                   <li aria-hidden className="shrink-0"><SectionIcon className="size-3.5" strokeWidth={1.75} /></li>
