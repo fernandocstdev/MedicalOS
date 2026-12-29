@@ -50,17 +50,17 @@ Principios de producto:
 
 ### 1. Dashboard (Inicio) — Hecho
 
-- Hecho: inicio según el rol, con sus accesos rápidos en el botón Nuevo.
-  - Quien usa la agenda: citas de hoy, de mañana o de la semana (atendidas, pendientes, canceladas y sin asistir),
-    la siguiente cita y quiénes siguen, citas por hora y próximas citas (hoy y los siguientes 7 días). El médico,
-    solo las suyas. Se actualiza solo cada dos minutos.
-  - Médico: iniciar consulta, consultas por firmar, expedientes recientes y quién espera.
+- Hecho: inicio según el rol, con sus dos accesos rápidos.
+  - Quien usa la agenda: citas de hoy (atendidas, por atender y sin asistir), el paciente que sigue, lo que falta por
+    atender y, si queda poco, lo de los siguientes 7 días. El médico, solo lo suyo. Se actualiza solo cada dos minutos.
+  - Al elegir una cita se ven su motivo, médico y teléfono, y, a petición de quien puede verlos, edad, alergias,
+    enfermedades y medicamentos. Esa consulta queda en la bitácora.
+  - Médico: iniciar consulta, consultas por firmar, estudios pendientes, expedientes recientes y quién espera.
   - Recepción: quién espera y desde cuándo, lo cobrado en la caja abierta, las citas por confirmar con su teléfono
     y las cuentas por cobrar.
-  - Contador: ingresos del día, semana y mes, su avance contra el mes pasado, formas de pago y saldos.
-  - Administrador: pacientes nuevos, cobrado y asistencia de hoy, la semana o el mes contra el periodo anterior;
-    ingresos del mes contra el pasado, cuentas por cobrar y aviso de solicitudes ARCO. Las horas con más citas y las
-    citas por profesional están en Reportes > Actividad.
+  - Contador: cobrado hoy, en la semana y en el mes, por día y por forma de pago en los últimos 30 días, y saldos.
+  - Administrador: cobrado y citas por día y asistencia de los últimos 30 días, cuentas por cobrar, cajas abiertas y
+    aviso de solicitudes ARCO. Las horas con más citas y las citas por profesional están en Reportes > Actividad.
 
 ### 2. Gestión de pacientes — Parcial
 

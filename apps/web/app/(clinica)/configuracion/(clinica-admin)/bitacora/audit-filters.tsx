@@ -32,7 +32,7 @@ export function AuditFilters({ filters, applied, staff, patient }: Props) {
     event.preventDefault();
     const values = [...new FormData(event.currentTarget)].filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '');
     setOpen(false);
-    router.push(values.length > 0 ? `/bitacora?${new URLSearchParams(values)}` : '/bitacora');
+    router.push(values.length > 0 ? `/configuracion/bitacora?${new URLSearchParams(values)}` : '/configuracion/bitacora');
   };
 
   return (

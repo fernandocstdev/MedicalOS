@@ -21,11 +21,11 @@ const KIND_ICONS: Record<AuditKind, LucideIcon> = { READ: EyeIcon, CHANGE: Penci
 
 const urlFor = (params: Partial<Record<string, string>>) => {
   const search = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])));
-  return search.size > 0 ? `/bitacora?${search}` : '/bitacora';
+  return search.size > 0 ? `/configuracion/bitacora?${search}` : '/configuracion/bitacora';
 };
 
 /** Quién vio o cambió qué. Solo administradores; consultarla también queda registrado. */
-export default async function AuditLogPageView(props: PageProps<'/bitacora'>) {
+export default async function AuditLogPageView(props: PageProps<'/configuracion/bitacora'>) {
   const [params, me] = await Promise.all([props.searchParams, getMe()]);
   if (!hasRole(me.user.role, AUDIT_ROLES)) redirect('/');
   const text = (name: string) => (typeof params[name] === 'string' ? params[name].trim() : '');
@@ -63,7 +63,7 @@ export default async function AuditLogPageView(props: PageProps<'/bitacora'>) {
         <AuditFilters key={JSON.stringify(values)} filters={values} applied={applied.length} staff={people}
           patient={patient && { id: patient.id, firstName: patient.firstName, lastName: patient.lastName, phone: '' }} />
         {(applied.length > 0 || !check.success) && (
-          <FilterChips items={applied.map(([name, value]) => ({ label: labels[name](value), href: urlFor({ ...filters, [name]: undefined }) }))} clearHref="/bitacora" />
+          <FilterChips items={applied.map(([name, value]) => ({ label: labels[name](value), href: urlFor({ ...filters, [name]: undefined }) }))} clearHref="/configuracion/bitacora" />
         )}
         {!check.success && <FieldError className="w-full">{check.error.issues[0]?.message}. Los filtros no se aplicaron.</FieldError>}
       </div>

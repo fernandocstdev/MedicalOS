@@ -2,9 +2,7 @@ import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { SETUP_STEPS, setupHref, type Onboarding } from '@/lib/onboarding';
-import { cn } from '@/lib/utils';
 import { hideSetupList } from '../bienvenida/actions';
-import { PANEL, PANEL_TITLE } from './panel-styles';
 
 /** "Primeros pasos" en el inicio del administrador: lo que falta por configurar. Se va al completarlo o al ocultarlo. */
 export function SetupPanel({ onboarding: { steps, listHidden, hasTeam } }: { onboarding: Onboarding }) {
@@ -17,10 +15,10 @@ export function SetupPanel({ onboarding: { steps, listHidden, hasTeam } }: { onb
   ];
 
   return (
-    <section className={cn(PANEL, 'mb-4 gap-4 lg:mb-5')} aria-labelledby="primeros-pasos">
+    <section className="flex flex-col gap-4 rounded-xl border p-5" aria-labelledby="primeros-pasos">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 id="primeros-pasos" className={PANEL_TITLE}>Primeros pasos</h2>
+          <h2 id="primeros-pasos" className="font-semibold">Primeros pasos</h2>
           <p className="mt-1 text-muted-foreground">{done} de {SETUP_STEPS.length} listos para empezar a atender.</p>
         </div>
         <form action={hideSetupList}><Button type="submit" variant="ghost" size="sm">Ocultar</Button></form>

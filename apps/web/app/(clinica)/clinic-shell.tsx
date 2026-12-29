@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDaysIcon, ChartColumnIcon, ChevronRightIcon, FileTextIcon, HouseIcon, LifeBuoyIcon, MenuIcon, ScrollTextIcon, SearchIcon, SettingsIcon, ShieldCheckIcon, StethoscopeIcon, UsersIcon, WalletIcon, XIcon, type LucideIcon } from 'lucide-react';
+import { CalendarIcon, ChartColumnIcon, ChevronRightIcon, FileTextIcon, HouseIcon, LifeBuoyIcon, MenuIcon, SearchIcon, Settings2Icon, ShieldCheckIcon, StethoscopeIcon, UsersIcon, WalletIcon, XIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -12,7 +12,7 @@ import { FOCUS_RING, Sidebar, type NavAccess } from './sidebar';
 interface Props extends NavAccess {
   tenantName: string;
   userName:   string;
-  roleLabel:  string;
+  userInitials: string;
   /** Estado guardado de la barra lateral en escritorio (cookie `sidebar`). */
   sidebarCollapsed: boolean;
   /** Aviso sobre la suscripción, arriba del contenido */
@@ -67,7 +67,7 @@ const UNLINKED_SEGMENTS = new Set(['citas', 'consultas', 'documentos', 'presupue
 const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', consultas: 'Consulta', documentos: 'Documento', presupuestos: 'Presupuesto', cobros: 'Cobro', caja: 'Turno', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario', formularios: 'Especialidad', consentimientos: 'Consentimiento' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
-  agenda: CalendarDaysIcon, consultas: StethoscopeIcon, estudios: FileTextIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon, bitacora: ScrollTextIcon, soporte: LifeBuoyIcon,
+  agenda: CalendarIcon, consultas: StethoscopeIcon, estudios: FileTextIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: Settings2Icon, 'solicitudes-arco': ShieldCheckIcon, soporte: LifeBuoyIcon,
 };
 
 function breadcrumbs(pathname: string) {
@@ -86,7 +86,7 @@ function breadcrumbs(pathname: string) {
  * barra lateral sobre el fondo gris y el contenido en un panel blanco. La búsqueda de pacientes vive en la barra.
  * Escritorio: barra lateral completa. Tablet: solo íconos. Móvil: panel desplegable.
  */
-export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed, notice, children, ...access }: Props) {
+export function ClinicShell({ tenantName, userName, userInitials, sidebarCollapsed, notice, children, ...access }: Props) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -139,14 +139,14 @@ export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed,
   const SectionIcon = SECTION_ICONS[pathname.split('/')[1] ?? ''] ?? HouseIcon;
 
   return (
-    <div data-sidebar={collapsed ? 'collapsed' : 'open'} className="group/shell relative isolate min-h-svh bg-background md:flex print:bg-transparent">
+    <div className="relative isolate min-h-svh bg-background md:flex print:bg-transparent">
       <a href="#contenido" className={cn('sr-only rounded-lg bg-card px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50', FOCUS_RING)}>
         Saltar al contenido
       </a>
 
       {/* Tablet y escritorio */}
-      <aside className={cn('sticky top-0 hidden h-svh shrink-0 bg-sidebar print:hidden transition-[width] duration-200 motion-reduce:transition-none md:block md:w-16', !collapsed && 'lg:w-56')}>
-        <Sidebar access={access} tenantName={tenantName} userName={userName} roleLabel={roleLabel}
+      <aside className={cn('sticky top-0 hidden h-svh shrink-0 bg-sidebar print:hidden transition-[width] duration-200 motion-reduce:transition-none md:block md:w-16', !collapsed && 'lg:w-50')}>
+        <Sidebar access={access} tenantName={tenantName} userName={userName} userInitials={userInitials}
           compact collapsed={collapsed} onToggle={toggleSidebar} onSearch={() => setSearchOpen(true)} />
       </aside>
 
@@ -159,7 +159,7 @@ export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed,
               className={cn('absolute top-2.5 right-2 z-10 flex size-11 items-center justify-center rounded-lg hover:bg-sidebar-accent', FOCUS_RING)}>
               <XIcon className="size-4" strokeWidth={1.75} />
             </button>
-            <Sidebar access={access} tenantName={tenantName} userName={userName} roleLabel={roleLabel}
+            <Sidebar access={access} tenantName={tenantName} userName={userName} userInitials={userInitials}
               onSearch={() => { setMenuOpen(false); setSearchOpen(true); }} onNavigate={() => setMenuOpen(false)} />
           </aside>
         </div>
@@ -178,9 +178,9 @@ export function ClinicShell({ tenantName, userName, roleLabel, sidebarCollapsed,
             <SearchIcon className="size-[18px]" strokeWidth={1.75} />
           </button>
         </header>
-        <div className="flex-1 rounded-t-2xl bg-panel px-4 pt-5 pb-8 shadow-panel sm:px-6 md:rounded-2xl md:px-8 md:py-7 dark:shadow-none print:bg-transparent print:p-0 print:shadow-none">
-          {/* El calendario aprovecha las pantallas anchas */}
-          <div className={cn('mx-auto w-full', pathname === '/agenda' ? 'max-w-[100rem]' : 'max-w-6xl')}>
+        <div className="relative isolate flex-1 rounded-t-2xl bg-panel px-4 pt-5 pb-8 shadow-panel sm:px-6 md:rounded-2xl md:px-8 md:py-7 dark:shadow-none print:bg-transparent print:p-0 print:shadow-none">
+          {/* El inicio y el calendario aprovechan las pantallas anchas */}
+          <div className={cn('mx-auto w-full', pathname === '/' || pathname === '/agenda' ? 'max-w-[100rem]' : 'max-w-6xl')}>
             {notice}
             {/* En el inicio la ruta solo repetiría el título */}
             {pathname !== '/' && (

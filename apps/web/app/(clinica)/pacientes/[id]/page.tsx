@@ -133,7 +133,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
               <Button asChild variant="ghost" size="sm"><Link href={`/pacientes/${patient.id}/cambios`}><HistoryIcon /> Historial de cambios</Link></Button>
             )}
             {hasRole(me.user.role, AUDIT_ROLES) && (
-              <Button asChild variant="ghost" size="sm"><Link href={`/bitacora?patientId=${patient.id}`}><ScrollTextIcon /> Quién la ha visto</Link></Button>
+              <Button asChild variant="ghost" size="sm"><Link href={`/configuracion/bitacora?patientId=${patient.id}`}><ScrollTextIcon /> Quién la ha visto</Link></Button>
             )}
           </div>
         </CardHeader>

@@ -26,6 +26,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
                 { href: '/configuracion/consentimientos', label: 'Consentimientos' },
                 { href: '/configuracion/recordatorios', label: 'Recordatorios' },
                 { href: '/configuracion/aviso-de-privacidad', label: 'Aviso de privacidad' },
+                { href: '/configuracion/bitacora', label: 'Bitácora' },
                 { href: '/configuracion/plan', label: 'Plan' },
               ]
             : []),
