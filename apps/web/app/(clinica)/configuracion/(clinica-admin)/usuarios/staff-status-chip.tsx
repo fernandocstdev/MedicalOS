@@ -3,9 +3,9 @@ import { STATUS_LABELS, type StaffMember } from '@/lib/users';
 import { StatusChip, type StatusTone } from '@/components/status-chip';
 
 const STYLES: Record<StaffMember['status'], { icon: LucideIcon; tone: StatusTone }> = {
-  ACTIVE:   { icon: CircleCheckIcon, tone: 'quiet' },
-  INVITED:  { icon: MailIcon,        tone: 'strong' },
-  INACTIVE: { icon: CircleXIcon,     tone: 'quiet' },
+  ACTIVE:   { icon: CircleCheckIcon, tone: 'success' },
+  INVITED:  { icon: MailIcon,        tone: 'info' },
+  INACTIVE: { icon: CircleXIcon,     tone: 'neutral' },
 };
 
 /** Estado de una persona del equipo: ícono + texto. */

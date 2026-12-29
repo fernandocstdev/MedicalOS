@@ -44,6 +44,16 @@
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-warning-soft: var(--warning-soft);
+    --color-status-neutral: var(--status-neutral);
+    --color-status-neutral-soft: var(--status-neutral-soft);
+    --color-status-info: var(--status-info);
+    --color-status-info-soft: var(--status-info-soft);
+    --color-status-warning: var(--status-warning);
+    --color-status-warning-soft: var(--status-warning-soft);
+    --color-status-success: var(--status-success);
+    --color-status-success-soft: var(--status-success-soft);
+    --color-status-danger: var(--status-danger);
+    --color-status-danger-soft: var(--status-danger-soft);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -91,8 +101,8 @@
     --text-5xl--line-height: 1.15;
 }
 
-/* Blanco, negro y grises. El azul de la marca (`brand`) solo marca lo que pasa ahora: la consulta en curso, la hora
-   actual, el último dato de una gráfica y el foco. El rojo, solo errores y borrar. Ver docs/desarrollo/linea-de-diseno.md */
+/* Blanco, negro y grises. El azul de la marca (`brand`) solo marca lo que pasa ahora (la consulta en curso, la hora
+   actual), la gráfica del inicio y el foco. Los estados tienen sus propios colores (`status-*`). Ver docs/desarrollo/linea-de-diseno.md */
 :root {
     --background: #F0F0F2;
     --foreground: #0A0A0A;
@@ -118,6 +128,17 @@
     --success: #17663F;
     --warning: #8A4B00;
     --warning-soft: #FDF0DC;
+    /* Solo los estados (components/status-chip.tsx): texto y fondo de cada tono */
+    --status-neutral: #5F6168;
+    --status-neutral-soft: #F4F4F5;
+    --status-info: #183FA2;
+    --status-info-soft: #DCE7FD;
+    --status-warning: #824E19;
+    --status-warning-soft: #FBF0DE;
+    --status-success: #316442;
+    --status-success-soft: #E6F3EB;
+    --status-danger: #A53224;
+    --status-danger-soft: #F9E9E7;
     --border: #E8E8EA;
     --input: #D4D4D8;
     --ring: #0040A8;
@@ -169,6 +190,16 @@
         --success: #6FD6A0;
         --warning: #F5B95C;
         --warning-soft: #2E2110;
+        --status-neutral: #B4B4BA;
+        --status-neutral-soft: #2A2A2D;
+        --status-info: #A9C3FF;
+        --status-info-soft: #17264D;
+        --status-warning: #F2C078;
+        --status-warning-soft: #36260F;
+        --status-success: #8AD3A4;
+        --status-success-soft: #15301F;
+        --status-danger: #FF9E94;
+        --status-danger-soft: #3B1A18;
         --border: #28282B;
         --input: #38383C;
         --ring: #7AA7FF;

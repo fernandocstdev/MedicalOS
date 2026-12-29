@@ -208,9 +208,9 @@ export function CalendarGrid({ columns, timeZone, now, describe }: Props) {
                       <span className="min-w-0 flex-1 truncate">{name}</span>
                       {!showChip && <StatusIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />}
                     </span>
-                    {blockH >= 38 && <span className="shrink-0 truncate text-xs text-muted-foreground tabular-nums">{time}</span>}
-                    {detail && blockH >= 60 && <span className="shrink-0 truncate text-xs text-muted-foreground">{detail}</span>}
-                    {showChip && <AppointmentStatusChip status={appointment.status} className="shrink-0 self-start" />}
+                    {blockH >= 38 && <span className="shrink-0 truncate text-xs tabular-nums">{time}</span>}
+                    {detail && blockH >= 60 && <span className="shrink-0 truncate text-xs">{detail}</span>}
+                    {showChip && <AppointmentStatusChip status={appointment.status} className="shrink-0 self-start bg-transparent px-0 text-current" />}
                   </AppointmentLink>
                 );
               })}

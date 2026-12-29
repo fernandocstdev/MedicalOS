@@ -10,13 +10,13 @@ export interface ChartSeries {
   /** Su pestaña, si hay varias */
   tab:    string;
   kind:   'money' | 'appointments';
-  /** `now`: el día o la hora en curso, en azul */
+  /** `now`: el día o la hora en curso: su punto va más grande */
   points: { label: string; /** Cómo se dice al señalarlo: `el 7 dic`, `a las 9:00` */ when: string; value: number; now?: boolean }[];
 }
 
 const count = (value: number) => `${value.toLocaleString('es-MX')} ${value === 1 ? 'cita' : 'citas'}`;
 
-/** La gráfica del inicio: barras negras y, en azul, lo de ahora. Al señalar una, arriba se lee su cifra. */
+/** La gráfica del inicio: una línea azul con un punto por día u hora. Al señalar uno, arriba se lee su cifra. */
 export function DayChart({ series }: { series: ChartSeries[] }) {
   const [shown, setShown] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -31,6 +31,8 @@ export function DayChart({ series }: { series: ChartSeries[] }) {
   const total   = values.reduce((sum, value) => sum + value, 0);
   // Unas cuantas etiquetas; las que quedarían pegadas a la de ahora no se escriben
   const step    = Math.ceil(points.length / 5), current = points.findIndex(({ now }) => now);
+  const x       = (index: number) => ((index + 0.5) / points.length) * 100;
+  const line    = points.map(({ value }, index) => `${x(index)},${100 - at(value)}`).join(' ');
   const labeled = (index: number) => index === current || (index % step === 0 && (current < 0 || Math.abs(index - current) >= step * 0.6));
 
   return (
@@ -46,20 +48,23 @@ export function DayChart({ series }: { series: ChartSeries[] }) {
           </div>
         )}
       </div>
-      <div className="rounded-xl bg-muted px-4 pt-3.5 pb-3">
+      <div className="pt-1">
         <p aria-hidden className="mb-4.5"><span className="font-semibold tabular-nums">{format(pointed ? pointed.value : total)}</span> <span className="text-muted-foreground">{pointed ? pointed.when : 'en total'}</span></p>
         <div aria-hidden className="relative h-43 text-xs text-muted-foreground tabular-nums" onPointerLeave={({ pointerType }) => pointerType === 'mouse' && setHover(null)}>
           {ticks.map((tick) => (
             <div key={tick} className={cn('absolute inset-x-0 border-t', tick === 0 && 'left-12 border-chart-4')} style={{ bottom: `${at(tick)}%` }}>
-              {tick !== 0 && <span className="absolute left-0 -translate-y-1/2 bg-muted pr-1.5">{kind === 'money' ? formatShortPrice(tick) : tick}</span>}
+              {tick !== 0 && <span className="absolute left-0 -translate-y-1/2 bg-panel pr-1.5">{kind === 'money' ? formatShortPrice(tick) : tick}</span>}
             </div>
           ))}
           <div className="absolute inset-y-0 right-0 left-12 flex">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full overflow-visible text-brand">
+              <polyline points={line} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            </svg>
             {points.map(({ label, value, now }, index) => (
               <div key={label} onPointerEnter={() => setHover(index)} className="relative min-w-0 flex-1">
-                <div className={cn('absolute inset-x-0 mx-auto w-3/5 max-w-4 transition-colors duration-150', value < 0 ? 'rounded-b-[3px]' : 'rounded-t-[3px]',
-                  now ? 'bg-brand' : hover === null || hover === index ? 'bg-foreground' : 'bg-foreground/35')}
-                  style={{ height: `${(Math.abs(value) / (high - low)) * 100}%`, bottom: `${at(Math.min(value, 0))}%` }} />
+                {hover === index && <div className="absolute inset-y-0 left-1/2 border-l border-chart-4" />}
+                {/* El borde del color del fondo separa el punto de la línea */}
+                <div className={cn('absolute left-1/2 -translate-x-1/2 translate-y-1/2 rounded-full bg-brand ring-2 ring-panel', now || hover === index ? 'size-2.5' : 'size-1.5')} style={{ bottom: `${at(value)}%` }} />
                 {labeled(index) && <span className="absolute top-full left-1/2 mt-1.5 -translate-x-1/2 whitespace-nowrap">{label}</span>}
               </div>
             ))}
