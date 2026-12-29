@@ -1,11 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { PrismaClient } from '@medicalos/db';
+import type { AuditAction } from '@medicalos/types';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface AuditEntry {
   userId:      string | null;
-  action:      string;
+  action:      AuditAction;
   entityType:  string;
   entityId:    string;
   /**

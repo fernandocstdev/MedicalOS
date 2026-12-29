@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDaysIcon, ChartColumnIcon, ChevronDownIcon, HouseIcon, LifeBuoyIcon, PanelLeftIcon, SettingsIcon, ShieldCheckIcon, UsersIcon, WalletIcon, type LucideIcon } from 'lucide-react';
+import { CalendarDaysIcon, ChartColumnIcon, ChevronDownIcon, HouseIcon, LifeBuoyIcon, PanelLeftIcon, ScrollTextIcon, SettingsIcon, ShieldCheckIcon, UsersIcon, WalletIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId, useState } from 'react';
@@ -34,7 +34,10 @@ function navItems({ isAdmin, showAgenda, showBilling, showReports }: NavAccess):
     ],
     // Configuración la ven todos (Apariencia es personal); lo de la clínica, solo administradores
     settings: [
-      ...(isAdmin ? [{ href: '/solicitudes-arco', label: 'Solicitudes ARCO', icon: ShieldCheckIcon }] : []),
+      ...(isAdmin ? [
+        { href: '/bitacora', label: 'Bitácora', icon: ScrollTextIcon },
+        { href: '/solicitudes-arco', label: 'Solicitudes ARCO', icon: ShieldCheckIcon },
+      ] : []),
       { href: '/configuracion', label: 'Configuración', icon: SettingsIcon, children: isAdmin ? [
         { href: '/configuracion/sucursales', label: 'Sucursales' }, { href: '/configuracion/servicios', label: 'Servicios' },
         { href: '/configuracion/usuarios', label: 'Usuarios' }, { href: '/configuracion/etiquetas', label: 'Etiquetas' },

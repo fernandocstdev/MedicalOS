@@ -81,8 +81,8 @@ Principios de producto:
   - Varios expedientes por especialidad para un mismo paciente, sin duplicar sus datos personales.
   - Consentimiento del aviso de privacidad, oposición a recordatorios y copia de sus datos
     (derecho de acceso).
-  - Historial de cambios visible: quién cambió qué, y versiones anteriores de los antecedentes. Además, bitácora de
-    quién vio o cambió la ficha (sin guardar los valores).
+  - Historial de cambios visible: quién cambió qué, y versiones anteriores de los antecedentes. Además, el
+    administrador consulta quién vio o cambió la ficha (sin los valores).
 - Falta:
   - Reactivar a un paciente dado de baja.
 
@@ -242,7 +242,7 @@ Detalle por norma en [normativa](../cumplimiento/normativa.md).
 | Permisos granulares (sucursal, expediente) | Pendiente |
 | Aislamiento entre clínicas | Hecho, con pruebas de acceso cruzado |
 | Registro de auditoría y de accesos a expedientes | Hecho para pacientes, citas y solicitudes ARCO |
-| Consulta de la bitácora desde la app | Pendiente |
+| Consulta de la bitácora desde la app | Hecho, solo administradores |
 | Límites de uso por minuto | Hecho |
 | Aviso de privacidad y consentimiento | Hecho (plantilla; falta revisión legal) |
 | Solicitudes de derechos ARCO | Hecho |

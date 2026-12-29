@@ -49,12 +49,14 @@ const FIELD_LABELS: Record<string, string> = {
   email: 'Correo', address: 'Domicilio', occupation: 'Ocupación', maritalStatus: 'Estado civil',
   emergencyContactName: 'Contacto de emergencia', emergencyContactRelationship: 'Parentesco del contacto',
   emergencyContactPhone: 'Teléfono del contacto', remindersOptOut: 'Recordatorios y avisos', tagIds: 'Etiquetas',
+  // Del equipo, en la bitácora
+  role: 'Rol', isActive: 'Acceso',
 };
 
 export const actionLabel = (action: string) => ACTION_LABELS[action] ?? 'Otro cambio';
 
 /** Qué campos se editaron; al registrar o agregar algo no hace falta decirlos. */
-export const changedFieldsText = ({ action, fields }: PatientChange) =>
+export const changedFieldsText = ({ action, fields }: Pick<PatientChange, 'action' | 'fields'>) =>
   (action.endsWith('.update') ? fields.map((field) => FIELD_LABELS[field] ?? field).join(', ') : '');
 
 export const historyFieldLabel = (field: string) => HISTORY_LABELS[field] ?? field;

@@ -1,9 +1,10 @@
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, XIcon } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { hasRole, PATIENT_RECORD_ROLES } from '@medicalos/types';
 import { listPatientsQuerySchema } from '@medicalos/validations';
+import { FilterChips } from '@/components/filter-chips';
 import { PageHeader } from '@/components/page-header';
 import { PatientStatusChip } from '@/components/patient-status';
 import { PersonAvatar } from '@/components/person-avatar';
@@ -75,16 +76,7 @@ export default async function PatientsPage(props: PageProps<'/pacientes'>) {
         {/* key: al quitar los filtros los campos vuelven a su valor inicial */}
         <PatientSearch key={JSON.stringify([q, values])} q={q} filters={values} applied={applied.length} tags={tags} />
         {(applied.length > 0 || filterError) && (
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {applied.map(([name, value]) => (
-              <Link key={name} href={without([name])} aria-label={`Quitar filtro: ${filterLabels[name](value)}`}
-                className="flex h-8 max-w-full items-center gap-1.5 rounded-lg bg-secondary pr-2 pl-3 text-[13px] font-medium text-accent-foreground transition-opacity duration-150 outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring">
-                <span className="truncate">{filterLabels[name](value)}</span>
-                <XIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
-              </Link>
-            ))}
-            <Button asChild variant="ghost" size="sm"><Link href={without(Object.keys(values))}>Quitar filtros</Link></Button>
-          </div>
+          <FilterChips items={applied.map(([name, value]) => ({ label: filterLabels[name](value), href: without([name]) }))} clearHref={without(Object.keys(values))} />
         )}
         {filterError && <FieldError className="w-full">{filterError}. Los filtros no se aplicaron.</FieldError>}
       </div>

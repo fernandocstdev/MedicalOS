@@ -28,6 +28,19 @@ La ficha muestra sus cambios en "Historial de cambios" (`GET /patients/:id/chang
 Abrir un adjunto se registra al pedir su enlace (`patient-file.read`, con el id del archivo), no cada vez que se usa ese
 enlace mientras dura.
 
+## Consultarla
+
+`Bitácora` en el menú (`GET /audit-logs`, solo administradores): de lo más reciente a lo más antiguo, con filtros por persona,
+paciente, tipo (lecturas, cambios, descargas) y fechas. La ficha enlaza a la de ese paciente.
+
+- **Por paciente:** la fila guarda el registro afectado, no el paciente; el filtro busca también en sus citas, consultas,
+  documentos, archivos, cobros, presupuestos y solicitudes ARCO.
+- **Consultas confidenciales** ([ADR 0007](../adr/0007-formularios-por-especialidad.md)): a quien no puede leerlas le llega quién,
+  cuándo y si leyó o cambió, sin la acción (`action: null`) ni el folio.
+- **Campos cambiados:** solo los de la ficha y del equipo; los de una consulta describirían la nota.
+- **Verla también se registra** (`audit.read`): a nombre del paciente si se filtró por uno; si no, de quien consulta. Si no se
+  puede registrar, no se entrega.
+
 ## Garantías
 
 - **Si no se puede auditar, no se responde.** El
@@ -50,7 +63,11 @@ enlace mientras dura.
 
 Reglas:
 
-- `action` con la forma `<entidad>.<verbo>`, en inglés y minúsculas, como las existentes.
+- `action` con la forma `<entidad>.<verbo>`, en inglés y minúsculas. Se agrega, con el texto que verá el administrador, a
+  `AUDIT_ACTION_LABELS` ([`types/src/audit.ts`](../../packages/@medicalos/types/src/audit.ts)); sin él no compila. Las que solo
+  leen terminan en `.read` y las descargas en `.export`: de ahí sale el tipo.
+- Si la entidad es nueva y pertenece a un paciente, agrégala en
+  [`audit-log.service.ts`](../../apps/api/src/audit/audit-log.service.ts) para que salga en su bitácora.
 - El id de la entidad debe ser UUID: viene de `params.id` o, con `entityId: 'response.id'`, del
   `id` de la respuesta.
 - `@Audit` en un endpoint `@Public()` es un error de programación y hace fallar el request.
@@ -62,6 +79,4 @@ notas, recetas, estudios, archivos.
 
 ## Pendiente
 
-- Pantalla para consultar la bitácora completa (accesos incluidos, por paciente y por usuario), con su propio
-  registro de acceso. Los cambios de cada paciente ya se ven en su ficha.
 - Política de retención y respaldo de `audit_logs`.

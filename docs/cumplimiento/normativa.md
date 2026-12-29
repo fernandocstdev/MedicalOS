@@ -14,7 +14,7 @@ accede o modifica la información.
 | Acceso según perfil | Parcial | `@Roles()`; faltan perfiles finos |
 | Bitácora de accesos y cambios | Hecho para pacientes | [Auditoría](../arquitectura/auditoria.md) |
 | Bitácora no alterable | Hecho | Trigger append-only en `audit_logs` |
-| Consulta de la bitácora | Pendiente | |
+| Consulta de la bitácora | Hecho | Por persona, paciente, tipo y fechas; solo administradores. [Auditoría](../arquitectura/auditoria.md#consultarla) |
 | Catálogos oficiales (CIE-10, CLUES, etc.) | Pendiente | El diagnóstico acepta un código CIE-10, sin compararlo con el catálogo |
 | Firma electrónica de documentos clínicos | Pendiente | Recetas y constancias se firman a mano al imprimirlas |
 

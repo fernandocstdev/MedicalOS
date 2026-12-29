@@ -1,6 +1,6 @@
-import { ArrowLeftIcon, FileDownIcon, HistoryIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowLeftIcon, FileDownIcon, HistoryIcon, ScrollTextIcon, TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
-import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, ENCOUNTER_WRITE_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, QUOTE_ROLES, TAG_ADMIN_ROLES } from '@medicalos/types';
+import { AGENDA_ROLES, ARCO_REQUEST_TYPE_LABELS, ARCO_ROLES, AUDIT_ROLES, hasRole, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, ENCOUNTER_WRITE_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, QUOTE_ROLES, TAG_ADMIN_ROLES } from '@medicalos/types';
 import { ChargeList } from '@/components/charge-list';
 import { QuoteList } from '@/components/quote-list';
 import { DocumentList } from '@/components/document-list';
@@ -128,9 +128,14 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>Datos generales</CardTitle>
-          {seesMedical && (
-            <Button asChild variant="ghost" size="sm"><Link href={`/pacientes/${patient.id}/cambios`}><HistoryIcon /> Historial de cambios</Link></Button>
-          )}
+          <div className="flex flex-wrap justify-end gap-1">
+            {seesMedical && (
+              <Button asChild variant="ghost" size="sm"><Link href={`/pacientes/${patient.id}/cambios`}><HistoryIcon /> Historial de cambios</Link></Button>
+            )}
+            {hasRole(me.user.role, AUDIT_ROLES) && (
+              <Button asChild variant="ghost" size="sm"><Link href={`/bitacora?patientId=${patient.id}`}><ScrollTextIcon /> Quién la ha visto</Link></Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
