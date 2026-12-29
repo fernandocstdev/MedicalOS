@@ -19,6 +19,7 @@ const MESSAGES: Record<string, string> = {
   AMOUNT_TOO_HIGH:     'El total es demasiado alto.',
   QUOTE_EXPIRED:       'El presupuesto ya venció. Haz uno nuevo.',
   QUOTE_CANCELLED:     'El presupuesto está cancelado. Recarga la página.',
+  QUOTE_CHARGED:       'El presupuesto ya se está cobrando. Primero hay que cancelar el cobro.',
   NOT_YOUR_QUOTE:      'Solo lo cancela el dentista que lo hizo o el administrador.',
 };
 

@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, PrinterIcon } from 'lucide-react';
 import Link from 'next/link';
-import { BILLING_ADMIN_ROLES, BILLING_WRITE_ROLES, hasRole, PATIENT_RECORD_ROLES, PAYMENT_METHOD_LABELS } from '@medicalos/types';
+import { BILLING_ADMIN_ROLES, BILLING_WRITE_ROLES, hasRole, PATIENT_RECORD_ROLES, PAYMENT_METHOD_LABELS, QUOTE_ROLES } from '@medicalos/types';
 import { ChargeStatusChip } from '@/components/charge-status';
 import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -37,6 +37,9 @@ export default async function ChargePage(props: PageProps<'/cobros/[id]'>) {
           <>
             {charge.appointmentId && hasRole(role, PATIENT_RECORD_ROLES) && (
               <Button asChild variant="outline"><Link href={`/agenda/citas/${charge.appointmentId}`}>Ver cita</Link></Button>
+            )}
+            {charge.quote && hasRole(role, QUOTE_ROLES) && (
+              <Button asChild variant="outline"><Link href={`/presupuestos/${charge.quote.id}`}>Ver presupuesto</Link></Button>
             )}
             {charge.payments.length > 0 && <Button asChild variant="outline"><Link href={`/cobros/${charge.id}/recibo`}><PrinterIcon /> Recibo</Link></Button>}
           </>

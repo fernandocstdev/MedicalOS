@@ -50,6 +50,7 @@ erDiagram
   patients ||--o{ quotes : "presupuestos"
   providers ||--o{ quotes : "propone"
   quotes ||--|{ quote_items : "conceptos"
+  quotes |o--o{ charges : "se cobra en"
   quote_items }o--o{ dental_chart_entries : "cubre"
   branches ||--o{ cash_sessions : "caja"
   cash_sessions |o--o{ payments : "recibe"
@@ -87,7 +88,7 @@ erDiagram
   schedule_blocks { uuid id uuid provider_id timestamptz starts_at timestamptz ends_at }
   patients { uuid id int record_number string first_name string last_name date date_of_birth enum sex char curp string phone timestamptz deleted_at }
   appointments { uuid id uuid provider_id uuid patient_id uuid branch_id uuid room_id uuid service_id timestamptz starts_at timestamptz ends_at enum status }
-  charges { uuid id int folio uuid patient_id uuid appointment_id uuid branch_id decimal total decimal paid timestamptz cancelled_at }
+  charges { uuid id int folio uuid patient_id uuid appointment_id uuid quote_id uuid branch_id decimal total decimal paid timestamptz cancelled_at }
   charge_items { uuid id uuid charge_id uuid service_id string description int quantity decimal unit_price }
   payments { uuid id int folio uuid charge_id uuid refund_of_id decimal amount enum method uuid cash_session_id }
   quotes { uuid id int folio uuid patient_id uuid provider_id uuid branch_id decimal total date valid_until enum response timestamptz cancelled_at }
@@ -307,7 +308,8 @@ Recetas, órdenes de estudios, indicaciones, certificados y constancias, siempre
 - `folio`: consecutivo de la clínica; puede tener saltos.
 
 ### `charges`, `charge_items` y `payments`
-Un cobro es la cuenta de un paciente, opcionalmente de una cita (una sola vigente por cita). Se paga en uno
+Un cobro es la cuenta de un paciente, opcionalmente de una cita o de un presupuesto aceptado (una sola vigente por cada
+uno). Se paga en uno
 o varios pagos (`CASH`, `TRANSFER`, `CARD`). No incluye facturación (CFDI).
 
 - El estado se calcula: por cobrar, pago parcial, pagado o cancelado. `paid` es la suma de pagos menos
@@ -329,7 +331,8 @@ Presupuesto dental: lo que costaría un tratamiento, con folio, vigencia y membr
   cambio es otro presupuesto.
 - `response` es `ACCEPTED` o `REJECTED`. El vencimiento se calcula con `valid_until` en la zona de la clínica; lo ya
   aceptado sigue aceptado después de esa fecha.
-- Aún no se liga a cobros.
+- Aceptado, se cobra en una cuenta (`charges.quote_id`), una sola vigente por presupuesto. Mientras exista no cambia la
+  respuesta ni se cancela; la API bloquea la fila del presupuesto para que no ocurran las dos cosas a la vez.
 
 ### `cash_sessions` y `cash_movements`
 Turno de caja de una sucursal, con una sola abierta a la vez (índice parcial). El efectivo, cobrado o

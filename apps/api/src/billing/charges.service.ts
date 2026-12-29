@@ -15,7 +15,7 @@ const SUMMARY = {
 } satisfies Prisma.ChargeInclude;
 const DETAIL = {
   ...SUMMARY,
-  createdBy: NAME, cancelledBy: NAME,
+  createdBy: NAME, cancelledBy: NAME, quote: { select: { id: true, folio: true } },
   payments: { include: { createdBy: NAME, refunds: { select: { amount: true } } }, orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.ChargeInclude;
 type SummaryRow = Prisma.ChargeGetPayload<{ include: typeof SUMMARY }>;
@@ -55,6 +55,8 @@ export interface PaymentDto {
 export interface ChargeDto extends ChargeSummaryDto {
   branch:         { id: string; name: string; address: string | null; phone: string | null };
   items:          { description: string; quantity: number; unitPrice: string; amount: string }[];
+  /** Presupuesto del que salió */
+  quote:          { id: string; folio: number } | null;
   subtotal:       string;
   discount:       string;
   discountReason: string | null;
@@ -68,6 +70,8 @@ export interface ChargeDto extends ChargeSummaryDto {
 const LIST_LIMIT = 200;
 /** Tope de las columnas DECIMAL(10,2) */
 const MAX_CENTS = 9_999_999_999;
+/** Tope de `charge_items.description` */
+const MAX_DESCRIPTION = 200;
 
 /** Cobros: cuentas por cobrar, pagos (también parciales), reembolsos y descuentos. */
 @Injectable()
@@ -112,8 +116,35 @@ export class ChargesService {
       return await this.get(db, id);
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' && target.appointmentId)) throw error;
-      throw await this.alreadyCharged(db, target.appointmentId);
+      throw await this.alreadyCharged(db, { appointmentId: target.appointmentId });
     }
+  }
+
+  /** La cuenta de un presupuesto aceptado, con sus conceptos, precios y descuento. Se paga completa o en partes. */
+  async createFromQuote(db: PrismaClient, userId: string, quoteId: string): Promise<ChargeDto> {
+    const id = await db.$transaction(async (tx) => {
+      await lockQuote(tx, quoteId);
+      const quote = await tx.quote.findFirst({
+        where: { id: quoteId, patient: { deletedAt: null } }, include: { items: { orderBy: { position: 'asc' } } },
+      });
+      if (!quote) throw new NotFoundException('Quote not found');
+      if (quote.cancelledAt || quote.response !== 'ACCEPTED') throw conflict('QUOTE_NOT_ACCEPTED');
+      if (await tx.charge.count({ where: { quoteId, cancelledAt: null } }) > 0) throw await this.alreadyCharged(tx, { quoteId });
+      const { patientId, branchId, subtotal, discount, discountReason, total } = quote;
+      const charge = await tx.charge.create({
+        data: {
+          quoteId, patientId, branchId, subtotal, discount, discountReason, total, createdById: userId,
+          items: {
+            create: quote.items.map(({ serviceId, description, detail, quantity, unitPrice, position }) => ({
+              serviceId, quantity, unitPrice, position, description: (detail ? `${description} (${detail})` : description).slice(0, MAX_DESCRIPTION),
+            })),
+          },
+        },
+        select: { id: true },
+      });
+      return charge.id;
+    });
+    return this.get(db, id);
   }
 
   async pay(db: PrismaClient, userId: string, id: string, input: CreatePaymentInput): Promise<ChargeDto> {
@@ -199,8 +230,8 @@ export class ChargesService {
     return { patientId: patient.id, branchId: (await resolveBranch(db, branchId)).id, appointmentId: null };
   }
 
-  private async alreadyCharged(db: PrismaClient, appointmentId: string) {
-    const charge = await db.charge.findFirst({ where: { appointmentId, cancelledAt: null }, select: { id: true } });
+  private async alreadyCharged(db: Tx, source: { appointmentId: string } | { quoteId: string }) {
+    const charge = await db.charge.findFirst({ where: { ...source, cancelledAt: null }, select: { id: true } });
     return conflict('ALREADY_CHARGED', { chargeId: charge?.id });
   }
 
@@ -216,6 +247,9 @@ export class ChargesService {
     });
   }
 }
+
+/** Bloquea el presupuesto: no se cobra dos veces ni se rechaza o cancela mientras se cobra. */
+export const lockQuote = (tx: Tx, id: string) => tx.$queryRaw`SELECT id FROM quotes WHERE id = ${id}::uuid FOR UPDATE`;
 
 /** Caja abierta de la sucursal. Se bloquea para que no se cierre mientras se registra el movimiento. */
 async function openSession(tx: Tx, branchId: string, required: boolean): Promise<string | null> {
@@ -246,7 +280,7 @@ function toSummary(row: SummaryRow): ChargeSummaryDto {
 function toDetail(row: DetailRow): ChargeDto {
   return {
     ...toSummary(row),
-    branch: row.branch,
+    branch: row.branch, quote: row.quote,
     items: row.items.map(({ description, quantity, unitPrice }) => ({
       description, quantity, unitPrice: pesos(cents(unitPrice)), amount: pesos(cents(unitPrice) * quantity),
     })),

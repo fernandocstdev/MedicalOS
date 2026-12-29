@@ -32,6 +32,8 @@ export interface Payment {
 export interface Charge extends ChargeSummary {
   branch:         { id: string; name: string; address: string | null; phone: string | null };
   items:          { description: string; quantity: number; unitPrice: string; amount: string }[];
+  /** Presupuesto del que salió */
+  quote:          { id: string; folio: number } | null;
   subtotal:       string;
   discount:       string;
   discountReason: string | null;

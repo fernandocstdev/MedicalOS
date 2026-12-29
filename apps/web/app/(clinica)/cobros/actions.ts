@@ -11,6 +11,7 @@ import type { CashSessionDetail, Charge } from '@/lib/billing';
 
 const MESSAGES: Record<string, string> = {
   BRANCH_REQUIRED:     'Elige la sucursal.',
+  QUOTE_NOT_ACCEPTED:  'El presupuesto ya no está aceptado. Recarga la página.',
   SERVICE_UNAVAILABLE: 'Uno de los servicios ya no está activo. Recarga la página.',
   DISCOUNT_TOO_HIGH:   'El descuento no puede superar lo que falta por pagar.',
   AMOUNT_TOO_HIGH:     'El monto es mayor que lo disponible: lo que se debe, lo que queda por reembolsar o el efectivo en caja.',
@@ -40,11 +41,12 @@ function invalid(error: z.ZodError): ActionResult {
   return { fieldErrors, error: fieldErrors._ ?? fieldErrors.items };
 }
 
-/** Cada cobro se ve también en la cita, la ficha y la caja. */
+/** Cada cobro se ve también en la cita, la ficha, el presupuesto y la caja. */
 function refresh() {
   revalidatePath('/cobros', 'layout');
   revalidatePath('/agenda', 'layout');
   revalidatePath('/pacientes', 'layout');
+  revalidatePath('/presupuestos/[id]', 'page');
 }
 
 async function send(method: 'POST' | 'PATCH', path: string, schema: z.ZodType, values: unknown): Promise<ActionResult> {
@@ -72,13 +74,11 @@ export interface ChargeDraft {
   discountReason: string;
 }
 
-/** Registra el cobro y va a él. Si la cita ya tenía uno, va a ese. */
-export async function createCharge(draft: ChargeDraft): Promise<ActionResult> {
-  const parsed = createChargeSchema.safeParse({ ...draft, discount: draft.discount.trim() || 0 });
-  if (!parsed.success) return invalid(parsed.error);
+/** Registra el cobro y va a él. Si la cita o el presupuesto ya tenía uno, va a ese. */
+async function openCharge(path: string, body: object): Promise<ActionResult> {
   let id: string | undefined;
   try {
-    ({ id } = await apiSend<Charge>('POST', '/charges', parsed.data));
+    ({ id } = await apiSend<Charge>('POST', path, body));
   } catch (error) {
     if (codeOf(error) === 'ALREADY_CHARGED') id = ((error as ApiError).body as { chargeId?: string }).chargeId;
     if (!id) return { error: errorMessage(error) };
@@ -86,6 +86,14 @@ export async function createCharge(draft: ChargeDraft): Promise<ActionResult> {
   refresh();
   redirect(`/cobros/${id}`);
 }
+
+export async function createCharge(draft: ChargeDraft): Promise<ActionResult> {
+  const parsed = createChargeSchema.safeParse({ ...draft, discount: draft.discount.trim() || 0 });
+  return parsed.success ? openCharge('/charges', parsed.data) : invalid(parsed.error);
+}
+
+/** Cobra un presupuesto aceptado. */
+export const chargeQuote = async (quoteId: string) => openCharge(`/quotes/${encodeURIComponent(quoteId)}/charge`, {});
 
 export const payCharge      = async (id: string, values: Values) => send('POST', `${chargePath(id)}/payments`, createPaymentSchema, values);
 export const refundCharge   = async (id: string, values: Values) => send('POST', `${chargePath(id)}/refunds`, createRefundSchema, values);

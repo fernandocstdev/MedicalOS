@@ -1,4 +1,4 @@
-import type { DentalCondition, QuoteStatus } from '@medicalos/types';
+import type { ChargeStatus, DentalCondition, QuoteStatus } from '@medicalos/types';
 import type { ClinicalDocument } from './documents';
 
 type PersonName = { firstName: string; lastName: string };
@@ -15,7 +15,12 @@ export interface QuoteSummary {
   concept:    string;
   total:      string;
   status:     QuoteStatus;
+  /** Su cobro vigente; `null` también si el rol no ve cobros */
+  charge:     { id: string; status: ChargeStatus; paid: string; balance: string } | null;
 }
+
+/** Cada elemento de `GET /quotes/to-charge` */
+export interface QuoteToCharge extends QuoteSummary { patient: PersonName & { id: string } }
 
 /** `GET /quotes/:id` */
 export interface Quote extends QuoteSummary {
@@ -32,6 +37,8 @@ export interface Quote extends QuoteSummary {
   cancelledAt:    string | null;
   cancelledBy:    PersonName | null;
   cancelReason:   string | null;
+  /** Ya tiene cobro */
+  charged:        boolean;
   canRespond:     boolean;
   canCancel:      boolean;
 }

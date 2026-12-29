@@ -324,6 +324,16 @@ const FAQ: FaqTopic<FaqEntry>[] = [
     title: 'Cobros y caja',
     items: [
       {
+        question: '¿Cómo cobro un presupuesto aceptado?',
+        roles: BILLING_WRITE_ROLES,
+        answer: [
+          'Elige “Cobrar” en el presupuesto, o en Cobros, donde aparecen los aceptados sin cobrar. Se abre una cuenta con sus conceptos y su descuento, y ahí registras el pago completo o en partes.',
+          'Lo que falta se ve en el presupuesto, en la ficha del paciente y en Cobros. Mientras tenga cobro, el presupuesto no se puede cancelar ni cambiar a rechazado.',
+        ],
+        link: { href: '/cobros', label: 'Ir a Cobros' },
+        keywords: 'dental anticipo parcialidades abono saldo tratamiento',
+      },
+      {
         question: '¿Cómo cobro una consulta?',
         roles: BILLING_WRITE_ROLES,
         answer: [

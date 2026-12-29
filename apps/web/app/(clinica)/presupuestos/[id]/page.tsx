@@ -3,8 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { hasRole, QUOTE_ROLES } from '@medicalos/types';
+import { BILLING_WRITE_ROLES, hasRole, QUOTE_ROLES } from '@medicalos/types';
 import { CancelIssued } from '@/components/cancel-issued';
+import { ChargeQuoteButton } from '@/components/charge-quote-button';
+import { ChargeStatusChip } from '@/components/charge-status';
 import { DocumentLetterhead } from '@/components/document-letterhead';
 import { PrintButton } from '@/components/print-button';
 import { QuoteStatusChip } from '@/components/quote-status';
@@ -68,10 +70,34 @@ export default async function QuotePage(props: PageProps<'/presupuestos/[id]'>) 
           {quote.respondedAt && quote.respondedBy && `La registró ${doctorName(quote.respondedBy)} el ${formatDateTime(quote.respondedAt, timeZone)}. `}
           {status === 'PENDING' && `Puede aceptarlo hasta el ${formatLongDate(quote.validUntil)}. `}
           {status === 'EXPIRED' && `Venció el ${formatLongDate(quote.validUntil)}. Si el paciente lo quiere, haz uno nuevo. `}
-          {status === 'CANCELLED' ? 'Está cancelado y ya no admite respuesta.' : 'No se edita: si algo cambia, haz otro.'}
+          {status === 'CANCELLED' ? 'Está cancelado y ya no admite respuesta.'
+            : quote.charged ? 'Ya se está cobrando: para cambiar la respuesta o cancelarlo, primero se cancela el cobro.'
+            : 'No se edita: si algo cambia, haz otro.'}
         </p>
         {quote.canRespond && <QuoteResponse key={status} id={quote.id} status={status} />}
       </section>
+
+      {quote.charge && (
+        <section aria-labelledby="charge-title" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm print:hidden">
+          <div className="flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="charge-title" className="text-base font-medium">Cobro</h2>
+              <ChargeStatusChip status={quote.charge.status} />
+            </div>
+            <p className="text-muted-foreground tabular-nums">Pagado {formatPrice(quote.charge.paid)} · Falta {formatPrice(quote.charge.balance)}</p>
+          </div>
+          <Button asChild variant="outline"><Link href={`/cobros/${quote.charge.id}`}>Ver cobro</Link></Button>
+        </section>
+      )}
+      {status === 'ACCEPTED' && !quote.charged && hasRole(me.user.role, BILLING_WRITE_ROLES) && (
+        <section aria-labelledby="charge-title" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm print:hidden">
+          <div className="flex flex-col gap-1">
+            <h2 id="charge-title" className="text-base font-medium">Cobro</h2>
+            <p className="text-muted-foreground">Se abre una cuenta por {formatPrice(quote.total)}. Puede pagarse completa o en partes.</p>
+          </div>
+          <ChargeQuoteButton id={quote.id} />
+        </section>
+      )}
 
       <article className="paper flex min-h-[60rem] flex-col gap-6 rounded-xl border p-6 text-sm sm:p-10 print:min-h-0 print:rounded-none print:border-0 print:p-0">
         <DocumentLetterhead {...letterhead} />
