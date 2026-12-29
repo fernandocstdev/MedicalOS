@@ -7,10 +7,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import type { DocumentBody } from '@/lib/documents';
 import { issueDocument, type IssueResult } from '../../../../documentos/actions';
+import { BranchField, type BranchOption } from './branch-field';
 
 type Row = Record<string, string>;
 interface Column { name: string; label: string; max: number; placeholder?: string; optional?: boolean; wide?: boolean; list?: string[] }
@@ -32,10 +32,10 @@ const COLUMNS: Record<'PRESCRIPTION' | 'STUDY_ORDER', Column[]> = {
 
 interface Props {
   encounterId:    string;
-  type:           DocumentTypeName;
+  type:           Exclude<DocumentTypeName, 'CONSENT'>;
   initial:        string;
   today:          string;
-  branches:       { id: string; name: string }[];
+  branches:       BranchOption[];
   hasAppointment: boolean;
 }
 
@@ -127,15 +127,7 @@ export function DocumentForm({ encounterId, type, initial, today, branches, hasA
         )}
       </Field>
 
-      {branches.length > 1 && (
-        <Field>
-          <FieldLabel htmlFor="branchId">Domicilio que se imprime</FieldLabel>
-          <NativeSelect id="branchId" value={branchId} disabled={pending} onChange={(event) => setBranch(event.target.value)} className="w-full">
-            <NativeSelectOption value="">{hasAppointment ? 'El de la cita' : 'Selecciona…'}</NativeSelectOption>
-            {branches.map(({ id, name }) => <NativeSelectOption key={id} value={id}>{name}</NativeSelectOption>)}
-          </NativeSelect>
-        </Field>
-      )}
+      <BranchField value={branchId} onChange={setBranch} branches={branches} hasAppointment={hasAppointment} disabled={pending} />
 
       {result?.error && <Alert variant="destructive"><AlertDescription>{result.error}</AlertDescription></Alert>}
       <div className="flex flex-wrap items-center justify-end gap-2">

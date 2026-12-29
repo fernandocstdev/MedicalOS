@@ -57,6 +57,8 @@ enum DocumentType {
   REST_NOTE
   /// Constancia de asistencia
   ATTENDANCE
+  /// Consentimiento informado (NOM-004, 10.1): se firma en papel y se le liga el archivo
+  CONSENT
 }
 
 enum PaymentMethod {
@@ -527,6 +529,8 @@ model PatientFile {
   encounterId  String?             @map("encounter_id") @db.Uuid
   /// Pieza dental (FDI); solo en consultas dentales
   tooth        Int?                @db.SmallInt
+  /// Consentimiento emitido del que es la versión firmada; uno vigente por documento (índice parcial)
+  documentId   String?             @map("document_id") @db.Uuid
   category     PatientFileCategory
   name         String              @db.VarChar(150)
   /// Detectado por la API a partir del contenido, no el que declaró el navegador
@@ -540,6 +544,7 @@ model PatientFile {
 
   patient    Patient    @relation(fields: [patientId], references: [id], onDelete: Restrict)
   encounter  Encounter? @relation(fields: [encounterId], references: [id], onDelete: Restrict)
+  document   ClinicalDocument? @relation(fields: [documentId], references: [id], onDelete: Restrict)
   uploadedBy User       @relation("FileUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
   removedBy  User?      @relation("FileRemovedBy", fields: [removedById], references: [id], onDelete: Restrict)
 
@@ -814,9 +819,27 @@ model ClinicalDocument {
   encounter   Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict)
   issuedBy    User      @relation("DocumentIssuedBy", fields: [issuedById], references: [id], onDelete: Restrict)
   cancelledBy User?     @relation("DocumentCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  signedFiles PatientFile[]
 
   @@index([encounterId, issuedAt])
   @@map("clinical_documents")
+}
+
+/// Texto de consentimiento informado de la clínica. Título único sin distinguir mayúsculas (índice).
+model ConsentTemplate {
+  id            String   @id @default(uuid()) @db.Uuid
+  title         String   @db.VarChar(120)
+  /// Acto autorizado
+  procedure     String   @db.VarChar(2000)
+  risks         String   @db.VarChar(5000)
+  benefits      String   @db.VarChar(3000)
+  alternatives  String?  @db.VarChar(3000)
+  /// Aceptación y autorización para atender contingencias
+  authorization String   @db.VarChar(2000)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("consent_templates")
 }
 
 /// Cuenta por cobrar a un paciente. `paid` lo mantiene la API junto con cada pago; el resto no cambia,

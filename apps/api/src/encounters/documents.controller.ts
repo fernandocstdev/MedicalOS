@@ -1,6 +1,8 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { ENCOUNTER_WRITE_ROLES } from '@medicalos/types';
-import { cancelDocumentSchema, issueDocumentSchema, type CancelDocumentInput, type IssueDocumentInput } from '@medicalos/validations';
+import {
+  cancelDocumentSchema, issueDocumentSchema, signedFileSchema, type CancelDocumentInput, type IssueDocumentInput, type SignedFileInput,
+} from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
 import { Roles } from '../auth/roles.decorator';
@@ -9,7 +11,7 @@ import { DocumentsService } from './documents.service';
 
 const uuid = new ParseUUIDPipe({ version: '4' });
 
-/** Recetas, órdenes y constancias emitidas desde una consulta. */
+/** Recetas, órdenes, constancias y consentimientos emitidos desde una consulta. */
 @Controller()
 @Roles(...ENCOUNTER_WRITE_ROLES)
 export class DocumentsController {
@@ -51,5 +53,16 @@ export class DocumentsController {
     @Body(new ZodValidationPipe(cancelDocumentSchema)) input: CancelDocumentInput,
   ) {
     return this.documents.cancel(db, user, id, input);
+  }
+
+  /** Liga al consentimiento el archivo ya firmado, que se sube antes como cualquier otro del paciente. */
+  @Put('documents/:id/signed-file')
+  @Audit({ action: 'document.signed-file.set', entityType: 'ClinicalDocument' })
+  setSignedFile(
+    @CurrentContext() { db, user }: RequestContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(signedFileSchema)) { fileId }: SignedFileInput,
+  ) {
+    return this.documents.setSignedFile(db, user, id, fileId);
   }
 }

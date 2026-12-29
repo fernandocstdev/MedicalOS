@@ -14,6 +14,8 @@ export interface PatientFile {
   encounter:   { id: string; date: string; specialty: string } | null;
   /** Pieza dental (FDI) */
   tooth:       number | null;
+  /** Consentimiento del que es la versión firmada */
+  documentId:  string | null;
 }
 
 /** En la copia de datos (ARCO): también los quitados. */

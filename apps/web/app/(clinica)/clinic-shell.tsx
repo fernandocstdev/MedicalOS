@@ -56,14 +56,14 @@ const SEGMENT_LABELS: Record<string, string> = {
   antecedentes: 'Antecedentes',
   cambios: 'Historial de cambios',
   pagos: 'Historial de pagos',
-  etiquetas: 'Etiquetas',
+  etiquetas: 'Etiquetas', consentimientos: 'Consentimientos',
   plan: 'Plan',
   soporte: 'Soporte',
 };
 /** Segmentos sin página propia: se muestran pero no enlazan. */
 const UNLINKED_SEGMENTS = new Set(['citas', 'consultas', 'documentos', 'presupuestos']);
 /** Etiqueta de un id dinámico según la colección que lo contiene. */
-const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', consultas: 'Consulta', documentos: 'Documento', presupuestos: 'Presupuesto', cobros: 'Cobro', caja: 'Turno', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario', formularios: 'Especialidad' };
+const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', consultas: 'Consulta', documentos: 'Documento', presupuestos: 'Presupuesto', cobros: 'Cobro', caja: 'Turno', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario', formularios: 'Especialidad', consentimientos: 'Consentimiento' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
   agenda: CalendarDaysIcon, consultas: StethoscopeIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: SettingsIcon, 'solicitudes-arco': ShieldCheckIcon, soporte: LifeBuoyIcon,

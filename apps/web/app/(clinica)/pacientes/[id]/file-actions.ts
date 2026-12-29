@@ -19,10 +19,10 @@ export async function requestUpload(patientId: string, input: { contentType: str
   return attemptUpload(() => apiSend<{ uploadId: string; url: string }>('POST', `${patientPath(patientId)}/uploads`, parsed.data));
 }
 
-export async function addFile(patientId: string, input: { uploadId: string; category: string; name: string; encounterId?: string; tooth?: number }): Promise<UploadResult<{ visible: boolean }>> {
+export async function addFile(patientId: string, input: { uploadId: string; category: string; name: string; encounterId?: string; tooth?: number }): Promise<UploadResult<{ id: string; visible: boolean }>> {
   const parsed = patientFileSchema.safeParse(input);
   if (!parsed.success) return invalidUpload(parsed.error.issues);
-  const result = await attemptUpload(() => apiSend<{ visible: boolean }>('POST', `${patientPath(patientId)}/files`, parsed.data));
+  const result = await attemptUpload(() => apiSend<{ id: string; visible: boolean }>('POST', `${patientPath(patientId)}/files`, parsed.data));
   if (!result.error) refresh(patientId, parsed.data.encounterId);
   return result;
 }

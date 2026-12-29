@@ -23,7 +23,8 @@ accede o modifica la información.
 | Requisito | Estado | Dónde |
 |---|---|---|
 | Conservar el expediente al menos 5 años desde el último acto médico | Parcial | Baja lógica de pacientes (`deleted_at`); no hay purga. Ver [retención](#retención-de-5-años-pendiente) |
-| Contenido mínimo del expediente (historia clínica, notas de evolución, etc.) | Parcial | Antecedentes en la ficha y nota de evolución por consulta; falta consentimiento informado |
+| Contenido mínimo del expediente (historia clínica, notas de evolución, etc.) | Parcial | Antecedentes en la ficha y nota de evolución por consulta |
+| Carta de consentimiento informado (10.1) | Hecho, con firma en papel | Se emite desde la consulta con lo que pide el 10.1.1: establecimiento, lugar y fecha, título, acto autorizado, riesgos y beneficios, autorización para contingencias, y espacios de firma del paciente o quien lo representa, el médico y dos testigos. El sistema no decide cuándo es obligatoria (10.1.2) ni impide seguir sin ella; los textos son de la clínica y debe revisarlos un abogado |
 | Documentos del expediente (estudios, consentimientos firmados) | Hecho | [Archivos adjuntos](../arquitectura/archivos.md) en la ficha; quitarlos no los borra |
 | Identificación del médico con cédula profesional | Hecho | Cédula del médico en la consulta firmada |
 | Notas no modificables una vez firmadas | Hecho | Triggers en `encounters`; correcciones en `encounter_addenda` |

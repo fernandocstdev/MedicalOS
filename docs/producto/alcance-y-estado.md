@@ -151,7 +151,8 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 - Hecho: recetas, órdenes de estudios, indicaciones, certificados y constancias de reposo y de asistencia,
   emitidos desde la consulta, con folio, cancelación e historial. El PDF se guarda desde la impresión.
   Llevan el logotipo de la clínica.
-- Falta: plantillas propias, planes alimenticios, rutinas y resúmenes.
+- Hecho: consentimientos informados a partir de los textos de la clínica, con aviso mientras falta el archivo firmado.
+- Falta: plantillas propias de los demás documentos, planes alimenticios, rutinas y resúmenes.
 - Alcance completo: recetas, órdenes de laboratorio y estudios, certificados médicos, incapacidades,
   constancias de asistencia, planes alimenticios, rutinas de ejercicios, indicaciones
   postoperatorias y resúmenes de consulta.
@@ -218,6 +219,7 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
   - Catálogo de servicios y tipos de consulta con duración, precio y médicos que los ofrecen.
   - Recordatorios de citas: activarlos y elegir la anticipación.
   - Formularios de consulta por especialidad: ver, cambiar sus campos, crear los que faltan o dejar de usarlos.
+  - Textos de consentimiento informado.
   - Logotipo de los documentos impresos, con vista previa ([detalle](../arquitectura/archivos.md#logotipo-de-la-clínica)).
   - Apariencia: modo claro, oscuro o el del sistema, por persona y navegador (cualquier rol).
   - Asistente de configuración inicial y lista "Primeros pasos" ([detalle](../arquitectura/registro-de-clinicas.md#configuración-inicial)).
@@ -244,7 +246,7 @@ Detalle por norma en [normativa](../cumplimiento/normativa.md).
 | Límites de uso por minuto | Hecho |
 | Aviso de privacidad y consentimiento | Hecho (plantilla; falta revisión legal) |
 | Solicitudes de derechos ARCO | Hecho |
-| Consentimientos informados clínicos | Pendiente |
+| Consentimientos informados clínicos | Hecho: textos de la clínica, emisión desde la consulta y archivo firmado; falta la firma en pantalla |
 | Adendas en notas finalizadas | Hecho |
 | Archivos con acceso controlado y enlaces temporales | Hecho ([detalle](../arquitectura/archivos.md)) |
 | Cifrado en tránsito y en reposo, cifrado de archivos | Depende del despliegue; pendiente |

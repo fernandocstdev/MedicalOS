@@ -28,6 +28,8 @@ export interface PatientFileDto {
   encounter:   { id: string; date: string; specialty: string } | null;
   /** Pieza dental (FDI) */
   tooth:       number | null;
+  /** Consentimiento emitido del que es la versión firmada */
+  documentId:  string | null;
 }
 
 /** Al subir un clínico, recepción lo registra pero no lo ve: por eso la respuesta dice si quedará en su lista. */
@@ -77,7 +79,7 @@ export class PatientFilesService {
       encounter: row.encounter && {
         id: row.encounter.id, date: (row.encounter.startedAt ?? row.encounter.createdAt).toISOString(), specialty: row.encounter.specialtyRecord.specialty.name,
       },
-      tooth: row.tooth,
+      tooth: row.tooth, documentId: row.documentId,
     }));
   }
 
@@ -103,11 +105,12 @@ export class PatientFilesService {
     const viewer = await viewerOf(db, user);
     const file = await db.patientFile.findFirst({ where: { id: fileId, patientId, removedAt: null, ...visibleTo(viewer) } });
     if (!file) throw new NotFoundException('File not found');
+    if (file.documentId) throw new ConflictException({ code: 'SIGNED_CONSENT', message: 'It is the signed version of a consent of its encounter' });
     if (!isClinicalFile(file.category)) throw new ConflictException({ code: 'NOT_CLINICAL', message: 'Administrative files do not belong to an encounter' });
     if (file.encounterId) await requireEncounter(db, patientId, viewer, file.encounterId, null);
     if (encounterId) await requireEncounter(db, patientId, viewer, encounterId, tooth);
     // Si alguien lo movió mientras tanto, lo que se revisó ya no vale
-    const { count } = await db.patientFile.updateMany({ where: { id: fileId, encounterId: file.encounterId, removedAt: null }, data: { encounterId, tooth } });
+    const { count } = await db.patientFile.updateMany({ where: { id: fileId, encounterId: file.encounterId, documentId: null, removedAt: null }, data: { encounterId, tooth } });
     if (count === 0) throw new NotFoundException('File not found');
     return { id: fileId };
   }

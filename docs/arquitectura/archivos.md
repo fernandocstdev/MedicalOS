@@ -74,6 +74,8 @@ la pieza, y el archivo aparece en su historia del odontograma.
   visible como los demás de la ficha; el portal lo advierte.
 - También después de firmarla: los resultados suelen llegar luego y no cambian la nota. Todo queda en la bitácora.
 - Los que ya estaban en la ficha antes de esta función siguen igual hasta que alguien los ligue.
+- La **versión firmada de un consentimiento** se liga desde el documento, subiéndola o eligiendo una que ya estaba en la
+  ficha. No se puede sacar de la consulta; si se quita, el consentimiento vuelve a quedar pendiente de firma.
 
 ## Quitar
 

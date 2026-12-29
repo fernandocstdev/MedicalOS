@@ -203,11 +203,17 @@ describe('PatientFilesService: archivos de una consulta', () => {
   it('uno de la ficha se liga a la consulta y se puede sacar', async () => {
     const link = setup({ file: { id: FILE, category: 'STUDY', encounterId: null }, encounter: encounterOf(DENTAL) });
     await link.service.place(link.prisma, PATIENT, FILE, doctor, { encounterId: ENCOUNTER, tooth: 11 });
-    expect(link.db.patientFile.updateMany).toHaveBeenCalledWith({ where: { id: FILE, encounterId: null, removedAt: null }, data: { encounterId: ENCOUNTER, tooth: 11 } });
+    expect(link.db.patientFile.updateMany).toHaveBeenCalledWith({ where: { id: FILE, encounterId: null, documentId: null, removedAt: null }, data: { encounterId: ENCOUNTER, tooth: 11 } });
 
     const unlink = setup({ file: { id: FILE, category: 'STUDY', encounterId: ENCOUNTER }, encounter: encounterOf(DENTAL) });
     await unlink.service.place(unlink.prisma, PATIENT, FILE, doctor, { encounterId: null, tooth: null });
     expect(unlink.db.patientFile.updateMany.mock.calls[0][0].data).toEqual({ encounterId: null, tooth: null });
+  });
+
+  it('la versión firmada de un consentimiento no sale de su consulta', async () => {
+    const { service, db, prisma } = setup({ file: { id: FILE, category: 'CONSENT', encounterId: ENCOUNTER, documentId: 'd1' }, encounter: encounterOf(DENTAL) });
+    expect(await codeOf(service.place(prisma, PATIENT, FILE, doctor, { encounterId: null, tooth: null }))).toBe('SIGNED_CONSENT');
+    expect(db.patientFile.updateMany).not.toHaveBeenCalled();
   });
 
   it('no liga los administrativos, ni a una consulta que no puede leer', async () => {

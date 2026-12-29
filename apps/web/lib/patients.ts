@@ -82,6 +82,9 @@ export interface PatientPage {
 export const SEX_LABELS: Record<Sex, string> = { FEMALE: 'Femenino', MALE: 'Masculino', OTHER: 'Otro' };
 
 /** Edad a partir de `AAAA-MM-DD`: en años, en meses hasta cumplir dos años y en días el primer mes. */
+/** Aún no cumple 18 años en `today`; ambas, `AAAA-MM-DD`. */
+export const isMinor = (dateOfBirth: string, today: string) => `${Number(dateOfBirth.slice(0, 4)) + 18}${dateOfBirth.slice(4)}` > today;
+
 export function ageText(dateOfBirth: string, today = new Date()): string {
   const [year, month, day] = dateOfBirth.split('-').map(Number);
   const months = (today.getFullYear() - year) * 12 + today.getMonth() + 1 - month - (today.getDate() < day ? 1 : 0);

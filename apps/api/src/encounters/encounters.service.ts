@@ -28,7 +28,7 @@ import { applyFormChanges, attachForm, parseFormChanges } from './encounter-form
  */
 export type EncounterErrorCode =
   | 'APPOINTMENT_CLOSED' | 'SIGNED' | 'NOT_SIGNED' | 'INCOMPLETE'
-  | 'BRANCH_REQUIRED' | 'ALREADY_CANCELLED'
+  | 'BRANCH_REQUIRED' | 'ALREADY_CANCELLED' | 'NOT_CONSENT' | 'FILE_NOT_AVAILABLE'
   | 'TOOTH_STATE' | 'ALREADY_RECORDED' | 'LATER_CHANGES' | 'OTHER_ENCOUNTER' | 'NOT_DENTAL'
   | 'NO_PROVIDER_PROFILE' | 'NOT_YOUR_ENCOUNTER' | 'CONFIDENTIAL';
 

@@ -159,10 +159,12 @@ ficha y su historial de cambios (`MEDICAL_INFO_ROLES`), que ve y edita como Méd
 | `POST /patient-tags`, `PATCH`/`DELETE /patient-tags/:id` | ✓ | — | — | — | — |
 | `GET /patients/:id/encounters`, `GET /patients/:id/evolution`, `POST /encounters`, `GET /encounters/:id`, `POST`/`DELETE /encounters/:id/vital-signs` | Ver abajo | Ver abajo | — | — | — |
 | `PATCH /encounters/:id`, `POST /encounters/:id/signature`, `POST /encounters/:id/addenda` | Ver abajo | Ver abajo | — | — | — |
+| `GET /consent-templates` | ✓ | ✓ (no Enfermería) | — | — | — |
+| `POST /consent-templates`, `PUT`/`DELETE /consent-templates/:id` | ✓ | — | — | — | — |
 | `/note-templates` (las propias) | ✓ | ✓ (no Enfermería) | — | — | — |
 | `GET /patients/:id/dental-chart` | ✓ | ✓ (no Enfermería) | — | — | — |
 | `POST`/`DELETE /encounters/:id/dental-chart…` | Ver abajo | Ver abajo | — | — | — |
-| `GET /patients/:id/documents`, `GET`/`POST /encounters/:id/documents`, `GET /documents/:id`, `POST /documents/:id/cancellation` | Ver abajo | Ver abajo | — | — | — |
+| `GET /patients/:id/documents`, `GET`/`POST /encounters/:id/documents`, `GET /documents/:id`, `POST /documents/:id/cancellation`, `PUT /documents/:id/signed-file` | Ver abajo | Ver abajo | — | — | — |
 | `GET /specialties` | ✓ | ✓ | ✓ | ✓ | — |
 | `PATCH /clinic/privacy-notice`, `PATCH /clinic/settings`, `GET` y `PATCH /clinic/reminders`, `/clinic/logo`, `/forms`, `GET /clinic/onboarding`, `POST /clinic/onboarding/*` | ✓ | — | — | — | — |
 | `GET /users`, `GET /users/:id`, `POST /users`, `PATCH /users/:id`, `POST`/`DELETE /users/:id/invitation` | ✓ | — | — | — | — |

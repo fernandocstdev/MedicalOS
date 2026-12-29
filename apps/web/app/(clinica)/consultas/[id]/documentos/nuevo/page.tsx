@@ -9,10 +9,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { formatLongDate, formatTime, localDateOf, todayIn } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { activeBranches, type Branch } from '@/lib/branches';
+import type { ConsentTemplate } from '@/lib/documents';
 import { diagnosisText, type Encounter } from '@/lib/encounters';
 import type { MedicalRecord } from '@/lib/medical-record';
-import { ageText } from '@/lib/patients';
+import { ageText, isMinor } from '@/lib/patients';
 import { getMe } from '@/lib/session';
+import { ConsentIssueForm } from './consent-issue-form';
 import { DocumentForm } from './document-form';
 
 export default async function NewDocumentPage(props: PageProps<'/consultas/[id]/documentos/nuevo'>) {
@@ -28,10 +30,12 @@ export default async function NewDocumentPage(props: PageProps<'/consultas/[id]/
   if (encounter.provider.id !== me.user.providerId) redirect(`/consultas/${id}`);
 
   const { patient } = encounter;
-  const [medical, branches] = await Promise.all([
+  const [medical, branches, consents] = await Promise.all([
     apiFetch<MedicalRecord>(`/patients/${patient.id}/medical`),
     apiFetch<Branch[]>('/branches').then(activeBranches),
+    type === 'CONSENT' ? apiFetch<ConsentTemplate[]>('/consent-templates') : Promise.resolve([]),
   ]);
+  const form = { encounterId: encounter.id, branches: branches.map(({ id: value, name }) => ({ id: value, name })), hasAppointment: encounter.appointment !== null };
   const missingAddress = branches.filter((branch) => !branch.address);
 
   return (
@@ -53,14 +57,15 @@ export default async function NewDocumentPage(props: PageProps<'/consultas/[id]/
         {missingAddress.length > 0 && (
           <Alert>
             <AlertDescription>
-              Falta el domicilio de {missingAddress.map((branch) => branch.name).join(', ')}, que debe ir impreso en las recetas. Se captura en Configuración → Sucursales.
+              Falta el domicilio de {missingAddress.map((branch) => branch.name).join(', ')}, que debe ir impreso en {type === 'CONSENT' ? 'los consentimientos' : 'las recetas'}. Se captura en Configuración → Sucursales.
             </AlertDescription>
           </Alert>
         )}
         <Card>
           <CardContent>
-            <DocumentForm encounterId={encounter.id} type={type} initial={initialText(type, encounter, me.tenant.timezone)} today={todayIn(me.tenant.timezone)}
-              branches={branches.map(({ id: value, name }) => ({ id: value, name }))} hasAppointment={encounter.appointment !== null} />
+            {type === 'CONSENT'
+              ? <ConsentIssueForm {...form} templates={consents} minor={isMinor(patient.dateOfBirth, todayIn(me.tenant.timezone))} />
+              : <DocumentForm {...form} type={type} initial={initialText(type, encounter, me.tenant.timezone)} today={todayIn(me.tenant.timezone)} />}
           </CardContent>
         </Card>
       </div>

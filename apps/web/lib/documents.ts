@@ -1,4 +1,4 @@
-import type { DocumentTypeName } from '@medicalos/types';
+import { CONSENT_FIELDS, type ConsentFieldName, type DocumentTypeName } from '@medicalos/types';
 import { ageText, type Sex } from './patients';
 
 type PersonName = { firstName: string; lastName: string };
@@ -8,6 +8,10 @@ export interface DocumentSummary {
   id:          string;
   encounterId: string;
   type:        DocumentTypeName;
+  /** Título propio; solo los consentimientos */
+  title:       string | null;
+  /** Solo en consentimientos vigentes */
+  signature:   'PENDING' | 'SIGNED' | null;
   folio:       number;
   issuedAt:    string;
   provider:    PersonName;
@@ -17,10 +21,16 @@ export interface DocumentSummary {
 export interface PrescriptionItem { name: string; presentation?: string | null; dose: string; route: string; frequency: string; duration: string }
 export interface StudyItem { name: string; notes?: string | null }
 
+export type ConsentText = { title: string } & Record<Exclude<ConsentFieldName, 'alternatives'>, string> & { alternatives?: string | null };
+/** Cada elemento de `GET /consent-templates` */
+export type ConsentTemplate = ConsentText & { id: string };
+export type ConsentContent = ConsentText & { representative: { name: string; relationship: string } | null };
+
 export type DocumentBody =
   | { type: 'PRESCRIPTION'; content: { items: PrescriptionItem[]; notes?: string | null } }
   | { type: 'STUDY_ORDER'; content: { items: StudyItem[]; notes?: string | null } }
   | { type: 'REST_NOTE'; content: { startDate: string; days: number; body: string } }
+  | { type: 'CONSENT'; content: ConsentContent }
   | { type: 'INSTRUCTIONS' | 'CERTIFICATE' | 'ATTENDANCE'; content: { body: string } };
 
 /** `GET /documents/:id` */
@@ -37,6 +47,8 @@ export type ClinicalDocument = Omit<DocumentSummary, 'type'> & DocumentBody & {
   cancelReason: string | null;
   cancelledBy:  PersonName | null;
   canCancel:    boolean;
+  signedFile:   { id: string; name: string; createdAt: string; uploadedBy: PersonName } | null;
+  canSetSignedFile: boolean;
 };
 
 export const formatFolio = (folio: number) => String(folio).padStart(5, '0');
@@ -56,6 +68,11 @@ export function documentText({ type, content }: DocumentBody): string {
       return [...content.items.map((item) => [item.name, item.notes].filter(Boolean).join(': ')), content.notes].filter(Boolean).join('\n');
     case 'REST_NOTE':
       return `${content.days} ${content.days === 1 ? 'día' : 'días'} desde el ${content.startDate}\n${content.body}`;
+    case 'CONSENT':
+      return [
+        content.title, ...CONSENT_FIELDS.flatMap(({ name, label }) => (content[name] ? [`${label}: ${content[name]}`] : [])),
+        content.representative && `Firma por el paciente: ${content.representative.name} (${content.representative.relationship})`,
+      ].filter(Boolean).join('\n');
     default:
       return content.body;
   }
