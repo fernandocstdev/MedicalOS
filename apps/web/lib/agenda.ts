@@ -135,6 +135,12 @@ export interface AppointmentDetail extends Appointment {
 export const canEditAppointment = ({ status, encounter }: Pick<Appointment, 'status' | 'encounter'>) =>
   EDITABLE_APPOINTMENT_STATUSES.includes(status) && !encounter;
 
+/** La próxima cita del paciente con ese médico, si ya tiene. */
+export const nextAppointment = (appointments: Appointment[], providerId: string, now = Date.now()) =>
+  appointments
+    .filter(({ provider, status, startsAt }) => provider.id === providerId && EDITABLE_APPOINTMENT_STATUSES.includes(status) && Date.parse(startsAt) > now)
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+
 /** Fecha local (`AAAA-MM-DD`) de un instante en la zona de la clínica. */
 export const localDateOf = (iso: string, timeZone: string) => todayIn(timeZone, new Date(iso));
 

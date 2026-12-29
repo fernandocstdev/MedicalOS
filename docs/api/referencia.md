@@ -661,6 +661,7 @@ completa, salvo la lista y la evolución.
 | `GET /patients/:id/encounters` | — Las 100 más recientes, resumidas; las que no puede leer, con `access: "NONE"` y sin contenido | `patient.encounters.read` |
 | `GET /patients/:id/evolution` | — Lo medido en sus consultas, de lo más antiguo a lo más reciente: `vitals` (cada toma) y `forms` (números y escalas del formulario, por especialidad y clave, con la etiqueta de la versión más nueva). Hasta 500 tomas y 500 formularios, los más recientes. Sin las consultas confidenciales que no puede leer; `forms` va vacío para Enfermería | `patient.evolution.read` |
 | `POST /encounters` | `appointmentId` o `patientId` (sin cita). Devuelve la que ya exista. El médico la inicia y la cita pasa a `IN_PROGRESS`; Enfermería solo la abre | `encounter.open` |
+| `GET /encounters/frequent-diagnoses` | — `description` y `cie10Code` de las consultas que firmó quien pregunta, los más usados primero; sin repetir por acentos o mayúsculas. Hasta 200, de los últimos 1,000 | — |
 | `GET /encounters/:id` | — `note` y `form` son `null` para Enfermería | `encounter.read` |
 | `PATCH /encounters/:id` | `reason` (500), `currentIllness`, `physicalExam`, `plan` (5000), `prognosis` (1000), `diagnoses` (reemplaza la lista: `description`, `cie10Code` opcional, `isPrimary`), `form` (solo las claves que cambiaron; vacío o `null` borra) | `encounter.update` |
 | `POST /encounters/:id/signature` | — Exige motivo, padecimiento, plan y un diagnóstico. Completa la cita si estaba en consulta | `encounter.sign` |

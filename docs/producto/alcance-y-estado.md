@@ -119,7 +119,9 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
   consulta, reservados si es confidencial ([detalle](../arquitectura/archivos.md#de-una-consulta)).
 - Hecho: gráficas de evolución en la ficha con los signos vitales, el IMC y los números y escalas de cada formulario,
   también los que agrega la clínica. Aparece lo que se midió al menos dos veces; el IMC, si se tomaron peso y talla juntos.
-- Falta: plantillas, diagnósticos frecuentes, reutilizar datos de consultas anteriores y programar la siguiente cita al terminar.
+- Hecho: al escribir un diagnóstico se sugieren los que ese médico más usa, con su código. Firmada la consulta, se agenda la
+  siguiente cita con el paciente, el médico y el servicio ya puestos.
+- Falta: plantillas y reutilizar datos de consultas anteriores.
 
 ### 5. Agenda y gestión de citas — Parcial
 

@@ -21,7 +21,9 @@ interface Props {
   services:       Service[];
   timeZone:       string;
   today:          string;
-  initial:        { providerId: string; date: string; startsAt: string };
+  initial:        { providerId: string; date: string; startsAt: string; serviceId?: string };
+  /** A dónde vuelve "Cancelar" */
+  cancelHref:     string;
   initialSlots:   Availability['slots'];
   initialPatient: PatientRef | null;
   /** Sucursales, si la clínica usa varias o tiene consultorios: los horarios se agrupan por lugar */
@@ -31,7 +33,7 @@ interface Props {
 }
 
 /** Agendar o reprogramar: médico → servicio (opcional) → fecha → horario libre → paciente → motivo. */
-export function AppointmentForm({ providers, services, timeZone, today, initial, initialSlots, initialPatient, branches, appointment }: Props) {
+export function AppointmentForm({ providers, services, timeZone, today, initial, initialSlots, initialPatient, branches, appointment, cancelHref }: Props) {
   const original = appointment && {
     providerId: appointment.provider.id, startsAt: appointment.startsAt, serviceId: appointment.service?.id ?? '', reason: appointment.reason ?? '',
   };
@@ -39,7 +41,7 @@ export function AppointmentForm({ providers, services, timeZone, today, initial,
     appointment && original ? updateAppointment.bind(null, appointment.id, original) : createAppointment, {},
   );
   const [providerId, setProviderId] = useState(initial.providerId);
-  const [serviceId, setServiceId]   = useState(original?.serviceId ?? '');
+  const [serviceId, setServiceId]   = useState(original?.serviceId ?? initial.serviceId ?? '');
   const [date, setDate]             = useState(initial.date);
   const [slots, setSlots]           = useState(initialSlots);
   const [startsAt, setStartsAt]     = useState(initial.startsAt);
@@ -189,7 +191,7 @@ export function AppointmentForm({ providers, services, timeZone, today, initial,
         </CardContent>
 
         <CardFooter className="justify-end gap-2 border-t">
-          <Button asChild variant="outline"><Link href={appointment ? `/agenda/citas/${appointment.id}` : '/agenda'}>Cancelar</Link></Button>
+          <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>
           <Button type="submit" disabled={pending || loadingSlots || !startsAt || !patient}>
             {appointment ? (pending ? 'Guardando…' : moved ? 'Reprogramar cita' : 'Guardar cambios') : pending ? 'Agendando…' : 'Agendar cita'}
           </Button>

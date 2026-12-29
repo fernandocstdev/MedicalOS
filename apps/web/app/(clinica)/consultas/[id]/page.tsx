@@ -8,10 +8,10 @@ import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { doctorName, formatDateTime } from '@/lib/agenda';
+import { doctorName, formatAppointmentDate, formatDateTime, nextAppointment, type Appointment } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import type { DocumentSummary } from '@/lib/documents';
-import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote } from '@/lib/encounters';
+import { diagnosisText, NOTE_FIELDS, type Encounter, type EncounterNote, type FrequentDiagnosis } from '@/lib/encounters';
 import type { PatientFile } from '@/lib/files';
 import { STATUS_TEXT, type MedicalRecord } from '@/lib/medical-record';
 import { defaultDentition } from '@/lib/dental';
@@ -44,12 +44,17 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
   }
   const timeZone = me.tenant.timezone;
   const { patient, provider, specialty, note, can } = encounter;
-  const [medical, documents, files] = await Promise.all([
+  const issues = provider.id === me.user.providerId;
+  const closes = issues && encounter.status === 'SIGNED';
+  const [medical, documents, files, frequent, appointments] = await Promise.all([
     apiFetch<MedicalRecord>(`/patients/${patient.id}/medical`),
     note ? apiFetch<DocumentSummary[]>(`/encounters/${encounter.id}/documents`) : Promise.resolve([]),
     apiFetch<PatientFile[]>(`/patients/${patient.id}/files`),
+    can.edit ? apiFetch<FrequentDiagnosis[]>('/encounters/frequent-diagnoses') : Promise.resolve([]),
+    closes ? apiFetch<Appointment[]>(`/appointments?${new URLSearchParams({ patientId: patient.id })}`) : Promise.resolve([]),
   ]);
-  const issues = provider.id === me.user.providerId;
+  const next    = nextAppointment(appointments, provider.id);
+  const service = appointments.find(({ id: appointmentId }) => appointmentId === encounter.appointment?.id)?.service;
 
   return (
     <div className="max-w-4xl">
@@ -79,7 +84,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
             initialView={defaultDentition(patient.dateOfBirth, encounter.date, encounter.dentalChart.entries)} />
         )}
 
-        {note && (can.edit ? <NoteForm encounterId={encounter.id} note={note} form={encounter.form} specialty={specialty.name} />
+        {note && (can.edit ? <NoteForm encounterId={encounter.id} note={note} form={encounter.form} specialty={specialty.name} frequent={frequent} />
           : <ReadOnlyNote note={note} form={encounter.form} specialty={specialty.name} />)}
         {!note && <p className="text-sm text-muted-foreground">La nota de la consulta solo la ven el médico y el administrador.</p>}
 
@@ -87,6 +92,26 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
           <p className="text-sm text-muted-foreground">
             Firmada por {encounter.signedBy.firstName} {encounter.signedBy.lastName}, cédula {encounter.licenseNumber}, el {formatDateTime(encounter.signedAt, timeZone)}.
           </p>
+        )}
+
+        {closes && (
+          <section aria-labelledby="next-title" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm">
+            <div className="flex flex-col gap-1">
+              <h2 id="next-title" className="text-base font-medium">Siguiente cita</h2>
+              <p className="text-muted-foreground first-letter:uppercase">
+                {next ? formatAppointmentDate(next.startsAt, timeZone) : 'El paciente no tiene otra cita contigo.'}
+              </p>
+            </div>
+            {next
+              ? <Button asChild variant="outline"><Link href={`/agenda/citas/${next.id}`}>Ver siguiente cita</Link></Button>
+              : (
+                <Button asChild>
+                  <Link href={`/agenda/citas/nueva?${new URLSearchParams({ medico: provider.id, paciente: patient.id, ...(service && { servicio: service.id }), consulta: encounter.id })}`}>
+                    Agendar siguiente cita
+                  </Link>
+                </Button>
+              )}
+          </section>
         )}
 
         <EncounterFilesCard patientId={patient.id} encounter={encounter} dental={isDentalSpecialty(specialty.name)} timeZone={timeZone}

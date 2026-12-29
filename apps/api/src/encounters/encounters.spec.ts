@@ -71,7 +71,7 @@ function mockDb(options: { encounter?: object | null; appointment?: object | nul
           openedAt: NOW, encounters, _count: { encounters: 120 } }];
       }),
     },
-    encounterDiagnosis: { deleteMany: jest.fn(), createMany: jest.fn() },
+    encounterDiagnosis: { deleteMany: jest.fn(), createMany: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     encounterAddendum:  { create: jest.fn() },
     formTemplate:        { findMany: jest.fn().mockResolvedValue([]), create: jest.fn().mockResolvedValue({ versions: [{ id: 'fv1' }] }) },
     formTemplateVersion: { create: jest.fn().mockResolvedValue({ id: 'fv2' }) },
@@ -365,12 +365,39 @@ describe('recentPatients', () => {
   });
 });
 
+describe('frequentDiagnoses', () => {
+  const used = (description: string, cie10Code: string | null = null) => ({ description, cie10Code });
+
+  it('los más usados primero, sin repetir por acentos o mayúsculas, solo de consultas propias y firmadas', async () => {
+    const { db, client } = mockDb();
+    db.encounterDiagnosis.findMany.mockResolvedValue([
+      used('Rinofaringitis', 'J00'), used('Hipertensión arterial', 'I10'), used('hipertension  arterial', 'I10'), used('Otitis'),
+    ]);
+    expect(await service.frequentDiagnoses(client, DOCTOR)).toEqual([
+      { description: 'Hipertensión arterial', cie10Code: 'I10' }, { description: 'Rinofaringitis', cie10Code: 'J00' }, { description: 'Otitis', cie10Code: null },
+    ]);
+    expect(db.encounterDiagnosis.findMany.mock.calls[0][0].where).toEqual({ encounter: { providerId: 'prov-doc', status: 'SIGNED' } });
+  });
+
+  it('si alguna vez llevó código, no se ofrece sin él; con dos códigos, se ofrecen los dos', async () => {
+    const { db, client } = mockDb();
+    db.encounterDiagnosis.findMany.mockResolvedValue([used('Caries'), used('Caries'), used('Caries', 'K02.1'), used('Caries', 'K02.9')]);
+    expect((await service.frequentDiagnoses(client, DOCTOR)).map(({ cie10Code }) => cie10Code)).toEqual(['K02.1', 'K02.9']);
+  });
+
+  it('sin perfil de médico no hay', async () => {
+    const { db, client } = mockDb();
+    expect(await service.frequentDiagnoses(client, ADMIN)).toEqual([]);
+    expect(db.encounterDiagnosis.findMany).not.toHaveBeenCalled();
+  });
+});
+
 const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
 /** Debe coincidir con docs/arquitectura/autenticacion-y-permisos.md */
 const ALLOWED = {
   listByPatient: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'], open: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'], get: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'],
   addVitalSigns: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'], removeVitalSigns: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'],
-  recentPatients: ['CLINIC_ADMIN', 'DOCTOR'], update: ['CLINIC_ADMIN', 'DOCTOR'], sign: ['CLINIC_ADMIN', 'DOCTOR'], addAddendum: ['CLINIC_ADMIN', 'DOCTOR'],
+  recentPatients: ['CLINIC_ADMIN', 'DOCTOR'], frequentDiagnoses: ['CLINIC_ADMIN', 'DOCTOR'], update: ['CLINIC_ADMIN', 'DOCTOR'], sign: ['CLINIC_ADMIN', 'DOCTOR'], addAddendum: ['CLINIC_ADMIN', 'DOCTOR'],
 } satisfies Record<string, UserRoleName[]>;
 
 describe('EncountersController: permisos por rol', () => {

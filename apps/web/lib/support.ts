@@ -3,6 +3,7 @@ import {
   ENCOUNTER_WRITE_ROLES, hasRole, INCOME_REPORT_ROLES, MEDICAL_INFO_ROLES, PATIENT_DELETE_ROLES, PATIENT_RECORD_ROLES, QUOTE_ROLES, QUOTE_WRITE_ROLES, SCHEDULE_MANAGE_ROLES,
   USER_ADMIN_ROLES, type UserRoleName,
 } from '@medicalos/types';
+import { searchText } from './utils';
 
 export interface FaqItem {
   question: string;
@@ -219,6 +220,18 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         roles: ENCOUNTER_WRITE_ROLES,
         answer: ['Con “Firmar y terminar”, la cita queda como Completada y ya no se pueden cambiar la nota, el formulario, los diagnósticos ni los signos vitales. Sí puedes seguir emitiendo documentos.'],
         keywords: 'terminar finalizar cerrar firma',
+      },
+      {
+        question: '¿Cómo agendo la siguiente cita al terminar?',
+        roles: ENCOUNTER_WRITE_ROLES,
+        answer: ['Después de firmar, elige “Agendar siguiente cita” en la misma consulta. Ya lleva al paciente, a ti como médico y el servicio de la cita: solo elige fecha y horario. Si ya tiene otra cita contigo, ahí aparece cuándo es.'],
+        keywords: 'seguimiento próxima control revisión programar',
+      },
+      {
+        question: '¿De dónde salen los diagnósticos sugeridos?',
+        roles: ENCOUNTER_WRITE_ROLES,
+        answer: ['De las consultas que tú has firmado, los más usados primero. Al elegir uno se llena también su código, si lo tenía. Nadie más ve los tuyos, y siempre puedes escribir otro.'],
+        keywords: 'frecuentes cie-10 código autocompletar sugerencias',
       },
       {
         question: 'Me equivoqué en una nota ya firmada, ¿cómo la corrijo?',
@@ -523,16 +536,13 @@ export function faqFor(role: UserRoleName): FaqTopic[] {
   });
 }
 
-/** Sin acentos ni mayúsculas: "Cédula" → "cedula" */
-const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-
 /** Preguntas que contienen todas las palabras buscadas, en cualquier parte. */
 export function searchFaq(topics: FaqTopic[], query: string): FaqTopic[] {
-  const words = normalize(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const words = searchText(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   if (words.length === 0) return topics;
   return topics.flatMap(({ title, items }) => {
     const found = items.filter(({ question, answer, keywords }) => {
-      const text = normalize([title, question, ...answer.flat(), keywords].join(' '));
+      const text = searchText([title, question, ...answer.flat(), keywords].join(' '));
       return words.every((word) => text.includes(word));
     });
     return found.length > 0 ? [{ title, items: found }] : [];
