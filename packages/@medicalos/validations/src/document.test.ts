@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelDocumentSchema, issueDocumentSchema } from './document';
+import { cancelDocumentSchema, consentTemplateSchema, issueDocumentSchema } from './document';
 
 const item = { name: 'Paracetamol', presentation: '', dose: '500 mg', route: 'Oral', frequency: 'Cada 8 h', duration: '3 días' };
 const ok = (value: unknown) => issueDocumentSchema.safeParse(value).success;
@@ -22,6 +22,20 @@ describe('issueDocumentSchema', () => {
   it('reposo: de 1 a 180 días y con fecha válida', () => {
     const rest = (days: number, startDate = '2026-12-10') => ok({ type: 'REST_NOTE', content: { startDate, days, body: 'x' } });
     expect([rest(1), rest(180), rest(0), rest(181), rest(1.5), rest(3, '2026-02-30')]).toEqual([true, true, false, false, false, false]);
+  });
+});
+
+describe('consentimiento', () => {
+  const text = { title: ' Extracción  dental ', procedure: 'Extracción', risks: 'Sangrado', benefits: 'Alivio', authorization: 'Acepto' };
+
+  it('exige procedimiento, riesgos, beneficios y autorización; las alternativas no', () => {
+    expect(consentTemplateSchema.parse({ ...text, alternatives: '' })).toMatchObject({ title: 'Extracción dental', alternatives: null });
+    for (const field of Object.keys(text)) expect(consentTemplateSchema.safeParse({ ...text, [field]: ' ' }).success).toBe(false);
+  });
+
+  it('si firma otra persona, con su nombre y parentesco', () => {
+    const consent = (representative?: unknown) => ok({ type: 'CONSENT', content: { ...text, representative } });
+    expect([consent(), consent(null), consent({ name: 'Eva Paz', relationship: 'Madre' }), consent({ name: 'Eva Paz', relationship: '' })]).toEqual([true, true, true, false]);
   });
 });
 

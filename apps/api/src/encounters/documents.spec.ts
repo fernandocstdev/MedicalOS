@@ -4,6 +4,7 @@ import type { PrismaClient } from '@medicalos/db';
 import type { UserRoleName } from '@medicalos/types';
 import type { IssueDocumentInput } from '@medicalos/validations';
 import { RolesGuard } from '../auth/roles.guard';
+import { ConsentTemplatesController } from './consent-templates.controller';
 import type { StorageService } from '../storage/storage.service';
 import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
@@ -22,7 +23,7 @@ const error = async (promise: Promise<unknown>) => {
 
 const STORED = { clinicName: 'Clínica', logoKey: 'clinics/t/logo/1' };
 
-function setup({ confidential = false, letterhead = STORED as object, branchId = 'b1' as string | null, branches = [BRANCH], cancelled = false } = {}) {
+function setup({ confidential = false, letterhead = STORED as object, branchId = 'b1' as string | null, branches = [BRANCH], cancelled = false, type = 'CERTIFICATE', content = { body: 'Sano' } as object, signedFiles = [] as object[], linked = 1 } = {}) {
   const encounter = {
     id: 'e1', providerId: 'prov-doc', branchId,
     specialtyRecord: {
@@ -32,7 +33,7 @@ function setup({ confidential = false, letterhead = STORED as object, branchId =
     provider: { id: 'prov-doc', specialtyId: 'sp', user: ana },
   };
   const doc = {
-    id: 'd1', encounterId: 'e1', type: 'CERTIFICATE', folio: 7, content: { body: 'Sano' }, letterhead, issuedAt: NOW,
+    id: 'd1', encounterId: 'e1', type, folio: 7, content, signedFiles, letterhead, issuedAt: NOW,
     cancelledAt: cancelled ? NOW : null, cancelReason: null, cancelledBy: null, encounter,
   };
   const db = {
@@ -48,7 +49,9 @@ function setup({ confidential = false, letterhead = STORED as object, branchId =
       create: jest.fn().mockResolvedValue({ id: 'd1' }), updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
-  return { db, client: db as unknown as PrismaClient };
+  const patientFile = { updateMany: jest.fn().mockImplementation(({ data }) => Promise.resolve({ count: data.documentId ? linked : 0 })) };
+  const all = { ...db, patientFile, $transaction: (run: (tx: object) => unknown) => run({ patientFile }) };
+  return { db: all, client: all as unknown as PrismaClient };
 }
 
 const storage = { enabled: true, downloadUrl: (key: string) => Promise.resolve(`https://ver/${key}`) } as unknown as StorageService;
@@ -107,10 +110,62 @@ describe('DocumentsService', () => {
   });
 });
 
+describe('DocumentsService: consentimiento firmado', () => {
+  const consent = { type: 'CONSENT', content: { title: 'Extracción dental' } };
+  const file = { id: 'f1', name: 'Firmado', createdAt: NOW, uploadedBy: ana };
+
+  it('queda pendiente hasta ligarle el archivo; cancelado, ya no', async () => {
+    const summary = async (options: object) => (await service.listByEncounter(setup({ ...consent, ...options }).client, DOCTOR, 'e1'))[0];
+    expect(await summary({})).toMatchObject({ title: 'Extracción dental', signature: 'PENDING' });
+    expect(await summary({ signedFiles: [file] })).toMatchObject({ signature: 'SIGNED' });
+    expect(await summary({ cancelled: true })).toMatchObject({ signature: null });
+    expect((await service.listByEncounter(setup().client, DOCTOR, 'e1'))[0]).toMatchObject({ title: null, signature: null });
+    expect(await service.get(setup({ ...consent, signedFiles: [file] }).client, DOCTOR, 'd1')).toMatchObject({ signedFile: { id: 'f1', name: 'Firmado' }, canSetSignedFile: true });
+  });
+
+  it('liga un consentimiento del mismo paciente, de esa consulta o de la ficha, y suelta el anterior', async () => {
+    const { db, client } = setup(consent);
+    await service.setSignedFile(client, DOCTOR, 'd1', 'f1');
+    const [release, link] = db.patientFile.updateMany.mock.calls.map(([args]) => args);
+    expect(release).toEqual({ where: { documentId: 'd1', removedAt: null, id: { not: 'f1' } }, data: { documentId: null } });
+    expect(link).toEqual({
+      where: {
+        id: 'f1', patientId: 'p1', category: 'CONSENT', removedAt: null,
+        AND: [{ OR: [{ encounterId: null }, { encounterId: 'e1' }] }, { OR: [{ documentId: null }, { documentId: 'd1' }] }],
+      },
+      data: { documentId: 'd1', encounterId: 'e1' },
+    });
+  });
+
+  it('rechaza otro archivo, otro tipo de documento, uno cancelado o a quien no es de la especialidad', async () => {
+    const attempt = (options: object, user: typeof DOCTOR | typeof ADMIN = DOCTOR) => error(service.setSignedFile(setup({ ...consent, ...options }).client, user, 'd1', 'f1'));
+    expect(await attempt({ linked: 0 })).toBe('FILE_NOT_AVAILABLE');
+    expect(await attempt({ type: 'CERTIFICATE' })).toBe('NOT_CONSENT');
+    expect(await attempt({ cancelled: true })).toBe('ALREADY_CANCELLED');
+    expect(await attempt({}, ADMIN)).toBe('NOT_YOUR_ENCOUNTER');
+  });
+});
+
+it('textos de consentimiento: los lee quien atiende y los cambia solo el administrador', () => {
+  const guard = new RolesGuard(new Reflector());
+  const allowed = (handler: 'list' | 'create' | 'replace' | 'remove') => (['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'] as UserRoleName[]).filter((role) => {
+    try {
+      return guard.canActivate({
+        getHandler: () => ConsentTemplatesController.prototype[handler], getClass: () => ConsentTemplatesController,
+        switchToHttp: () => ({ getRequest: () => ({ context: { user: { role } } }) }),
+      } as unknown as ExecutionContext);
+    } catch {
+      return false;
+    }
+  });
+  expect(allowed('list')).toEqual(['CLINIC_ADMIN', 'DOCTOR']);
+  for (const handler of ['create', 'replace', 'remove'] as const) expect(allowed(handler)).toEqual(['CLINIC_ADMIN']);
+});
+
 describe('DocumentsController: solo Administrador y Médico', () => {
   const guard = new RolesGuard(new Reflector());
   const roles: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE', 'ACCOUNTANT'];
-  const handlers = ['listByPatient', 'listByEncounter', 'issue', 'get', 'cancel'] as const;
+  const handlers = ['listByPatient', 'listByEncounter', 'issue', 'get', 'cancel', 'setSignedFile'] as const;
   it.each(handlers.flatMap((h) => roles.map((r) => [h, r] as const)))('%s con rol %s', (handler, role) => {
     const ctx = {
       getHandler: () => DocumentsController.prototype[handler], getClass: () => DocumentsController,

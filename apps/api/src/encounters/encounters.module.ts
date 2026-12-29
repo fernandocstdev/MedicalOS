@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ConsentTemplatesController } from './consent-templates.controller';
+import { ConsentTemplatesService } from './consent-templates';
 import { DentalChartController } from './dental-chart.controller';
 import { DentalChartService } from './dental-chart.service';
 import { DocumentsController } from './documents.controller';
@@ -13,7 +15,7 @@ import { NoteTemplatesController } from './note-templates.controller';
 import { NoteTemplatesService } from './note-templates.service';
 
 @Module({
-  controllers: [EncountersController, DentalChartController, DocumentsController, EvolutionController, FormsController, NoteTemplatesController],
-  providers:   [EncountersService, DentalChartService, DocumentsService, EvolutionService, FormsService, NoteTemplatesService],
+  controllers: [EncountersController, DentalChartController, DocumentsController, EvolutionController, FormsController, NoteTemplatesController, ConsentTemplatesController],
+  providers:   [EncountersService, DentalChartService, DocumentsService, EvolutionService, FormsService, NoteTemplatesService, ConsentTemplatesService],
 })
 export class EncountersModule {}

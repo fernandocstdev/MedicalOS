@@ -289,7 +289,7 @@ Fotografía y adjuntos de la ficha. Todos los roles salvo Contador; los tipos `S
 | `POST /patients/:id/uploads` | `contentType` (`application/pdf`, `image/jpeg`, `image/png`, `image/webp`), `size` (bytes, hasta 20 MB). Responde `{ uploadId, url }`: el archivo se sube a `url` con `PUT` y ese mismo `Content-Type` en los siguientes 15 minutos | — |
 | `GET /patients/:id/files` | — Los que puede ver quien pregunta, sin los quitados, con `canRemove`, `tooth` y `encounter` (`{ id, date, specialty }` o `null`) | `patient.files.read` |
 | `POST /patients/:id/files` | `uploadId`, `category` (`STUDY`, `XRAY`, `PHOTO`, `CLINICAL`, `CONSENT`, `IDENTIFICATION`, `INSURANCE`, `OTHER`), `name` (150). Opcionales: `encounterId` (solo tipos clínicos) y `tooth` (FDI, solo en consulta dental). 403 si no puede leer la consulta. Responde `{ id, visible }`; `visible: false` si quien lo subió no puede verlo | `patient.file.add` |
-| `PATCH /patients/:id/files/:fileId` | `encounterId` (`null` lo saca de la consulta) y `tooth`. 403 si no puede leer la consulta de donde sale o a la que va | `patient.file.place` |
+| `PATCH /patients/:id/files/:fileId` | `encounterId` (`null` lo saca de la consulta) y `tooth`. 403 si no puede leer la consulta de donde sale o a la que va; 409 `SIGNED_CONSENT` si es la versión firmada de un consentimiento | `patient.file.place` |
 | `DELETE /patients/:id/files/:fileId` | — Marca `removed_at`. Solo quien lo subió o el administrador (403) | `patient.file.remove` |
 | `PUT /patients/:id/photo` | `uploadId` (imagen, hasta 2 MB). Reemplaza y borra la anterior | `patient.photo.set` |
 | `DELETE /patients/:id/photo` | — | `patient.photo.remove` |
@@ -712,11 +712,22 @@ Errores 409: `NAME_TAKEN` (sin distinguir mayúsculas) y `TEMPLATE_LIMIT` (50 po
 | `POST /encounters/:id/documents` | `type`, `content` y `branchId` opcional (domicilio impreso; sin él, el de la consulta o el de la única sucursal) | `document.issue` |
 | `GET /documents/:id` | — Con `content` y `letterhead`; `letterhead.logoUrl` es un enlace temporal al logotipo con que se emitió, o `null` | `document.read` |
 | `POST /documents/:id/cancellation` | `reason` (300) | `document.cancel` |
+| `PUT /documents/:id/signed-file` | `fileId`: el consentimiento ya firmado, subido antes con `POST /patients/:id/files` y categoría `CONSENT`. Debe ser del mismo paciente y de esa consulta o solo de la ficha; pasa a la consulta. Si ya había otro, lo sustituye | `document.signed-file.set` |
+| `GET /consent-templates` | — Textos de consentimiento de la clínica, por título | — |
+| `POST /consent-templates` | `title` (120), `procedure` (2000), `risks` (5000), `benefits` (3000), `alternatives` (3000, opcional) y `authorization` (2000) | `consent-template.create` |
+| `PUT /consent-templates/:id` | Igual; reemplaza el texto completo | `consent-template.update` |
+| `DELETE /consent-templates/:id` | — No afecta a los emitidos | `consent-template.delete` |
 
 `content` según `type`: `PRESCRIPTION` (`items`: `name`, `presentation`, `dose`, `route`, `frequency`,
 `duration`; `notes`), `STUDY_ORDER` (`items`: `name`, `notes`; `notes`), `REST_NOTE` (`startDate`, `days`,
-`body`), e `INSTRUCTIONS`, `CERTIFICATE` y `ATTENDANCE` (`body`). Errores: 409 `BRANCH_REQUIRED`,
-`ALREADY_CANCELLED`; 403 `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
+`body`), `CONSENT` (los campos de `/consent-templates` y `representative`: `name` y `relationship` de quien firma por el
+paciente, o `null`), e `INSTRUCTIONS`, `CERTIFICATE` y `ATTENDANCE` (`body`).
+
+En un consentimiento, `title` es su título y `signature` dice si ya tiene el archivo firmado (`PENDING` o `SIGNED`; `null`
+si se canceló). En los demás tipos ambos son `null`. `GET /documents/:id` agrega `signedFile` y `canSetSignedFile`.
+
+Errores: 409 `BRANCH_REQUIRED`, `ALREADY_CANCELLED`, `NOT_CONSENT`, `FILE_NOT_AVAILABLE` y, en `/consent-templates`,
+`NAME_TAKEN`; 403 `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
 
 `GET /specialties` devuelve el catálogo de especialidades (`id`, `name`, `confidential` y `hasForm`: su consulta tiene
 campos propios).

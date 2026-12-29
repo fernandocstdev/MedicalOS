@@ -3,18 +3,20 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { DOCUMENT_TYPE_LABELS, ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
+import { CONSENT_FIELDS, DOCUMENT_TYPE_LABELS, ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
 import { CancelIssued } from '@/components/cancel-issued';
 import { DocumentLetterhead } from '@/components/document-letterhead';
 import { PrintButton } from '@/components/print-button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { doctorName, formatLongDate, formatTime, localDateOf, shiftDate } from '@/lib/agenda';
+import { doctorName, formatDateTime, formatLongDate, formatTime, localDateOf, shiftDate } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { ageAt, doseText, formatFolio, type ClinicalDocument, type DocumentBody } from '@/lib/documents';
+import type { PatientFile } from '@/lib/files';
 import { SEX_LABELS } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { cancelDocument } from '../actions';
+import { SignedFileCard } from './signed-file-card';
 
 /** `null`: sin permiso. Memoizado: el título y la página hacen una sola consulta (y un registro en la bitácora). */
 const loadDocument = cache(async (id: string): Promise<ClinicalDocument | null> => {
@@ -44,6 +46,8 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
   const { provider, patient } = letterhead;
   const timeZone = me.tenant.timezone;
   const issuedOn = localDateOf(document.issuedAt, timeZone);
+  const { signedFile } = document;
+  const files = document.canSetSignedFile ? await apiFetch<PatientFile[]>(`/patients/${document.patientId}/files`) : [];
 
   return (
     <div className="max-w-3xl">
@@ -56,6 +60,16 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
           <PrintButton />
         </div>
       </div>
+
+      {document.type === 'CONSENT' && (signedFile || !document.cancelledAt) && (
+        <SignedFileCard
+          document={{ id: document.id, encounterId: document.encounterId, patientId: document.patientId, canEdit: document.canSetSignedFile }}
+          fileName={`Consentimiento ${formatFolio(document.folio)} firmado`}
+          signed={signedFile && { id: signedFile.id, name: signedFile.name, detail: `${formatDateTime(signedFile.createdAt, timeZone)} · ${signedFile.uploadedBy.firstName} ${signedFile.uploadedBy.lastName}` }}
+          candidates={files.filter((file) => file.category === 'CONSENT' && !file.documentId && (!file.encounter || file.encounter.id === document.encounterId))
+            .map(({ id: value, name }) => ({ id: value, name }))}
+        />
+      )}
 
       <article className="paper flex min-h-[60rem] flex-col gap-6 rounded-xl border p-6 text-sm sm:p-10 print:min-h-0 print:rounded-none print:border-0 print:p-0">
         <DocumentLetterhead {...letterhead} />
@@ -79,18 +93,45 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
 
         <Content {...document} />
 
-        <footer className="mt-auto break-inside-avoid pt-20 text-center">
-          <p className="mx-auto w-72 border-t border-foreground pt-2">{doctorName(provider)}</p>
-          <p className="text-muted-foreground">Cédula profesional {provider.licenseNumber}</p>
-          <p className="text-muted-foreground">Firma</p>
-        </footer>
+        {document.type === 'CONSENT' ? (
+          <footer className="mt-auto grid break-inside-avoid grid-cols-2 gap-x-8 gap-y-16 pt-16 text-center">
+            {document.content.representative
+              ? <Signature name={document.content.representative.name} detail={`${document.content.representative.relationship} del paciente`} />
+              : <Signature name={`${patient.firstName} ${patient.lastName}`} detail="Paciente" />}
+            <Signature name={doctorName(provider)} detail={`Cédula profesional ${provider.licenseNumber}`} />
+            <Signature name="Testigo 1" detail="Nombre completo y firma" />
+            <Signature name="Testigo 2" detail="Nombre completo y firma" />
+          </footer>
+        ) : (
+          <footer className="mt-auto break-inside-avoid pt-20 text-center">
+            <p className="mx-auto w-72 border-t border-foreground pt-2">{doctorName(provider)}</p>
+            <p className="text-muted-foreground">Cédula profesional {provider.licenseNumber}</p>
+            <p className="text-muted-foreground">Firma</p>
+          </footer>
+        )}
       </article>
+    </div>
+  );
+}
+
+function Signature({ name, detail }: { name: string; detail: string }) {
+  return (
+    <div>
+      <p className="border-t border-foreground pt-2 wrap-anywhere">{name}</p>
+      <p className="text-muted-foreground">{detail}</p>
     </div>
   );
 }
 
 function Content({ type, content }: DocumentBody) {
   switch (type) {
+    case 'CONSENT':
+      return (
+        <>
+          <h2 className="text-lg font-semibold">{content.title}</h2>
+          {CONSENT_FIELDS.map(({ name, label }) => <Notes key={name} title={label} text={content[name]} />)}
+        </>
+      );
     case 'PRESCRIPTION':
       return (
         <>

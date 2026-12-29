@@ -62,7 +62,7 @@ export function FileList({ patientId, files, timeZone, empty, encounter }: ListP
                 <Button asChild variant="ghost" size="icon-sm">
                   <a href={fileHref(patientId, file.id, true)} aria-label={`Descargar ${file.name}`}><DownloadIcon /></a>
                 </Button>
-                {encounter && (
+                {encounter && !file.documentId && (
                   <Confirm label={`Sacar ${file.name} de la consulta`} icon={<UnlinkIcon />} disabled={pending} title={`¿Sacar “${file.name}” de la consulta?`} action="Sacar"
                     description={encounter.confidential
                       ? 'Se queda en la ficha del paciente y dejará de ser confidencial: lo verán todos los médicos, Enfermería y el administrador.'
@@ -71,7 +71,7 @@ export function FileList({ patientId, files, timeZone, empty, encounter }: ListP
                 )}
                 {file.canRemove && (
                   <Confirm label={`Quitar ${file.name}`} icon={<XIcon />} disabled={pending} title={`¿Quitar “${file.name}”?`} action="Quitar" destructive
-                    description={`Dejará de verse en la ficha${file.encounter ? ' y en su consulta' : ''}. La clínica lo conserva como parte del expediente y queda en el historial de cambios.`}
+                    description={`Dejará de verse en la ficha${file.encounter ? ' y en su consulta' : ''}.${file.documentId ? ' El consentimiento volverá a quedar pendiente de firma.' : ''} La clínica lo conserva como parte del expediente y queda en el historial de cambios.`}
                     onConfirm={() => run(() => removeFile(patientId, file.id, file.encounter?.id))} />
                 )}
               </li>

@@ -74,6 +74,7 @@ erDiagram
   encounters ||--o{ encounter_diagnoses : "diagnostica"
   encounters ||--o{ encounter_addenda : "se corrige con"
   encounters ||--o{ clinical_documents : "emite"
+  clinical_documents |o--o{ patient_files : "se firma en"
   specialties ||--o{ form_templates : "se captura con"
   form_templates ||--o{ form_template_versions : "versiones"
   encounters ||--o| form_responses : "responde"
@@ -110,6 +111,7 @@ erDiagram
   encounter_diagnoses { uuid id uuid encounter_id string cie10_code string description bool is_primary }
   note_templates { uuid id uuid provider_id string name string current_illness string physical_exam string plan string prognosis }
   encounter_addenda { uuid id uuid encounter_id uuid author_id string reason string content }
+  consent_templates { uuid id string title string procedure string risks string benefits string alternatives string authorization }
   clinical_documents { uuid id uuid encounter_id enum type int folio json content json letterhead timestamptz cancelled_at }
   form_templates { uuid id uuid specialty_id string name bool is_active }
   form_template_versions { uuid id uuid template_id int version int base_version json definition timestamptz published_at }
@@ -220,6 +222,8 @@ archivo. La fotografía no es un adjunto: su clave está en `patients.photo_key`
 ficha. `tooth` es la pieza (FDI) y solo va en los de una consulta dental. No los congela la firma: los resultados
 suelen llegar después.
 
+`document_id` señala el consentimiento emitido del que es la versión firmada. Exige categoría `CONSENT` y consulta (`CHECK`).
+
 ### `appointments`
 Cita entre un médico y un paciente. Estados (`AppointmentStatus`):
 
@@ -306,13 +310,19 @@ crea el de otra especialidad, en Configuración → Formularios. Sin formulario 
 - `data` guarda solo lo contestado, por clave. La base no conoce su forma: la valida la API con `formChangesSchema`.
 
 ### `clinical_documents`
-Recetas, órdenes de estudios, indicaciones, certificados y constancias, siempre de una consulta.
+Recetas, órdenes de estudios, indicaciones, certificados, constancias y consentimientos informados, siempre de una consulta.
 
 - `content` es JSON según `type` ([`document.ts`](../../packages/@medicalos/validations/src/document.ts)) y
   `letterhead` copia los datos impresos (clínica, logotipo, domicilio, profesional y paciente) al emitir: así una
   reimpresión es idéntica aunque después cambien.
 - **Inmutable**: un trigger (`document_immutable`) solo permite cancelarlo, una vez y con motivo.
 - `folio`: consecutivo de la clínica; puede tener saltos.
+- Un consentimiento (`CONSENT`) se firma en papel. Su versión firmada es el `patient_files` cuyo `document_id` lo señala, a
+  lo más uno vigente (índice parcial): el documento no cambia al firmarse. Sin él, está pendiente de firma.
+
+### `consent_templates`
+Textos de consentimiento de la clínica, con título único sin distinguir mayúsculas. Al emitir se copian a `content`:
+cambiarlos o borrarlos no toca lo emitido.
 
 ### `charges`, `charge_items` y `payments`
 Un cobro es la cuenta de un paciente, opcionalmente de una cita o de un presupuesto aceptado (una sola vigente por cada

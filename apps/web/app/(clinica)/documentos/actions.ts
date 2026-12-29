@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { cancelDocumentSchema, issueDocumentSchema } from '@medicalos/validations';
+import { cancelDocumentSchema, issueDocumentSchema, signedFileSchema } from '@medicalos/validations';
 import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 import type { ClinicalDocument, DocumentBody } from '@/lib/documents';
 
@@ -10,6 +10,7 @@ const MESSAGES: Record<string, string> = {
   NOT_YOUR_ENCOUNTER: 'Solo el profesional que atiende puede hacer esto.',
   CONFIDENTIAL:       'La especialidad es confidencial: solo la ven sus profesionales.',
   BRANCH_REQUIRED:    'Elige la sucursal cuyo domicilio se imprime.',
+  FILE_NOT_AVAILABLE: 'Ese archivo ya no se puede usar. Recarga la página y elige otro.',
   ALREADY_CANCELLED:  'El documento ya estaba cancelado. Recarga la página.',
 };
 
@@ -53,6 +54,18 @@ export async function issueDocument(encounterId: string, input: DocumentBody & {
   }
   refresh(document);
   redirect(`/documentos/${document.id}`);
+}
+
+/** Liga el archivo firmado a su consentimiento. Devuelve un mensaje si falla. */
+export async function setSignedFile(id: string, fileId: string): Promise<string | null> {
+  const parsed = signedFileSchema.safeParse({ fileId });
+  if (!parsed.success) return 'Elige un archivo';
+  try {
+    refresh(await apiSend<ClinicalDocument>('PUT', `/documents/${encodeURIComponent(id)}/signed-file`, parsed.data));
+  } catch (error) {
+    return errorMessage(error);
+  }
+  return null;
 }
 
 /** Devuelve un mensaje si falla. */

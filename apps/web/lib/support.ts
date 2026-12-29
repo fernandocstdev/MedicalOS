@@ -297,6 +297,22 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         keywords: 'certificado reposo incapacidad asistencia indicaciones laboratorio',
       },
       {
+        question: '¿Cómo hago un consentimiento informado?',
+        roles: ENCOUNTER_WRITE_ROLES,
+        answer: [
+          'Dentro de la consulta, en “Documentos”, elige “Consentimiento informado”. Parte de un texto de la clínica, ajústalo para el paciente, indica quién firma y emítelo.',
+          'Imprímelo y recaba las firmas, también las de los dos testigos. Después abre el documento y sube el archivo en “Documento firmado”; mientras falte, verás “Falta la firma”. Si recepción ya lo escaneó como “Consentimiento firmado” en la ficha, elígelo ahí mismo.',
+        ],
+        keywords: 'carta firma testigos riesgos cirugía extracción menor tutor',
+      },
+      {
+        question: '¿Dónde preparo los textos de consentimiento?',
+        roles: CLINIC_SETTINGS_ROLES,
+        answer: ['En Configuración → Consentimientos. Revísalos con tu asesor legal. Si cambias uno, los ya emitidos quedan como estaban.'],
+        link: { href: '/configuracion/consentimientos', label: 'Ir a Consentimientos' },
+        keywords: 'plantilla formato carta',
+      },
+      {
         question: '¿Cómo guardo un documento en PDF?',
         roles: ENCOUNTER_WRITE_ROLES,
         answer: ['Abre el documento y elige “Imprimir o guardar PDF”. En la ventana de impresión, selecciona “Guardar como PDF” en lugar de una impresora.'],

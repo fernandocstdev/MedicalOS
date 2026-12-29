@@ -21,6 +21,18 @@ export const studyItemSchema = z.object({
 
 const textContent = z.object({ body: required(5000, 'Escribe el contenido') }).strict();
 
+const consentText = {
+  title:         required(120, 'Escribe el título').transform((value) => value.replace(/\s+/g, ' ')),
+  procedure:     required(2000, 'Describe el procedimiento'),
+  risks:         required(5000, 'Escribe los riesgos'),
+  benefits:      required(3000, 'Escribe los beneficios'),
+  alternatives:  optionalText(3000),
+  authorization: required(2000, 'Escribe la autorización'),
+};
+
+/** Texto de consentimiento de la clínica. */
+export const consentTemplateSchema = z.object(consentText).strict();
+
 /** Contenido de cada tipo de documento; se guarda en `clinical_documents.content`. */
 export const DOCUMENT_CONTENT_SCHEMAS = {
   PRESCRIPTION: z.object({
@@ -39,6 +51,11 @@ export const DOCUMENT_CONTENT_SCHEMAS = {
     body:      required(5000, 'Escribe el contenido'),
   }).strict(),
   ATTENDANCE: textContent,
+  CONSENT: z.object({
+    ...consentText,
+    /** Quien firma por el paciente (menor de edad o que no puede hacerlo); sin él, firma el paciente */
+    representative: z.object({ name: required(200, 'Escribe el nombre'), relationship: required(60, 'Escribe el parentesco') }).strict().nullable().default(null),
+  }).strict(),
 } as const;
 
 /** Sucursal cuyo domicilio se imprime; sin ella, la de la consulta. */
@@ -51,9 +68,15 @@ export const issueDocumentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('CERTIFICATE'),  content: DOCUMENT_CONTENT_SCHEMAS.CERTIFICATE,  branchId }).strict(),
   z.object({ type: z.literal('REST_NOTE'),    content: DOCUMENT_CONTENT_SCHEMAS.REST_NOTE,    branchId }).strict(),
   z.object({ type: z.literal('ATTENDANCE'),   content: DOCUMENT_CONTENT_SCHEMAS.ATTENDANCE,   branchId }).strict(),
+  z.object({ type: z.literal('CONSENT'),      content: DOCUMENT_CONTENT_SCHEMAS.CONSENT,      branchId }).strict(),
 ]);
 
 export const cancelDocumentSchema = z.object({ reason: required(300, 'Escribe el motivo') }).strict();
 
+/** Archivo del paciente que es la versión firmada del consentimiento. */
+export const signedFileSchema = z.object({ fileId: z.string().uuid() }).strict();
+
+export type ConsentTemplateInput = z.infer<typeof consentTemplateSchema>;
+export type SignedFileInput      = z.infer<typeof signedFileSchema>;
 export type IssueDocumentInput  = z.infer<typeof issueDocumentSchema>;
 export type CancelDocumentInput = z.infer<typeof cancelDocumentSchema>;

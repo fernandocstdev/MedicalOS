@@ -39,7 +39,7 @@ function navItems({ isAdmin, showAgenda, showBilling, showReports }: NavAccess):
         { href: '/configuracion/sucursales', label: 'Sucursales' }, { href: '/configuracion/servicios', label: 'Servicios' },
         { href: '/configuracion/usuarios', label: 'Usuarios' }, { href: '/configuracion/etiquetas', label: 'Etiquetas' },
         { href: '/configuracion/formularios', label: 'Formularios' }, { href: '/configuracion/documentos', label: 'Documentos' },
-        { href: '/configuracion/recordatorios', label: 'Recordatorios' },
+        { href: '/configuracion/consentimientos', label: 'Consentimientos' }, { href: '/configuracion/recordatorios', label: 'Recordatorios' },
         { href: '/configuracion/aviso-de-privacidad', label: 'Aviso de privacidad' },
         { href: '/configuracion/plan', label: 'Plan' },
         { href: '/configuracion/apariencia', label: 'Apariencia' },

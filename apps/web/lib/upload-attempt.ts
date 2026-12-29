@@ -8,6 +8,7 @@ const MESSAGES: Record<string, string> = {
   FILE_TYPE_NOT_ALLOWED: 'El archivo no es un PDF, JPG, PNG o WebP válido.',
   FILE_TOO_LARGE:        'El archivo es demasiado grande.',
   NOT_CLINICAL:          'Los documentos administrativos van en la ficha, no en una consulta.',
+  SIGNED_CONSENT:        'Es la versión firmada de un consentimiento de esa consulta: no se puede sacar.',
   NOT_DENTAL:            'La pieza solo se indica en consultas dentales.',
 };
 
