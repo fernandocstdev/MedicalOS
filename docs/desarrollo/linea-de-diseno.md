@@ -321,6 +321,13 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   calcula, no se captura ([regla](../api/referencia.md#get-providers)).
 - En móvil, la especialidad va bajo el nombre y la duración de la consulta bajo el estatus.
 
+**Soporte**
+
+- Preguntas por tema, sin tarjetas: el tema a la izquierda y sus preguntas a la derecha, separadas por una línea; en móvil, el
+  tema arriba. Cada respuesta se despliega en su lugar.
+- Cada rol ve solo lo que puede hacer. El contenido vive en [`support.ts`](../../apps/web/lib/support.ts): al cambiar una
+  pantalla, un botón o un permiso se revisa ahí su respuesta.
+
 **Agenda en detalle**
 
 - **Sin marcos:** el calendario va directo sobre el panel, sin tarjeta. Solo hay líneas horizontales suaves (las horas o las

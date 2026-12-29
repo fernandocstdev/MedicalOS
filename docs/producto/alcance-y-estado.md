@@ -43,6 +43,7 @@ Principios de producto:
 | Módulos activables por plan | Parcial | `PLAN_LIMITS` limita médicos y sucursales; no activa ni desactiva módulos |
 | Trazabilidad de cambios | Hecho | Bitácora append-only. Ver [auditoría](../arquitectura/auditoria.md) |
 | Protección de datos de pacientes | Parcial | Ver [punto 13](#13-seguridad-y-cumplimiento-normativo--parcial) y [normativa](../cumplimiento/normativa.md) |
+| Soporte | Hecho | Preguntas frecuentes por rol, con buscador, y correo de contacto (`SUPPORT_EMAIL`) |
 | Responsive (PC, tablet, móvil) | Hecho en lo construido | Tailwind v4 + shadcn/ui |
 
 ## Funcionalidades por punto
