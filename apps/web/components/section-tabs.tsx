@@ -12,7 +12,7 @@ export interface SectionTab {
   exact?: boolean;
 }
 
-/** Pestañas de una sección (Agenda, Cobros, Configuración) que siguen la ruta actual. La barra lateral solo lleva a la sección. */
+/** Pestañas de una sección (Reportes, Configuración) que siguen la ruta actual. La barra lateral solo lleva a la sección. */
 export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[] }) {
   const pathname = usePathname();
   const isActive = ({ href, exact }: SectionTab) => (exact ? pathname === href : pathname.startsWith(href));

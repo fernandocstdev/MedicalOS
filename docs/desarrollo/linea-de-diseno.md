@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.7** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.8** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -180,7 +180,7 @@ panel lateral. Las tarjetas se separan con su borde.
 - Tres secciones con título en gris: **Consultorio** (Inicio, Agenda, Pacientes), **Administración** (Cobros, Reportes) y
   **Ajustes** (Solicitudes ARCO, Configuración, Soporte). Cada rol ve solo lo suyo; una sección vacía no sale.
 - La página actual va en `card` con sombra `shadow-xs` y texto `foreground`; en oscuro, en `sidebar-accent`.
-- Las subsecciones van en las pestañas de cada página (`SectionTabs`). La Bitácora y el tema claro u oscuro están en Configuración.
+- Las subsecciones van en las pestañas de cada página (`SectionTabs`); en Cobros, en su encabezado. La Bitácora y el tema claro u oscuro están en Configuración.
 - Al pie, las iniciales y el nombre. Todo el renglón abre el menú de la cuenta.
 - El botón para contraerla sale al acercar el cursor; contraída o con pantalla táctil, siempre está a la vista. La elección se guarda en la cookie `sidebar`.
 - Escritorio (≥ 1024 px): completa o contraída. Tablet (768–1023 px): solo íconos. Móvil: panel desplegable.
@@ -189,7 +189,7 @@ panel lateral. Las tarjetas se separan con su borde.
 
 **Encabezado:** en escritorio no hay; el contenido empieza arriba. En móvil es una fila con menú, logo y buscar.
 
-**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
+**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta, los cobros (salvo el recibo) y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
 y la página actual en `foreground` sobre gris con `rounded-md`. Empieza con el ícono de
 la sección y todo se separa con `ChevronRight`.
 
@@ -365,6 +365,28 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - El marco de la consulta (`ContextLayout`): a la izquierda el paciente, el estado, el motivo y los datos de la cita, con sus
   acciones debajo; a la derecha, Cobro y Seguimiento (agendada, recordatorio, llegada, cancelación).
 
+**Cobros**
+
+- **De borde a borde del panel**, sin ruta ni tarjetas: a la izquierda la lista y a la derecha, desde 1280 px, la cuenta elegida.
+  En pantallas angostas se ve una u otra.
+- **Encabezado** (`BillingHeader`), el mismo en Cobros y Caja: título, cuánto falta por cobrar, el cambio entre las dos y Nuevo cobro.
+- **Lista:** Por cobrar o Todos. Cada fila: paciente con el concepto debajo, fecha, total, lo que debe y su [estado](#25-estados).
+  Un cobro que se acaba de pagar sigue en la lista mientras esté abierto. Los presupuestos aceptados sin cobrar van arriba.
+- **Ningún cobro se abre solo:** cada lectura queda en la bitácora.
+- **Cuenta:** conceptos y total, pagos y un recuadro `muted` con lo que falta, la forma de pago, el monto ya escrito y
+  Registrar pago. Ya pagado, el recuadro se cambia por Ver recibo. Las correcciones van al final y solo las ve el administrador.
+
+**Nuevo cobro**
+
+- El marco de la consulta: a la izquierda el paciente, los conceptos y el descuento; a la derecha, el resumen con el total y
+  Continuar al pago.
+
+**Caja**
+
+- Dos columnas por sucursal: lo que debe haber en efectivo y el corte. La diferencia se ve **antes de cerrar**: Sin diferencia,
+  Faltan o Sobran. Cerrada, solo pide el efectivo con el que abre.
+- Las entradas y salidas se capturan en un panel lateral. Debajo, los cortes anteriores; cada uno abre sus movimientos.
+
 **Emitir un documento**
 
 - Dos columnas iguales: a la izquierda el tipo, los campos y los botones; a la derecha **la hoja como se imprime**, que cambia al
@@ -504,8 +526,11 @@ agrega nada solo para que una pantalla parezca más completa.
 | Estatus de un paciente, de un médico | [`patient-status.tsx`](../../apps/web/components/patient-status.tsx), [`provider-status.tsx`](../../apps/web/components/provider-status.tsx) |
 | Sección sin tarjeta y recuadro de datos | [`section.tsx`](../../apps/web/components/section.tsx) |
 | Etiqueta de alergias | [`allergy-chip.tsx`](../../apps/web/components/allergy-chip.tsx) |
-| Lista con filtro y detalle al lado | [`patients-panel.tsx`](../../apps/web/app/(clinica)/pacientes/patients-panel.tsx) |
-| Trabajo a la izquierda y contexto a la derecha (consulta, cita) | [`context-layout.tsx`](../../apps/web/components/context-layout.tsx) |
+| Control segmentado (enlaces, botones o radios) | [`segmented.ts`](../../apps/web/components/segmented.ts) |
+| Lista con filtro y detalle al lado | [`patients-panel.tsx`](../../apps/web/app/(clinica)/pacientes/patients-panel.tsx), [`charges-panel.tsx`](../../apps/web/app/(clinica)/cobros/charges-panel.tsx) |
+| Renglón de una cuenta | [`account-line.tsx`](../../apps/web/app/(clinica)/cobros/account-line.tsx) |
+| Formulario corto que guarda sin salir de la pantalla | [`action-form.tsx`](../../apps/web/components/action-form.tsx) |
+| Trabajo a la izquierda y contexto a la derecha (consulta, cita, nuevo cobro, corte) | [`context-layout.tsx`](../../apps/web/components/context-layout.tsx) |
 | Buscador y recuadro del paciente en un formulario | [`patient-picker.tsx`](../../apps/web/components/patient-picker.tsx) |
 | Hoja de un documento, emitido o en vista previa | [`document-paper.tsx`](../../apps/web/components/document-paper.tsx) |
 | Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-panel.tsx`](../../apps/web/app/(clinica)/agenda/appointment-panel.tsx) |
