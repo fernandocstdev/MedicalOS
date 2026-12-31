@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.8** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.9** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -180,7 +180,7 @@ panel lateral. Las tarjetas se separan con su borde.
 - Tres secciones con título en gris: **Consultorio** (Inicio, Agenda, Pacientes), **Administración** (Cobros, Reportes) y
   **Ajustes** (Solicitudes ARCO, Configuración, Soporte). Cada rol ve solo lo suyo; una sección vacía no sale.
 - La página actual va en `card` con sombra `shadow-xs` y texto `foreground`; en oscuro, en `sidebar-accent`.
-- Las subsecciones van en las pestañas de cada página (`SectionTabs`); en Cobros, en su encabezado. La Bitácora y el tema claro u oscuro están en Configuración.
+- Las subsecciones van en las pestañas de cada página (`SectionTabs`); en Cobros y Reportes, en su encabezado. La Bitácora y el tema claro u oscuro están en Configuración.
 - Al pie, las iniciales y el nombre. Todo el renglón abre el menú de la cuenta.
 - El botón para contraerla sale al acercar el cursor; contraída o con pantalla táctil, siempre está a la vista. La elección se guarda en la cookie `sidebar`.
 - Escritorio (≥ 1024 px): completa o contraída. Tablet (768–1023 px): solo íconos. Móvil: panel desplegable.
@@ -189,7 +189,7 @@ panel lateral. Las tarjetas se separan con su borde.
 
 **Encabezado:** en escritorio no hay; el contenido empieza arriba. En móvil es una fila con menú, logo y buscar.
 
-**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta, los cobros (salvo el recibo) y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
+**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta, los cobros (salvo el recibo), los reportes y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
 y la página actual en `foreground` sobre gris con `rounded-md`. Empieza con el ícono de
 la sección y todo se separa con `ChevronRight`.
 
@@ -387,6 +387,20 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   Faltan o Sobran. Cerrada, solo pide el efectivo con el que abre.
 - Las entradas y salidas se capturan en un panel lateral. Debajo, los cortes anteriores; cada uno abre sus movimientos.
 
+**Reportes** (Ingresos y Actividad)
+
+- **Encabezado:** título con el periodo debajo; a la derecha, el control de Ingresos y Actividad y un solo botón, Descargar, con lo
+  que se puede llevar. Quien solo ve Ingresos no tiene control.
+- **Periodo** en un control segmentado: Hoy, Este mes, Mes pasado, Este año y Fechas, que muestra los dos campos. Va en la URL y
+  se conserva al cambiar de reporte.
+- **Cuatro cifras** (`Figures`). Lo cobrado dice cuánto cambió y contra qué: los mismos días del mes anterior o el mismo tramo del
+  año anterior. Hoy no se compara, porque el día sigue abierto.
+- **Gráfica** (`BarChart`): barras negras de hasta 16 px sobre un recuadro `muted`, el día o mes en curso en azul. Arriba, el total; al
+  señalar una barra, su cifra, y las demás se aclaran. Debajo, "Ver en tabla". Sin nada que graficar, no sale.
+- **Desgloses** (`RankBars`): nombre, cifra y una barra de 4 px contra la mayor. Se ven ocho y el resto se despliega. Las horas van en
+  su orden y completas. Los estados de cita llevan su [color](#25-estados).
+- **Al imprimir** se ocultan los controles y salen todos los renglones.
+
 **Emitir un documento**
 
 - Dos columnas iguales: a la izquierda el tipo, los campos y los botones; a la derecha **la hoja como se imprime**, que cambia al
@@ -517,7 +531,8 @@ agrega nada solo para que una pantalla parezca más completa.
 | Cambio contra otro periodo | [`delta.tsx`](../../apps/web/components/delta.tsx) |
 | Gráfica de barras; la del inicio | [`bar-chart.tsx`](../../apps/web/components/bar-chart.tsx), [`day-chart.tsx`](../../apps/web/app/(clinica)/day-chart.tsx) |
 | Mediciones de un paciente en el tiempo | [`evolution-chart.tsx`](../../apps/web/components/evolution-chart.tsx) |
-| Citas por día de la semana y hora | [`hour-heatmap.tsx`](../../apps/web/components/hour-heatmap.tsx) |
+| Cifras separadas por una línea | [`figures.tsx`](../../apps/web/components/figures.tsx) |
+| Desglose con barras | [`rank-bars.tsx`](../../apps/web/components/rank-bars.tsx) |
 | Buscador de pacientes (⌘K) | [`search-palette.tsx`](../../apps/web/app/(clinica)/search-palette.tsx) |
 | Estado de cualquier cosa: ícono, texto y tono | [`status-chip.tsx`](../../apps/web/components/status-chip.tsx) |
 | Estado de una cita | [`appointment-status.tsx`](../../apps/web/components/appointment-status.tsx) |

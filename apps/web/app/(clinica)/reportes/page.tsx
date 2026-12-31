@@ -1,65 +1,75 @@
-import { DownloadIcon } from 'lucide-react';
-import { hasRole, INCOME_REPORT_ROLES, PAYMENT_METHOD_LABELS, PAYMENT_METHODS } from '@medicalos/types';
+import { ACTIVITY_REPORT_ROLES, hasRole, INCOME_REPORT_ROLES, type PaymentMethodName } from '@medicalos/types';
 import { BarChart } from '@/components/bar-chart';
-import { PrintButton } from '@/components/print-button';
-import { Stat, StatGrid } from '@/components/stat';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Figures } from '@/components/figures';
+import { RankBars } from '@/components/rank-bars';
+import { Section } from '@/components/section';
 import { todayIn } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
-import { formatPeriod, periodOf, type IncomeReport } from '@/lib/reports';
+import { periodOf, periodText, previousPeriod, toBars, type IncomeReport } from '@/lib/reports';
 import { formatPrice } from '@/lib/services';
 import { getMe } from '@/lib/session';
 import { ReportHeader } from './report-header';
-import { ReportTable } from './report-table';
+
+const METHODS: { method: PaymentMethodName; label: string }[] = [{ method: 'CARD', label: 'Con tarjeta' }, { method: 'CASH', label: 'En efectivo' }, { method: 'TRANSFER', label: 'Por transferencia' }];
+
+/** Los centavos solo se escriben si los hay. */
+const figure = (amount: number) => formatPrice(amount).replace(/\.00$/, '');
 
 export default async function IncomeReportPage(props: PageProps<'/reportes'>) {
   const [params, me] = await Promise.all([props.searchParams, getMe()]);
   if (!hasRole(me.user.role, INCOME_REPORT_ROLES)) return null; // El layout ya avisa
   const today = todayIn(me.tenant.timezone);
   const { period, error } = periodOf(params, today);
-  const query  = new URLSearchParams({ ...period });
-  const report = await apiFetch<IncomeReport>(`/reports/income?${query}`);
+  // Hoy apenas va: compararlo con un día completo siempre diría que se cobró menos
+  const before = period.from === today ? null : previousPeriod(period);
+  const [report, previous] = await Promise.all([
+    apiFetch<IncomeReport>(`/reports/income?${new URLSearchParams({ ...period })}`),
+    before && apiFetch<IncomeReport>(`/reports/income?${new URLSearchParams({ ...before })}`),
+  ]);
+  const total   = Number(report.total);
+  const amounts = METHODS.map(({ method, label }) => ({ label, amount: Number(report.byMethod[method]) }));
+  // Con más reembolsos que pagos, las partes no suman un entero
+  const shares  = total > 0 && amounts.every(({ amount }) => amount >= 0);
+  const byMonth = report.series[0]?.period.length === 7;
 
   return (
     <>
-      <ReportHeader title="Ingresos" path="/reportes" period={period} error={error} today={today} actions={
-        <>
-          {/* Descarga: un enlace normal, para que no lo precargue la navegación */}
-          <Button asChild variant="outline"><a href={`/reportes/descargar?${query}`}><DownloadIcon /> Descargar pagos</a></Button>
-          <PrintButton />
-        </>
-      } />
-      <StatGrid>
-        <Stat label="Ingresos" value={formatPrice(report.total)} hint={Number(report.refunded) > 0 ? `Ya sin ${formatPrice(report.refunded)} de reembolsos` : undefined} />
-        {PAYMENT_METHODS.map((method) => <Stat key={method} label={PAYMENT_METHOD_LABELS[method]} value={formatPrice(report.byMethod[method])} />)}
-      </StatGrid>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {report.series.length > 1 && (
-          <Card className="lg:col-span-2">
-            <CardHeader><CardTitle>Ingresos por {report.series[0].period.length === 7 ? 'mes' : 'día'}</CardTitle></CardHeader>
-            <CardContent>
-              <BarChart label="Ingresos del periodo" format={formatPrice} bars={report.series.map(({ period: key, amount }) => ({ label: formatPeriod(key), value: Number(amount) }))} />
-              <details className="mt-3 text-sm print:hidden">
-                <summary className="cursor-pointer text-muted-foreground">Ver en tabla</summary>
-                <ReportTable head={['Fecha', 'Ingresos']} rows={report.series.map(({ period: key, amount }) => [formatPeriod(key), formatPrice(amount)])} />
-              </details>
-            </CardContent>
-          </Card>
-        )}
-        <Card>
-          <CardHeader><CardTitle>Por profesional</CardTitle></CardHeader>
-          <CardContent><ReportTable head={['Profesional', 'Ingresos']} rows={report.byProvider.map(({ name, amount }) => [name ?? 'Cobros sin cita', formatPrice(amount)])} /></CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Por concepto</CardTitle>
-            <CardDescription>Cobros hechos en el periodo, antes de descuentos y aunque no estén pagados.</CardDescription>
-          </CardHeader>
-          <CardContent><ReportTable head={['Concepto', 'Cantidad', 'Importe']} rows={report.byConcept.map(({ name, quantity, amount }) => [name, quantity, formatPrice(amount)])} /></CardContent>
-        </Card>
+      <ReportHeader report="income" period={period} error={error} today={today} seesActivity={hasRole(me.user.role, ACTIVITY_REPORT_ROLES)} />
+      <Figures items={[
+        {
+          label: 'Cobrado', value: figure(total), hint: (
+            <>
+              {before && previous && <span className="block">{change(total, Number(previous.total), periodText(before).replaceAll(` de ${today.slice(0, 4)}`, ''))}</span>}
+              {Number(report.refunded) > 0 && <span className="block">Ya sin {formatPrice(report.refunded)} de reembolsos</span>}
+            </>
+          ),
+        },
+        ...amounts.map(({ label, amount }) => ({ label, value: figure(amount), hint: shares && `${Math.round((amount / total) * 100)} %` })),
+      ]} />
+      {report.series.length > 1 && report.series.some(({ amount }) => Number(amount) !== 0) && (
+        <Section title={`Ingresos por ${byMonth ? 'mes' : 'día'}`}>
+          <BarChart label={`Ingresos por ${byMonth ? 'mes' : 'día'}`} kind="money" bars={toBars(report.series.map((row) => ({ period: row.period, value: Number(row.amount) })), today)} />
+        </Section>
+      )}
+      <div className="grid gap-x-10 gap-y-6.5 md:grid-cols-2">
+        <Section title="Por concepto">
+          <p className="mb-1.5 text-xs text-muted-foreground">Lo que se cobró en el periodo, pagado o no, antes de descuentos.</p>
+          <RankBars items={report.byConcept.map(({ name, quantity, amount }) => ({ key: name, label: name, note: quantity > 1 ? `× ${quantity.toLocaleString('es-MX')}` : undefined, value: Number(amount), text: formatPrice(amount) }))} />
+        </Section>
+        <Section title="Por profesional">
+          <p className="mb-1.5 text-xs text-muted-foreground">Los pagos recibidos, según quién atendió la cita.</p>
+          <RankBars items={report.byProvider.map(({ name, amount }, index) => ({ key: `${name}-${index}`, label: name ?? 'Cobros sin cita', value: Number(amount), text: formatPrice(amount) }))} />
+        </Section>
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">Por cobrar hoy, de cualquier fecha: <strong className="font-medium text-foreground tabular-nums">{formatPrice(report.receivable)}</strong></p>
+      <p className="text-muted-foreground">Por cobrar hoy, de cualquier fecha: <strong className="font-semibold text-foreground tabular-nums">{formatPrice(report.receivable)}</strong></p>
     </>
   );
+}
+
+/** `6 % más que en noviembre` */
+function change(current: number, previous: number, against: string): string {
+  const when = /^\d+ /.test(against) ? (against.includes(' al ') ? `del ${against}` : `el ${against}`) : `en ${against}`;
+  if (previous <= 0) return `Sin cobros ${when}`;
+  const percent = Math.round(((current - previous) / previous) * 100);
+  return percent === 0 ? `Igual que ${when}` : `${Math.abs(percent).toLocaleString('es-MX')} % ${percent > 0 ? 'más' : 'menos'} que ${when}`;
 }

@@ -74,7 +74,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
 const isFullBleed = (pathname: string) => pathname === '/agenda' || pathname.startsWith('/agenda/citas/') || pathname === '/pacientes' || (/^\/cobros(\/|$)/.test(pathname) && !pathname.endsWith('/recibo')) || (/^\/pacientes\/[^/]+$/.test(pathname) && pathname !== '/pacientes/nuevo')
   || /^\/consultas\/[^/]+(\/documentos\/nuevo)?$/.test(pathname);
 /** Donde la ruta solo repetiría el título. */
-const hidesTrail = (pathname: string) => pathname === '/' || isFullBleed(pathname) || pathname === '/pacientes/nuevo' || /^\/pacientes\/[^/]+\/editar$/.test(pathname);
+const hidesTrail = (pathname: string) => pathname === '/' || isFullBleed(pathname) || pathname.startsWith('/reportes') || pathname === '/pacientes/nuevo' || /^\/pacientes\/[^/]+\/editar$/.test(pathname);
 
 function breadcrumbs(pathname: string) {
   const segments = pathname.split('/').filter(Boolean);

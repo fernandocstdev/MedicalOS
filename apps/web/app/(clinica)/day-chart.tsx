@@ -32,7 +32,7 @@ export function DayChart({ series }: { series: ChartSeries[] }) {
   const format  = kind === 'money' ? formatPrice : count;
   const values  = points.map(({ value }) => value);
   // Con pocas citas, el eje va de una en una
-  const ticks   = ticksBetween(Math.min(...values, 0), Math.max(...values, kind === 'money' ? 100 : 4));
+  const ticks   = ticksBetween(Math.min(...values, 0), Math.max(...values, kind === 'money' ? 100 : 4), { whole: kind === 'appointments' });
   const low     = ticks[0], high = ticks[ticks.length - 1];
   const at      = (value: number) => ((value - low) / (high - low)) * 100;
   const total   = values.reduce((sum, value) => sum + value, 0);

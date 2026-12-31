@@ -8,7 +8,7 @@ export function BillingHeader({ section, description, canCharge }: { section: 'c
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3.5">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-[-0.02em]">Cobros</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Cobros</h1>
         <p className="text-muted-foreground tabular-nums">{description}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
