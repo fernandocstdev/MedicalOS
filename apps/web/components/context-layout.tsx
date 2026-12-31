@@ -4,18 +4,19 @@ import { cn } from '@/lib/utils';
 interface Props {
   identity: ReactNode;
   actions:  ReactNode;
-  /** Contexto del paciente */
+  /** Lo que se consulta mientras se trabaja */
   aside:    ReactNode;
+  asideLabel: string;
   /** En pantallas angostas el contexto va justo después del paciente: quien no lee la nota viene a los signos vitales */
   asideFirst?: boolean;
   children: ReactNode;
 }
 
 /**
- * La consulta, de borde a borde del panel (clinic-shell.tsx): la nota a la izquierda y el contexto del paciente a la derecha.
+ * Una consulta o una cita, de borde a borde del panel (clinic-shell.tsx): el trabajo a la izquierda y su contexto a la derecha.
  * En escritorio cada zona se desplaza por dentro, para tener las alergias a la vista mientras se escribe.
  */
-export function EncounterLayout({ identity, actions, aside, asideFirst, children }: Props) {
+export function ContextLayout({ identity, actions, aside, asideLabel, asideFirst, children }: Props) {
   return (
     <article className="-mx-4 -mt-5 -mb-8 grid min-w-0 grid-cols-1 overflow-clip rounded-t-2xl text-sm sm:-mx-6 md:-mx-8 md:-my-7 md:rounded-2xl xl:h-[calc(100svh-1.25rem)] xl:min-h-120 xl:grid-cols-[minmax(0,1fr)_21.25rem]">
       <div className={cn('flex min-w-0 flex-col px-4 pb-10 sm:px-6 md:px-8 xl:overflow-y-auto xl:border-r', asideFirst && 'max-xl:contents')}>
@@ -26,7 +27,7 @@ export function EncounterLayout({ identity, actions, aside, asideFirst, children
         </header>
         <div className={cn('flex flex-col gap-8', asideFirst && 'max-xl:order-2 max-xl:px-4 max-xl:py-7 sm:max-xl:px-6 md:max-xl:px-8')}>{children}</div>
       </div>
-      <aside aria-label="Contexto del paciente" className={cn('flex min-w-0 flex-col gap-6 border-t px-4 py-7 sm:px-6 md:max-xl:px-8 xl:overflow-y-auto xl:border-t-0',
+      <aside aria-label={asideLabel} className={cn('flex min-w-0 flex-col gap-6 border-t px-4 py-7 sm:px-6 md:max-xl:px-8 xl:overflow-y-auto xl:border-t-0',
         asideFirst && 'max-xl:order-1 max-xl:border-b')}>
         {aside}
       </aside>

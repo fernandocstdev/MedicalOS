@@ -3,6 +3,7 @@
 import { PlusIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
+import { ContextLayout } from '@/components/context-layout';
 import { EncounterStatusChip } from '@/components/encounter-status';
 import { Section } from '@/components/section';
 import { DiagnosisInput } from '@/components/diagnosis-input';
@@ -25,7 +26,6 @@ import { formChangesBetween, toFormInputs, type EncounterForm, type FormInputs }
 import { useUnsavedWarning } from '@/lib/use-unsaved-warning';
 import { cn } from '@/lib/utils';
 import { saveNote, signNote, type NoteChanges, type NoteResult } from '../actions';
-import { EncounterLayout } from './encounter-layout';
 import { NoteTemplates } from './note-templates';
 import { PreviousNote } from './previous-note';
 
@@ -150,7 +150,7 @@ export function NoteForm({ encounterId, note, form, specialty, frequent, templat
   const planIndex = NOTE_FIELDS.findIndex(({ name }) => name === 'plan');
 
   return (
-    <EncounterLayout identity={identity} aside={
+    <ContextLayout asideLabel="Contexto del paciente" identity={identity} aside={
       <>
         {aside}
         {previous && (
@@ -244,6 +244,6 @@ export function NoteForm({ encounterId, note, form, specialty, frequent, templat
         {NOTE_FIELDS.slice(planIndex).map(textField)}
       </div>
       {after}
-    </EncounterLayout>
+    </ContextLayout>
   );
 }

@@ -75,9 +75,9 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         answer: [
           [
             'En la agenda, usa el botón “Agendar cita” o elige un espacio libre en la vista Semana.',
-            'Selecciona médico, fecha y, si aplica, servicio. La cita dura lo que dura el servicio.',
-            'Elige el horario y busca al paciente.',
-            'Agrega el motivo, si lo quieres registrar, y guarda.',
+            'Busca al paciente y selecciona servicio, si aplica, y médico. La cita dura lo que dura el servicio.',
+            'Elige el día en el calendario y después uno de los horarios libres. Los días en que el médico no da consulta salen apagados.',
+            'Agrega el motivo, si lo quieres registrar, revisa el resumen y elige “Agendar cita”.',
           ],
           'También puedes agendar desde la ficha del paciente.',
         ],
@@ -98,7 +98,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         question: '¿Cómo cambio una cita de día, hora o médico?',
         roles: AGENDA_ROLES,
         answer: [
-          'Elige la cita en la agenda y después “Cambiar horario”. La cita vuelve a quedar como Programada, así que confirma el nuevo horario con el paciente.',
+          'Elige la cita en la agenda y después “Cambiar horario”, o “Cambiar cita” en la cita completa. La cita vuelve a quedar como Programada, así que confirma el nuevo horario con el paciente.',
           'Solo se puede reprogramar antes de registrar la llegada. Las citas no se mueven arrastrándolas.',
         ],
         keywords: 'mover reagendar editar modificar',
@@ -133,7 +133,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         roles: AGENDA_ROLES,
         answer: [
           'Sí, por correo, si tu clínica tiene activados los recordatorios. El paciente debe tener correo registrado y no haberse opuesto a recibirlos. Se envían de 8:00 a 21:00.',
-          'Una cita agendada con menos anticipación que la configurada no lleva recordatorio. Para saber si ya salió, abre la cita y elige “Cita completa”.',
+          'Una cita agendada con menos anticipación que la configurada no lleva recordatorio. Para saber si ya salió, abre la cita y elige “Cita completa”: la fecha está en “Seguimiento”.',
           'Por ahora no se envían por WhatsApp ni SMS.',
         ],
         keywords: 'aviso notificación email mensaje',

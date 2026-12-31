@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createAppointmentSchema, updateAppointmentSchema, updateAppointmentStatusSchema } from '@medicalos/validations';
 import type { AppointmentStatusName } from '@medicalos/types';
-import type { Appointment, Availability } from '@/lib/agenda';
+import type { Appointment, Availability, ProviderCalendar, ProviderDetail } from '@/lib/agenda';
 import { ApiError, apiFetch, apiSend, blockedMessage } from '@/lib/api-client';
 
 /** Mensajes para los conflictos que devuelve la API al agendar o cambiar el estado. */
@@ -123,6 +123,21 @@ export async function loadSlots(providerId: string, date: string, serviceId = ''
   } catch (error) {
     // Servicio que el médico ya no ofrece, o médico que ya no está: sin espacios hasta que se elija otro
     if (error instanceof ApiError && (error.status === 400 || error.status === 404)) return [];
+    throw error;
+  }
+}
+
+/** Días de consulta y bloqueos de un médico. Sin horario si ya no está. */
+export async function loadCalendar(providerId: string): Promise<ProviderCalendar> {
+  if (!UUID.test(providerId)) return { schedule: [], blocks: [] };
+  try {
+    const { schedule, blocks } = await apiFetch<ProviderDetail>(`/providers/${providerId}`);
+    return {
+      schedule: schedule.map(({ dayOfWeek, startTime, endTime }) => ({ dayOfWeek, startTime, endTime })),
+      blocks:   blocks.map(({ startsAt, endsAt }) => ({ startsAt, endsAt })),
+    };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return { schedule: [], blocks: [] };
     throw error;
   }
 }

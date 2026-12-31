@@ -1,16 +1,16 @@
-import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { BILLING_READ_ROLES, ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
 import { AppointmentStatusChip } from '@/components/appointment-status';
 import { ChargeList } from '@/components/charge-list';
-import { PageHeader } from '@/components/page-header';
+import { ContextLayout } from '@/components/context-layout';
+import { PersonAvatar } from '@/components/person-avatar';
+import { Fact, Facts, Section } from '@/components/section';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { canEditAppointment, capitalize, doctorName, encounterAction, formatAppointmentDate, formatDateTime, formatTime, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
+import { appointmentMinutes, canEditAppointment, capitalize, doctorName, encounterAction, formatDateTime, formatDay, formatTime, initials, localDateOf, todayIn, type Appointment } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
 import type { ChargeSummary } from '@/lib/billing';
 import { placeLabel, usesPlaces, type Branch } from '@/lib/branches';
-import { formatPrice } from '@/lib/services';
+import { formatDuration, formatPrice } from '@/lib/services';
 import { formatPhone } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import { OpenEncounterButton } from '../../../consultas/open-button';
@@ -33,82 +33,64 @@ export default async function AppointmentPage(props: PageProps<'/agenda/citas/[i
   const charges = hasRole(me.user.role, BILLING_READ_ROLES)
     ? await apiFetch<ChargeSummary[]>(`/charges?${new URLSearchParams({ appointmentId: appointment.id })}`) : null;
 
-  const details: [string, React.ReactNode][] = [
-    ['Paciente', (
-      <Link key="p" href={`/pacientes/${patient.id}`} className="font-medium hover:underline">
-        {patient.firstName} {patient.lastName}
-      </Link>
-    )],
-    ['Teléfono', <span key="t" className="tabular-nums">{formatPhone(patient.phone)}</span>],
-    ['Médico', `${doctorName(provider)} · ${provider.specialty}`],
-    ['Horario', `${formatTime(appointment.startsAt, timeZone)} – ${formatTime(appointment.endsAt, timeZone)}`],
-    ...(usesPlaces(branches)
-      ? [['Lugar', placeLabel(branches, { branchId: appointment.branch.id, roomId: appointment.room?.id ?? null })] as [string, string]]
-      : []),
-    ...(appointment.service
-      ? [['Servicio', `${appointment.service.name} · ${formatPrice(appointment.service.price)}`] as [string, string]]
-      : []),
-    ['Motivo', appointment.reason ?? '—'],
-    ['Agendada', formatDateTime(appointment.createdAt, timeZone)],
-  ];
-  if (appointment.reminderSentAt) details.push(['Recordatorio', `Enviado el ${formatDateTime(appointment.reminderSentAt, timeZone)}`]);
-  if (appointment.arrivedAt) details.push(['Llegó', formatDateTime(appointment.arrivedAt, timeZone)]);
-  if (appointment.status === 'CANCELLED') {
-    details.push(['Cancelada', `${appointment.cancelledAt ? formatDateTime(appointment.cancelledAt, timeZone) : ''}${appointment.cancellationReason ? ` · ${appointment.cancellationReason}` : ''}`]);
-  }
+  const { service, arrivedAt, reminderSentAt, cancelledAt, cancellationReason } = appointment;
+  const muted = (text: string) => <span className="text-muted-foreground"> · {text}</span>;
 
-  return (
-    <div className="max-w-3xl">
-      <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
-        <Link href={`/agenda?${new URLSearchParams({ fecha: day, medico: provider.id })}`}><ArrowLeftIcon /> Agenda</Link>
-      </Button>
-      <PageHeader
-        title={capitalize(formatAppointmentDate(appointment.startsAt, timeZone))}
-        description={<span className="inline-flex flex-wrap items-center gap-2">{patient.firstName} {patient.lastName} · {doctorName(provider)} <AppointmentStatusChip status={appointment.status} /></span>}
-      />
-
-      <div className="flex flex-col gap-4">
-        {(opensEncounter || seesEncounter || editable) && (
-          <div className="flex flex-wrap gap-2">
-            {opensEncounter ? (
-              <OpenEncounterButton target={{ appointmentId: appointment.id }} label={opensEncounter} />
-            ) : seesEncounter && (
-              <Button asChild variant="outline"><Link href={`/consultas/${encounter!.id}`}>Ver consulta</Link></Button>
-            )}
-            {editable && <Button asChild variant="outline"><Link href={`/agenda/citas/${appointment.id}/editar`}>Editar o reprogramar</Link></Button>}
-          </div>
-        )}
-        <StatusActions id={appointment.id} status={appointment.status} started={new Date() >= new Date(appointment.startsAt)}
-          today={day === todayIn(timeZone)} ownEncounter={own} />
-
-        <Card>
-          <CardHeader><CardTitle>Detalle de la cita</CardTitle></CardHeader>
-          <CardContent>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-              {details.map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="text-sm wrap-anywhere">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </CardContent>
-        </Card>
-
-        {charges && (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2">
-              <CardTitle>Cobro</CardTitle>
-              {charges.every((charge) => charge.status === 'CANCELLED') && (
-                <Button asChild variant="outline" size="sm"><Link href={`/cobros/nuevo?cita=${appointment.id}`}>Cobrar</Link></Button>
-              )}
-            </CardHeader>
-            <CardContent>
-              {charges.length === 0 ? <p className="text-sm text-muted-foreground">Sin cobro.</p> : <ChargeList charges={charges} timeZone={timeZone} />}
-            </CardContent>
-          </Card>
-        )}
+  const identity = (
+    <div className="flex items-center gap-3">
+      <PersonAvatar initials={initials(patient)} className="size-11 text-lg" />
+      <div className="min-w-0">
+        <h1 className="text-lg font-semibold tracking-[-0.01em] wrap-anywhere">{patient.firstName} {patient.lastName}</h1>
+        <p className="text-xs text-muted-foreground tabular-nums">
+          <a href={`tel:${patient.phone}`} className="hover:underline">{formatPhone(patient.phone)}</a>. <Link href={`/pacientes/${patient.id}`} className="link">Ver ficha</Link>
+        </p>
       </div>
     </div>
+  );
+  const actions = (
+    <>
+      <AppointmentStatusChip status={appointment.status} />
+      {editable && <Button asChild variant="outline"><Link href={`/agenda/citas/${appointment.id}/editar`}>Cambiar cita</Link></Button>}
+      {opensEncounter
+        ? <OpenEncounterButton target={{ appointmentId: appointment.id }} label={opensEncounter} />
+        : seesEncounter && <Button asChild variant="outline"><Link href={`/consultas/${encounter!.id}`}>Ver consulta</Link></Button>}
+    </>
+  );
+  const aside = (
+    <>
+      {charges && (
+        <Section title="Cobro" action={charges.every((charge) => charge.status === 'CANCELLED') && (
+          <Button asChild variant="ghost" size="sm" className="-mr-2"><Link href={`/cobros/nuevo?cita=${appointment.id}`}>Cobrar</Link></Button>
+        )}>
+          {charges.length === 0 ? <p className="text-muted-foreground">Sin cobro.</p> : <ChargeList charges={charges} timeZone={timeZone} />}
+        </Section>
+      )}
+      <Section title="Seguimiento">
+        <Facts>
+          <Fact label="Agendada">{formatDateTime(appointment.createdAt, timeZone)}</Fact>
+          {reminderSentAt && <Fact label="Recordatorio enviado">{formatDateTime(reminderSentAt, timeZone)}</Fact>}
+          {arrivedAt && <Fact label="Llegó">{formatDateTime(arrivedAt, timeZone)}</Fact>}
+          {cancelledAt && <Fact label="Cancelada">{formatDateTime(cancelledAt, timeZone)}</Fact>}
+          {cancellationReason && <Fact label="Se canceló por">{cancellationReason}</Fact>}
+        </Facts>
+      </Section>
+    </>
+  );
+
+  return (
+    <ContextLayout identity={identity} actions={actions} aside={aside} asideLabel="Cobro y seguimiento">
+      <Section title="Motivo"><p className="wrap-anywhere">{appointment.reason ?? 'Sin motivo registrado'}</p></Section>
+      <Section title="Cita" action={<Link href={`/agenda?${new URLSearchParams({ fecha: day, medico: provider.id })}`} className="link text-xs text-muted-foreground">Ver en la agenda</Link>}>
+        <Facts className="mb-3">
+          <Fact label="Día">{capitalize(formatDay(day))}</Fact>
+          <Fact label="Hora">{formatTime(appointment.startsAt, timeZone)} a {formatTime(appointment.endsAt, timeZone)}{muted(formatDuration(appointmentMinutes(appointment)))}</Fact>
+          <Fact label="Médico">{doctorName(provider)}{muted(provider.specialty)}</Fact>
+          {usesPlaces(branches) && <Fact label="Lugar">{placeLabel(branches, { branchId: appointment.branch.id, roomId: appointment.room?.id ?? null })}</Fact>}
+          {service && <Fact label="Servicio">{service.name}{muted(formatPrice(service.price))}</Fact>}
+        </Facts>
+        <StatusActions id={appointment.id} status={appointment.status} started={new Date() >= new Date(appointment.startsAt)}
+          today={day === todayIn(timeZone)} ownEncounter={own} />
+      </Section>
+    </ContextLayout>
   );
 }
