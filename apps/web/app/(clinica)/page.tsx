@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ACTIVITY_REPORT_ROLES, AGENDA_ROLES, ARCO_ROLES, BILLING_READ_ROLES, BILLING_WRITE_ROLES, CLINIC_SETTINGS_ROLES, ENCOUNTER_WRITE_ROLES, hasRole, INCOME_REPORT_ROLES, MEDICAL_INFO_ROLES, PAYMENT_METHOD_LABELS, PAYMENT_METHODS, type UserRoleName } from '@medicalos/types';
 import { Delta } from '@/components/delta';
+import { Figures, type Figure } from '@/components/figures';
 import { Button } from '@/components/ui/button';
 import { capitalize, doctorName, encounterAction, formatLongDate, formatShortDay, formatTime, initials, localDateOf, minutesOfDay, shiftDate, todayIn, weekStart, type Appointment } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
@@ -18,7 +19,7 @@ import { cn } from '@/lib/utils';
 import { AutoRefresh } from './auto-refresh';
 import { DayChart, type ChartSeries } from './day-chart';
 import { DaySelection, NextPatient, type DayItem } from './day-selection';
-import { DayList, Figures, HomeSection, LinkList, Todos, type Figure, type LinkItem, type Todo } from './home-sections';
+import { DayList, HomeSection, LinkList, Todos, type LinkItem, type Todo } from './home-sections';
 import { SetupPanel } from './setup-panel';
 
 /** Solicitudes ARCO pendientes que ya vencieron o vencen pronto; solo para el administrador. */

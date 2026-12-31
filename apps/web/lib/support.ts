@@ -448,7 +448,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       {
         question: '¿Dónde veo cuánto ingresó y cómo lo descargo?',
         roles: INCOME_REPORT_ROLES,
-        answer: ['En Reportes → Ingresos. Elige el periodo y verás el total por forma de pago, profesional y concepto. “Descargar pagos” genera un archivo CSV que se abre en Excel.'],
+        answer: ['En Reportes → Ingresos. Elige el periodo y verás el total por forma de pago, concepto y profesional. En “Descargar” puedes bajar los pagos en un archivo que se abre en Excel, o imprimir el reporte.'],
         link: { href: '/reportes', label: 'Ir a Ingresos' },
         keywords: 'ventas dinero exportar excel csv contador',
       },

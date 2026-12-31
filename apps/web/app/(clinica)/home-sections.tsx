@@ -10,27 +10,6 @@ const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring';
 /** Renglón que lleva a otra pantalla: el fondo aparece al pasar el cursor, alineado con el título de la sección. */
 const ROW = `-mx-2.5 flex min-h-10 items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 transition-colors duration-150 hover:bg-muted pointer-coarse:min-h-11 ${FOCUS}`;
 
-export interface Figure { label: string; value: string; hint: ReactNode; href?: string }
-
-/** Las cifras del día, separadas por una línea. Con `href`, llevan al detalle. */
-export function Figures({ items }: { items: Figure[] }) {
-  return (
-    <dl className="grid grid-cols-2 gap-x-5 gap-y-5 md:grid-cols-4">
-      {items.map(({ label, value, hint, href }) => (
-        <div key={label} className="group relative min-w-0 md:not-first:border-l md:not-first:pl-5">
-          <dt className="text-xs text-muted-foreground">
-            {href ? <Link href={href} className={`rounded-sm after:absolute after:inset-0 group-hover:text-foreground ${FOCUS}`}>{label}</Link> : label}
-          </dt>
-          <dd className="mt-0.5">
-            <span className="block text-2xl font-semibold tracking-[-0.02em] tabular-nums wrap-anywhere">{value}</span>
-            <span className="block text-xs text-muted-foreground">{hint}</span>
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 /** Sección del inicio: título y, a lo más, un enlace en la esquina. Sin tarjeta: la separa el espacio. */
 export function HomeSection({ title, link, children }: { title: string; link?: { href: string; label: string }; children: ReactNode }) {
   return (
