@@ -46,6 +46,12 @@ export interface Availability {
   slots:           ({ startsAt: string; endsAt: string } & Place)[];
 }
 
+/** Cuándo consulta un médico, para saber qué días ofrecer. Sin motivos ni lugares: llega al navegador. */
+export interface ProviderCalendar {
+  schedule: Pick<ScheduleInterval, 'dayOfWeek' | 'startTime' | 'endTime'>[];
+  blocks:   Pick<ScheduleBlock, 'startsAt' | 'endsAt'>[];
+}
+
 export interface StaffUser {
   id:         string;
   firstName:  string;
@@ -230,4 +236,18 @@ export function withCurrentSlot(slots: Availability['slots'], appointment: Appoi
   const { startsAt, endsAt, branch, room } = appointment;
   if (localDateOf(startsAt, timeZone) !== date || slots.some((slot) => slot.startsAt === startsAt)) return slots;
   return [...slots, { startsAt, endsAt, branchId: branch.id, roomId: room?.id ?? null }].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** El médico consulta ese día: tiene algún turno que no está bloqueado completo. No dice si le quedan espacios. */
+export function opensOn({ schedule, blocks }: ProviderCalendar, date: string, timeZone: string): boolean {
+  const local   = (iso: string) => `${localDateOf(iso, timeZone)}T${formatTime(iso, timeZone)}`;
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return schedule.some(({ dayOfWeek, startTime, endTime }) => dayOfWeek === weekday
+    && !blocks.some(({ startsAt, endsAt }) => local(startsAt) <= `${date}T${startTime}` && local(endsAt) >= `${date}T${endTime}`));
+}
+
+/** El primer día en que consulta, desde `from`, o `null` si no hay ninguno en seis meses. */
+export function nextOpenDay(calendar: ProviderCalendar, from: string, timeZone: string): string | null {
+  for (let i = 0, date = from; i < 184; i++, date = shiftDate(date, 1)) if (opensOn(calendar, date, timeZone)) return date;
+  return null;
 }

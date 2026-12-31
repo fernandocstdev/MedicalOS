@@ -32,7 +32,10 @@ export interface PatientListItem extends PatientSummary {
 }
 
 /** Lo que necesita un selector de paciente. */
-export type PatientRef = Pick<PatientSummary, 'id' | 'firstName' | 'lastName' | 'phone'>;
+export type PatientRef = Pick<PatientSummary, 'id' | 'firstName' | 'lastName' | 'phone'> & {
+  /** `41 años, mujer. Expediente 00128`; sin él se muestra el teléfono */
+  detail?: string;
+};
 
 export type MaritalStatus = 'SINGLE' | 'MARRIED' | 'COHABITING' | 'DIVORCED' | 'WIDOWED';
 /** `HAS`: hay registros vigentes; `NONE`: el paciente lo niega; `UNKNOWN`: no se ha preguntado. */
@@ -105,6 +108,10 @@ export function ageSexText({ dateOfBirth, sex }: Pick<PatientSummary, 'dateOfBir
   const words = { FEMALE: minor ? 'femenino' : 'mujer', MALE: minor ? 'masculino' : 'hombre', OTHER: 'otro sexo' };
   return `${ageText(dateOfBirth)}, ${words[sex]}`;
 }
+
+/** `41 años, mujer. Expediente 00128` */
+export const patientDetail = (patient: Pick<PatientSummary, 'dateOfBirth' | 'sex' | 'recordNumber'>) =>
+  `${ageSexText(patient)}. Expediente ${String(patient.recordNumber).padStart(5, '0')}`;
 
 /** Dos letras o más; un número de expediente vale desde una cifra. */
 export const canSearchPatients = (query: string) => query.trim().length >= 2 || /^\d$/.test(query.trim());

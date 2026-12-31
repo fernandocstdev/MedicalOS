@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ENCOUNTER_ROLES, hasRole, isClinicalFile, isDentalSpecialty } from '@medicalos/types';
+import { ContextLayout } from '@/components/context-layout';
 import { DocumentList } from '@/components/document-list';
 import { ConfidentialChip, EncounterStatusChip } from '@/components/encounter-status';
 import { PersonAvatar } from '@/components/person-avatar';
@@ -21,7 +22,6 @@ import { getMe } from '@/lib/session';
 import { MedicalFacts } from '../../pacientes/[id]/medical-summary';
 import { AddendumForm } from './addendum-form';
 import { EncounterFilesCard } from './encounter-files-card';
-import { EncounterLayout } from './encounter-layout';
 import { NoteForm } from './note-form';
 import { OdontogramCard } from './odontogram-card';
 import { Vitals } from './vitals';
@@ -128,7 +128,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
 
   const nextHref = `/agenda/citas/nueva?${new URLSearchParams({ medico: provider.id, paciente: patient.id, ...(service && { servicio: service.id }), consulta: encounter.id })}`;
   return (
-    <EncounterLayout identity={identity} aside={aside} asideFirst={!note} actions={
+    <ContextLayout asideLabel="Contexto del paciente" identity={identity} aside={aside} asideFirst={!note} actions={
       <>
         <EncounterStatusChip status={encounter.status} />
         {note && encounter.status === 'SIGNED' && <Button asChild variant="outline"><Link href={`/consultas/${encounter.id}/imprimir`}>Imprimir</Link></Button>}
@@ -159,7 +159,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
         )}
       </div>
       {after}
-    </EncounterLayout>
+    </ContextLayout>
   );
 }
 

@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.6** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.7** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -189,7 +189,7 @@ panel lateral. Las tarjetas se separan con su borde.
 
 **Encabezado:** en escritorio no hay; el contenido empieza arriba. En móvil es una fila con menú, logo y buscar.
 
-**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, pacientes, la consulta y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
+**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
 y la página actual en `foreground` sobre gris con `rounded-md`. Empieza con el ícono de
 la sección y todo se separa con `ChevronRight`.
 
@@ -348,6 +348,23 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - **Pantallas angostas:** el contexto va debajo de la nota. Para quien no la lee (Enfermería), justo después del paciente.
   El nombre del paciente es siempre lo primero.
 
+**Agendar o cambiar una cita**
+
+- **De borde a borde del panel**, en dos columnas iguales desde 1280 px: a la izquierda los datos y el resumen; a la derecha,
+  el mes y los horarios libres. En pantallas angostas el calendario va en medio: paciente, servicio y médico; día y hora; motivo y resumen.
+- **Paciente:** un buscador; ya elegido, un recuadro `muted` con sus iniciales, edad, sexo y expediente, y "Cambiar".
+- **Calendario:** el nombre del médico bajo el mes. Los días sin consulta o bloqueados van apagados y no se eligen; el elegido, en negro; hoy, subrayado.
+- **Horarios:** botones en cuadrícula, con el conteo a la derecha. **Ninguno se elige solo.** Al cambiar de día se conserva la
+  hora si sigue libre. Sin espacio, se ofrece el siguiente día con consulta.
+- **Resumen:** Día, Hora, Lugar (si hay más de un consultorio) y Precio (si hay servicio). El botón dice Agendar cita, no
+  Confirmar: Confirmada es otro [estado](#25-estados).
+- **Cambiar** usa la misma pantalla con el horario actual bajo el título, y avisa si la cita vuelve a Programada.
+
+**Cita completa**
+
+- El marco de la consulta (`ContextLayout`): a la izquierda el paciente, el estado, el motivo y los datos de la cita, con sus
+  acciones debajo; a la derecha, Cobro y Seguimiento (agendada, recordatorio, llegada, cancelación).
+
 **Emitir un documento**
 
 - Dos columnas iguales: a la izquierda el tipo, los campos y los botones; a la derecha **la hoja como se imprime**, que cambia al
@@ -488,10 +505,11 @@ agrega nada solo para que una pantalla parezca más completa.
 | Sección sin tarjeta y recuadro de datos | [`section.tsx`](../../apps/web/components/section.tsx) |
 | Etiqueta de alergias | [`allergy-chip.tsx`](../../apps/web/components/allergy-chip.tsx) |
 | Lista con filtro y detalle al lado | [`patients-panel.tsx`](../../apps/web/app/(clinica)/pacientes/patients-panel.tsx) |
-| Trabajo a la izquierda y contexto del paciente a la derecha | [`encounter-layout.tsx`](../../apps/web/app/(clinica)/consultas/[id]/encounter-layout.tsx) |
+| Trabajo a la izquierda y contexto a la derecha (consulta, cita) | [`context-layout.tsx`](../../apps/web/components/context-layout.tsx) |
+| Buscador y recuadro del paciente en un formulario | [`patient-picker.tsx`](../../apps/web/components/patient-picker.tsx) |
 | Hoja de un documento, emitido o en vista previa | [`document-paper.tsx`](../../apps/web/components/document-paper.tsx) |
 | Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-panel.tsx`](../../apps/web/app/(clinica)/agenda/appointment-panel.tsx) |
-| Calendario por horas, mes | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx) |
+| Calendario por horas, mes, y para elegir un día | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx), [`day-calendar.tsx`](../../apps/web/app/(clinica)/agenda/citas/nueva/day-calendar.tsx) |
 | Error de carga | [`load-error.tsx`](../../apps/web/components/load-error.tsx) |
 | Botones, inputs, tarjetas, tablas, diálogos | [`components/ui`](../../apps/web/components/ui) |
 

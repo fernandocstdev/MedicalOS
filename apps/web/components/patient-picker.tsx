@@ -2,10 +2,12 @@
 
 import { SearchIcon, XIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { searchPatients } from '@/app/(clinica)/pacientes/actions';
+import { PersonAvatar } from '@/components/person-avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { initials } from '@/lib/agenda';
 import { canSearchPatients, formatPhone, type PatientRef } from '@/lib/patients';
 
 interface Props {
@@ -16,10 +18,28 @@ interface Props {
   value:     PatientRef | null;
   onChange:  (patient: PatientRef | null) => void;
   invalid?:  boolean;
+  /** El elegido se ve como lo principal de la pantalla, con sus iniciales, edad y expediente */
+  large?:    boolean;
+}
+
+/** El paciente de quien se trata, en un recuadro. */
+export function PatientCard({ patient, children }: { patient: PatientRef; children?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3.5 py-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <PersonAvatar initials={initials(patient)} className="size-10 bg-secondary text-base" />
+        <div className="min-w-0">
+          <p className="text-base font-semibold tracking-[-0.01em] wrap-anywhere">{patient.firstName} {patient.lastName}</p>
+          <p className="text-xs text-muted-foreground tabular-nums">{patient.detail ?? formatPhone(patient.phone)}</p>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
 }
 
 /** Busca un paciente activo por nombre, teléfono, correo, CURP o número de expediente y lo deja elegido. */
-export function PatientPicker({ id, name, value, onChange, invalid }: Props) {
+export function PatientPicker({ id, name, value, onChange, invalid, large }: Props) {
   const [query, setQuery]     = useState('');
   const [results, setResults] = useState<PatientRef[]>([]);
   const [searching, startSearching] = useTransition();
@@ -35,7 +55,11 @@ export function PatientPicker({ id, name, value, onChange, invalid }: Props) {
   return (
     <>
       <input type="hidden" name={name} value={value?.id ?? ''} />
-      {value ? (
+      {value && large ? (
+        <PatientCard patient={value}>
+          <Button type="button" variant="outline" onClick={() => { onChange(null); setQuery(''); }}>Cambiar</Button>
+        </PatientCard>
+      ) : value ? (
         <div className="flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2">
           <div>
             <div className="text-sm font-medium">{value.firstName} {value.lastName}</div>
