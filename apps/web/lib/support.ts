@@ -371,7 +371,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         question: '¿Cómo cobro un presupuesto aceptado?',
         roles: BILLING_WRITE_ROLES,
         answer: [
-          'Elige “Cobrar” en el presupuesto, o en Cobros, donde aparecen los aceptados sin cobrar. Se abre una cuenta con sus conceptos y su descuento, y ahí registras el pago completo o en partes.',
+          'Elige “Cobrar” en el presupuesto, o en Cobros → Por cobrar, donde aparecen arriba los aceptados sin cobrar. Se abre una cuenta con sus conceptos y su descuento, y ahí registras el pago completo o en partes.',
           'Lo que falta se ve en el presupuesto, en la ficha del paciente y en Cobros. Mientras tenga cobro, el presupuesto no se puede cancelar ni cambiar a rechazado.',
         ],
         link: { href: '/cobros', label: 'Ir a Cobros' },
@@ -384,9 +384,9 @@ const FAQ: FaqTopic<FaqEntry>[] = [
           [
             'Abre la cita completa, o la ficha del paciente en “Datos”, y elige “Cobrar”. También puedes usar “Nuevo cobro” en Cobros.',
             'Revisa los conceptos, agrega un descuento si aplica y elige “Continuar al pago”.',
-            'Captura el monto y la forma de pago, y elige “Registrar pago”.',
+            'Elige la forma de pago, revisa el monto y elige “Registrar pago”.',
           ],
-          'Para entregar el comprobante, usa “Recibo”.',
+          'Para entregar el comprobante, usa “Ver recibo”.',
         ],
         link: { href: '/cobros/nuevo', label: 'Nuevo cobro' },
         keywords: 'pagar pago tarjeta efectivo transferencia recibo descuento',
@@ -409,11 +409,11 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         roles: BILLING_WRITE_ROLES,
         answer: [
           [
-            'En Cobros → Caja, elige “Ver caja”.',
-            'Registra las entradas y salidas de efectivo que no fueron cobros, como compras o retiros.',
-            'Cuenta el efectivo, anótalo y elige “Cerrar caja”.',
+            'En Cobros → Caja, registra con “Entrada o salida” el efectivo que no fue de cobros, como compras o retiros.',
+            'Cuenta el dinero y escríbelo en “Efectivo contado”. Ahí mismo ves si falta o sobra.',
+            'Elige “Cerrar caja”.',
           ],
-          'El sistema te dice si sobra o falta. Una caja cerrada ya no se puede cambiar.',
+          'Una caja cerrada ya no se puede cambiar. Para ver qué la compone, usa “Ver movimientos”.',
         ],
         link: { href: '/cobros/caja', label: 'Ir a Caja' },
         keywords: 'cerrar arqueo turno diferencia',
@@ -422,7 +422,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         question: '¿Cómo corrijo un cobro o devuelvo dinero?',
         roles: BILLING_ADMIN_ROLES,
         answer: [
-          'Abre el cobro. En “Correcciones” puedes reembolsar un pago, cambiar el descuento o cancelar el cobro. Los pagos no se editan ni se borran: se reembolsan y todo queda en el historial.',
+          'En Cobros → Todos, abre el cobro. En “Correcciones” puedes reembolsar un pago, cambiar el descuento o cancelar el cobro. Los pagos no se editan ni se borran: se reembolsan y todo queda en el historial.',
           'Para cancelar un cobro que ya tiene pagos, primero reembólsalos.',
         ],
         link: { href: '/cobros?ver=todos', label: 'Ver todos los cobros' },

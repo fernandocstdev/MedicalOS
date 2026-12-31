@@ -7,7 +7,7 @@ import {
 } from '@medicalos/validations';
 import type { ActionResult } from '@/components/action-form';
 import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
-import type { CashSessionDetail, Charge } from '@/lib/billing';
+import type { Charge } from '@/lib/billing';
 
 const MESSAGES: Record<string, string> = {
   BRANCH_REQUIRED:     'Elige la sucursal.',
@@ -101,16 +101,4 @@ export const updateDiscount = async (id: string, values: Values) => send('PATCH'
 export const cancelCharge   = async (id: string, values: Values) => send('POST', `${chargePath(id)}/cancellation`, cancelChargeSchema, values);
 export const addMovement    = async (id: string, values: Values) => send('POST', `${cashPath(id)}/movements`, cashMovementSchema, values);
 export const closeCash      = async (id: string, values: Values) => send('POST', `${cashPath(id)}/closing`, closeCashSchema, values);
-
-export async function openCash(branchId: string, values: Values): Promise<ActionResult> {
-  const parsed = openCashSchema.safeParse({ ...values, branchId });
-  if (!parsed.success) return invalid(parsed.error);
-  let session: CashSessionDetail;
-  try {
-    session = await apiSend<CashSessionDetail>('POST', '/cash-sessions', parsed.data);
-  } catch (error) {
-    return { error: errorMessage(error) };
-  }
-  refresh();
-  redirect(`/cobros/caja/${session.id}`);
-}
+export const openCash       = async (branchId: string, values: Values) => send('POST', '/cash-sessions', openCashSchema, { ...values, branchId });

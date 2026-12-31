@@ -2,6 +2,9 @@ import type { ChargeStatus, PaymentMethodName } from '@medicalos/types';
 
 type PersonName = { firstName: string; lastName: string };
 
+/** Máximo de cobros que regresa `GET /charges`. */
+export const CHARGES_LIMIT = 200;
+
 /** Cada elemento de `GET /charges`. Montos en pesos, como texto (`"600.00"`). */
 export interface ChargeSummary {
   id:            string;
@@ -94,9 +97,9 @@ export const CASH_ENTRY_LABELS: Record<CashEntry['kind'], string> = { PAYMENT: '
 /** `"$1,250.50"` → 1250.5; 0 si no es un número. */
 export const parseMoney = (text: string) => Number(text.replace(/[$,\s]/g, '')) || 0;
 
-/** `"-15.00"` → `Faltaron $15.00` */
+/** `"-15.00"` → `Faltan $15.00` */
 export function differenceText(difference: string, format: (value: number) => string): string {
   const value = Number(difference);
-  if (value === 0) return 'Cuadra';
-  return value < 0 ? `Faltaron ${format(-value)}` : `Sobraron ${format(value)}`;
+  if (value === 0) return 'Sin diferencia';
+  return value < 0 ? `Faltan ${format(-value)}` : `Sobran ${format(value)}`;
 }

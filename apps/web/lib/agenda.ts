@@ -118,6 +118,12 @@ export const formatDateTime = (iso: string, timeZone: string) =>
     timeZone, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   });
 
+/** Instante ISO → `24 dic` en la hora de la clínica; con el año solo si no es el actual. */
+export function formatShortDate(iso: string, timeZone: string): string {
+  const date = localDateOf(iso, timeZone);
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', ...(isThisYear(date) ? {} : { year: 'numeric' }), timeZone: 'UTC' });
+}
+
 export type AppointmentStatus = AppointmentStatusName;
 
 export interface Appointment {

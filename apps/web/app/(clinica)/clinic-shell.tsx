@@ -70,8 +70,8 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   agenda: CalendarIcon, consultas: StethoscopeIcon, estudios: FileTextIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: Settings2Icon, 'solicitudes-arco': ShieldCheckIcon, soporte: LifeBuoyIcon,
 };
 
-/** Vistas que van de borde a borde del panel y ponen su propio encabezado: el calendario, las citas, la lista de pacientes con su ficha y la consulta. */
-const isFullBleed = (pathname: string) => pathname === '/agenda' || pathname.startsWith('/agenda/citas/') || pathname === '/pacientes' || (/^\/pacientes\/[^/]+$/.test(pathname) && pathname !== '/pacientes/nuevo')
+/** Vistas que van de borde a borde del panel y ponen su propio encabezado: el calendario, las citas, las listas de pacientes y de cobros con su detalle, y la consulta. */
+const isFullBleed = (pathname: string) => pathname === '/agenda' || pathname.startsWith('/agenda/citas/') || pathname === '/pacientes' || (/^\/cobros(\/|$)/.test(pathname) && !pathname.endsWith('/recibo')) || (/^\/pacientes\/[^/]+$/.test(pathname) && pathname !== '/pacientes/nuevo')
   || /^\/consultas\/[^/]+(\/documentos\/nuevo)?$/.test(pathname);
 /** Donde la ruta solo repetiría el título. */
 const hidesTrail = (pathname: string) => pathname === '/' || isFullBleed(pathname) || pathname === '/pacientes/nuevo' || /^\/pacientes\/[^/]+\/editar$/.test(pathname);
