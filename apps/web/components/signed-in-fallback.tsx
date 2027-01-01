@@ -41,16 +41,16 @@ export function SignedInFallback() {
   if (!isSignedIn) return null;
   return (
     // Encima del formulario: Clerk aparta su lugar aunque no lo dibuje
-    <div className="absolute inset-0 flex flex-col items-center justify-center px-5 sm:px-10 lg:px-12">
+    <div className="absolute inset-0 flex flex-col items-center justify-center px-5 sm:px-10">
       {stuck ? (
-        <div className="w-full max-w-2xl">
+        <div className="w-full max-w-85">
           <AuthHeading title="No pudimos abrir tu cuenta" description="Tu sesión sigue abierta. Intenta de nuevo o ciérrala y vuelve a entrar." />
           <div className="flex flex-wrap gap-2">
-            <Button size="lg" onClick={() => window.location.replace(destination())}>Reintentar</Button>
-            <SignOutButton redirectUrl="/sign-in"><Button size="lg" variant="outline">Cerrar sesión</Button></SignOutButton>
+            <Button onClick={() => window.location.replace(destination())}>Reintentar</Button>
+            <SignOutButton redirectUrl="/sign-in"><Button variant="outline">Cerrar sesión</Button></SignOutButton>
           </div>
         </div>
-      ) : <p role="status" className="text-sm text-muted-foreground">Abriendo tu cuenta…</p>}
+      ) : <p role="status" className="text-muted-foreground">Abriendo tu cuenta…</p>}
     </div>
   );
 }

@@ -15,7 +15,7 @@ export interface SignupFormState {
 const FIELDS = ['clinicName', 'slug', 'firstName', 'lastName', 'accessCode'] as const;
 
 const CONFLICTS: Record<string, { field?: string; message: string }> = {
-  SLUG_TAKEN:         { field: 'slug', message: 'Ese subdominio ya está ocupado; elige otro' },
+  SLUG_TAKEN:         { field: 'slug', message: 'Esa dirección ya está ocupada; elige otra' },
   EMAIL_NOT_VERIFIED: { message: 'Verifica tu correo en tu cuenta antes de registrar una clínica.' },
 };
 

@@ -30,33 +30,45 @@ export const clerkAppearance: ProviderProps['appearance'] = {
   },
 };
 
-// Una línea en vez de recuadro; Clerk dibuja los bordes con sombras y aquí son bordes
-const LINE_INPUT = 'h-11 rounded-none border-0 border-b border-muted-foreground/40 bg-transparent px-0 text-[16px] shadow-none md:text-sm transition-colors duration-150 hover:border-foreground focus:border-primary focus:shadow-[0_1px_0_0_var(--primary)] aria-invalid:border-destructive';
-// Arriba a la derecha del panel de `AuthShell`: por eso nada entre el panel y este enlace lleva `position`
-const PANEL_CORNER = 'absolute top-7 right-5 m-0 p-0 sm:right-10 lg:top-9 lg:right-12';
+// El campo de la app (components/ui/input.tsx). Clerk dibuja los bordes con sombras y aquí son bordes
+const INPUT = 'h-9 rounded-lg border border-input bg-card px-3 text-[16px] shadow-none transition-colors pointer-coarse:h-11 md:text-sm hover:border-input focus:border-ring focus:shadow-[0_0_0_1px_var(--ring)] aria-invalid:border-destructive';
+const BUTTON = 'h-9 rounded-full text-sm font-medium shadow-none transition-colors duration-150 pointer-coarse:h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
+const TEXT_LINK = 'font-medium text-foreground hover:text-foreground hover:underline';
+
+const elements = {
+  rootBox:           'flex w-full flex-1 flex-col',
+  cardBox:           'static flex w-full max-w-full flex-1 flex-col overflow-visible rounded-none border-0 bg-transparent shadow-none',
+  card:              'static justify-start gap-5 overflow-visible rounded-none border-0 bg-transparent p-0 text-left shadow-none',
+  header:            'items-start gap-1 text-left',
+  headerTitle:       'text-left text-2xl font-semibold tracking-[-0.02em] text-balance',
+  headerSubtitle:    'text-left text-sm text-muted-foreground',
+  main:              'gap-5',
+  form:              'gap-5',
+  formFieldLabel:    'text-xs font-normal text-foreground/75',
+  formFieldInput:    INPUT,
+  formFieldAction:   TEXT_LINK,
+  formResendCodeLink: TEXT_LINK,
+  alternativeMethodsBlockButton: `${BUTTON} border border-input hover:bg-muted`,
+  formButtonPrimary: `${BUTTON} border-0 bg-primary text-primary-foreground hover:bg-primary/80 after:hidden`,
+  buttonArrowIcon:   'hidden',
+  socialButtonsBlockButton: `${BUTTON} border border-input hover:bg-muted`,
+  dividerText:       'text-xs text-muted-foreground',
+  // Debajo del formulario, cambiar entre entrar y crear cuenta; el aviso de Clerk, hasta abajo
+  footer:            'static m-0 mt-5 flex flex-1 flex-col items-start bg-transparent bg-none p-0',
+  footerAction:      'm-0 justify-start p-0',
+  footerActionText:  'text-sm text-muted-foreground',
+  footerActionLink:  `text-sm ${TEXT_LINK}`,
+  footerItem:        'mt-auto border-0 px-0 pt-8 pb-0 *:items-start [&>*>*]:justify-start',
+};
 
 /**
- * Para las pantallas de acceso: sin tarjeta, directo en el panel de `AuthShell`, con el pie de Clerk hasta abajo.
+ * Para las pantallas de acceso: sin tarjeta, directo en el panel de `AuthShell`, con los campos y botones de la app.
  * Vale para todos los pasos (contraseña, código, recuperación).
  */
-export const authAppearance: ProviderProps['appearance'] = {
-  elements: {
-    rootBox:           'mx-auto flex w-full max-w-2xl flex-1 flex-col',
-    cardBox:           'static flex w-full max-w-full flex-1 flex-col overflow-visible rounded-none border-0 bg-transparent shadow-none',
-    card:              'static justify-start gap-8 overflow-visible rounded-none border-0 bg-transparent p-0 pt-14 text-left shadow-none lg:pt-[max(3.5rem,calc(50vh-22rem))]',
-    header:            'items-start gap-2 text-left',
-    headerTitle:       'text-left text-4xl font-semibold tracking-[-0.03em] text-balance',
-    headerSubtitle:    'text-left',
-    formFieldInput:    LINE_INPUT,
-    formButtonPrimary: 'h-10 rounded-full border-0 bg-primary text-sm font-medium text-primary-foreground shadow-none transition-colors duration-150 hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 after:hidden',
-    buttonArrowIcon:   'hidden',
-    socialButtonsBlockButton: 'h-10 rounded-full border border-input shadow-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
-    footer:            'static m-0 mt-auto bg-transparent bg-none p-0',
-    footerAction__signIn: PANEL_CORNER,
-    footerAction__signUp: PANEL_CORNER,
-    footerItem:        'border-0 px-0 pt-8 pb-0 *:items-start [&>*>*]:justify-start',
-  },
-};
+export const authAppearance: ProviderProps['appearance'] = { elements };
+
+/** La invitación lleva su propio título. */
+export const invitationAppearance: ProviderProps['appearance'] = { elements: { ...elements, header: 'hidden' } };
 
 const APP_NAME = 'MedicalOS';
 

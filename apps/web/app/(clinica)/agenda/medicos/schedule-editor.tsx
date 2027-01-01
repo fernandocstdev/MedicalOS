@@ -3,7 +3,7 @@
 import { PlusIcon, XIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { startTransition as startClosing, useState, useTransition, type ReactNode } from 'react';
-import { StepActions } from '@/components/onboarding-shell';
+import { StepActions } from '@/components/step-actions';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,7 +49,7 @@ const toIntervals = (week: Week): ScheduleInterval[] =>
     week[dayOfWeek].map(({ startTime, endTime, branchId, roomId }) => ({ dayOfWeek, startTime, endTime, branchId, roomId })));
 
 /** En móvil, sin el reloj para que quepa la hora con a.m. o p.m.: al tocar el campo se abre el selector del teléfono */
-const TIME_INPUT = 'min-w-0 flex-1 max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:w-33 sm:flex-none';
+const TIME_INPUT = 'min-w-0 flex-1 max-sm:px-2 max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:w-33 sm:flex-none';
 
 interface Props {
   providerId: string;
@@ -66,17 +66,19 @@ interface Props {
   nav?:       ReactNode;
   /** Al guardar o cancelar. Sin él, el editor siempre está abierto */
   onClose?:   () => void;
+  /** Cómo va quedando la semana, sin guardar */
+  onChange?:  (schedule: ScheduleInterval[]) => void;
 }
 
 /** Editor del horario semanal: turnos por día (se permiten turnos partidos), cada uno en su sucursal y consultorio. */
-export function ScheduleEditor({ providerId, schedule, branches, showPlaces, suggested = false, nextHref, nav, onClose }: Props) {
+export function ScheduleEditor({ providerId, schedule, branches, showPlaces, suggested = false, nextHref, nav, onClose, onChange }: Props) {
   const router = useRouter();
   const [week, setWeek] = useState(() => toWeek(schedule));
   const [state, setState] = useState<ScheduleState>({});
   const [dirty, setDirty] = useState(suggested);
   const [pending, startTransition] = useTransition();
 
-  const update = (next: Week) => { setWeek(next); setDirty(true); setState({}); };
+  const update = (next: Week) => { setWeek(next); setDirty(true); setState({}); onChange?.(toIntervals(next)); };
   const setDay = (day: number, rows: Row[]) => update({ ...week, [day]: rows });
 
   const lastPlace = (): Place => {

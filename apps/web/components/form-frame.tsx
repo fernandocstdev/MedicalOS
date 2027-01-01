@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { StepActions } from '@/components/onboarding-shell';
+import { StepActions } from '@/components/step-actions';
 
 interface Props {
   /** Configuración inicial: regresar y saltar, en la misma fila que los botones */

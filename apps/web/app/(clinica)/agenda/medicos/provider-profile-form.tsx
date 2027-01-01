@@ -86,15 +86,16 @@ export function ProviderProfileForm({ action, initial, users, usersHint, cancelH
   );
 }
 
-const OTHER = 'otra';
+/** Valor de "Otra…" en el selector, mientras no se escribe cuál */
+export const OTHER_SPECIALTY = 'otra';
 
 /** La especialidad decide qué campos aparecen en la consulta: se elige del catálogo y solo si no está se escribe. */
 function SpecialtyField({ specialties, initial, error }: { specialties: SpecialtyOption[]; initial: string; error?: string }) {
   // Quien ya la tenía escrita de otra forma ("nutriólogo") la conserva así mientras no elija otra
   const known   = specialties.find(({ name }) => specialtyKey(name) === specialtyKey(initial));
   const options = specialties.map(({ name, hasForm }) => ({ value: name === known?.name ? initial : name, name, hasForm }));
-  const [choice, setChoice] = useState(initial && !known ? OTHER : initial);
-  const isOther = choice === OTHER;
+  const [choice, setChoice] = useState(initial && !known ? OTHER_SPECIALTY : initial);
+  const isOther = choice === OTHER_SPECIALTY;
   const selected = options.find(({ value }) => value === choice);
   const describedBy = error ? 'specialty-error' : choice ? 'specialty-hint' : undefined;
   const group = (label: string, items: typeof options) => items.length > 0 && (
@@ -111,7 +112,7 @@ function SpecialtyField({ specialties, initial, error }: { specialties: Specialt
         <NativeSelectOption value="" disabled>Selecciona…</NativeSelectOption>
         {group('Con campos propios', options.filter(({ hasForm }) => hasForm))}
         {group('Solo la nota general', options.filter(({ hasForm }) => !hasForm))}
-        <NativeSelectOption value={OTHER}>Otra…</NativeSelectOption>
+        <NativeSelectOption value={OTHER_SPECIALTY}>Otra…</NativeSelectOption>
       </NativeSelect>
       {isOther && (
         <Input name="specialty" defaultValue={known ? '' : initial} required maxLength={100} autoComplete="off" aria-label="Nombre de la especialidad" placeholder="Nombre de la especialidad"
