@@ -36,6 +36,7 @@ import { MedicalSummary } from '../../[id]/medical-summary';
 import { PatientPhoto } from '../../[id]/patient-photo';
 import { PatientTags } from '../../[id]/patient-tags';
 import { RecordTabs, type RecordTab } from '../../[id]/record-tabs';
+import { PanelLink } from '../../panel-link';
 
 const RECENT_CHARGES = 10;
 const OPEN_STATUSES: AppointmentStatus[] = ['PENDING', 'CONFIRMED', 'WAITING', 'IN_PROGRESS'];
@@ -189,7 +190,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
           {seesBilling && (
             <Section title="Cobros" action={
               <span className="-mr-2.5 flex gap-1">
-                {charges.length > 0 && <Button asChild variant="ghost" size="sm"><Link href={`/pacientes/${patient.id}/pagos`}>Historial de pagos</Link></Button>}
+                {charges.length > 0 && <Button asChild variant="ghost" size="sm"><PanelLink href={`/pacientes/${patient.id}/pagos`}>Historial de pagos</PanelLink></Button>}
                 {hasRole(me.user.role, BILLING_WRITE_ROLES) && <Button asChild variant="ghost" size="sm"><Link href={`/cobros/nuevo?paciente=${patient.id}`}>Cobrar</Link></Button>}
               </span>
             }>
@@ -227,7 +228,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
             <Section title="Expediente">
               <div className="-mx-3.5 flex flex-wrap gap-1">
                 {handlesArco && <Button asChild variant="ghost"><Link href={`/pacientes/${patient.id}/datos`}><FileDownIcon strokeWidth={1.75} />Datos del paciente</Link></Button>}
-                {seesMedical && <Button asChild variant="ghost"><Link href={`/pacientes/${patient.id}/cambios`}><HistoryIcon strokeWidth={1.75} />Historial de cambios</Link></Button>}
+                {seesMedical && <Button asChild variant="ghost"><PanelLink href={`/pacientes/${patient.id}/cambios`}><HistoryIcon strokeWidth={1.75} />Historial de cambios</PanelLink></Button>}
                 {seesAudit && <Button asChild variant="ghost"><Link href={`/configuracion/bitacora?patientId=${patient.id}`}><ScrollTextIcon strokeWidth={1.75} />Quién la ha visto</Link></Button>}
                 {canDelete && <DeletePatientButton id={patient.id} />}
               </div>

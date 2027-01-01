@@ -69,11 +69,11 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   agenda: CalendarIcon, consultas: StethoscopeIcon, estudios: FileTextIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: Settings2Icon, 'solicitudes-arco': ShieldCheckIcon, soporte: LifeBuoyIcon,
 };
 
-/** Vistas que van de borde a borde del panel y ponen su propio encabezado: el calendario, las citas, los médicos, las listas de pacientes, de cobros y de solicitudes ARCO con su detalle, la consulta y la configuración. */
-const isFullBleed = (pathname: string) => pathname === '/agenda' || /^\/agenda\/(citas|medicos)(\/|$)/.test(pathname) || pathname === '/pacientes' || (/^\/cobros(\/|$)/.test(pathname) && !pathname.endsWith('/recibo')) || (/^\/pacientes\/[^/]+$/.test(pathname) && pathname !== '/pacientes/nuevo')
+/** Vistas que van de borde a borde del panel y ponen su propio encabezado: el calendario, las citas, los médicos, las listas de pacientes, de cobros y de solicitudes ARCO con su detalle, los historiales y el presupuesto de un paciente, la consulta y la configuración. */
+const isFullBleed = (pathname: string) => pathname === '/agenda' || /^\/agenda\/(citas|medicos)(\/|$)/.test(pathname) || pathname === '/pacientes' || (/^\/cobros(\/|$)/.test(pathname) && !pathname.endsWith('/recibo')) || (/^\/pacientes\/[^/]+(\/(pagos|cambios|presupuestos\/nuevo))?$/.test(pathname) && pathname !== '/pacientes/nuevo')
   || (/^\/solicitudes-arco(\/[^/]+)?$/.test(pathname) && pathname !== '/solicitudes-arco/nueva') || /^\/consultas\/[^/]+(\/documentos\/nuevo)?$/.test(pathname) || /^\/configuracion(\/|$)/.test(pathname);
 /** Donde la ruta solo repetiría el título. */
-const hidesTrail = (pathname: string) => pathname === '/' || isFullBleed(pathname) || pathname.startsWith('/reportes') || pathname === '/soporte' || pathname === '/solicitudes-arco/nueva' || pathname === '/pacientes/nuevo' || /^\/pacientes\/[^/]+\/editar$/.test(pathname);
+const hidesTrail = (pathname: string) => pathname === '/' || isFullBleed(pathname) || pathname.startsWith('/reportes') || pathname === '/soporte' || pathname === '/solicitudes-arco/nueva' || pathname === '/pacientes/nuevo' || /^\/pacientes\/[^/]+\/(editar|antecedentes)$/.test(pathname);
 
 function breadcrumbs(pathname: string) {
   const segments = pathname.split('/').filter(Boolean);

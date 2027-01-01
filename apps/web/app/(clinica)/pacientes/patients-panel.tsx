@@ -15,6 +15,7 @@ import { formatDate, PATIENT_FILTERS, SEX_LABELS, type PatientFilter, type Patie
 import { cn } from '@/lib/utils';
 import { listPatients } from './actions';
 import type { PatientList, PatientRow } from './load-list';
+import { listQuery } from './panel-link';
 
 interface Props {
   /** Primera página, sin filtros */
@@ -22,21 +23,11 @@ interface Props {
   /** Etiquetas de la clínica; vacías para quien no puede filtrar por ellas */
   tags:           PatientTagRef[];
   canOpenRecords: boolean;
-  /** La ficha */
+  /** La ficha o uno de sus historiales */
   children:       ReactNode;
 }
 
 type Changes = Partial<Record<PatientFilter | 'q' | 'page', string>>;
-
-/** De la dirección, solo lo que cambia la lista (la ficha también guarda ahí su pestaña). */
-function listQuery(params: URLSearchParams): string {
-  const query = new URLSearchParams();
-  for (const name of ['q', ...PATIENT_FILTERS, 'page']) {
-    const value = params.get(name)?.trim();
-    if (value) query.set(name, value);
-  }
-  return query.toString();
-}
 
 /** Cambia la lista sin navegar: la ficha abierta se queda como está y no se vuelve a leer. */
 function updateList(changes: Changes) {

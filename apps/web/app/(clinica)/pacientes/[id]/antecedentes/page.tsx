@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { hasRole, MEDICAL_INFO_ROLES } from '@medicalos/types';
-import { PageHeader } from '@/components/page-header';
 import { apiFetch } from '@/lib/api-client';
 import { historyFormValues, type MedicalRecord } from '@/lib/medical-record';
 import { getMe } from '@/lib/session';
@@ -17,14 +16,12 @@ export default async function MedicalHistoryPage(props: PageProps<'/pacientes/[i
   const hasObstetric = ['menarcheAge', 'pregnancies', 'births', 'cesareans', 'abortions', 'gynecoObstetricNotes'].some((field) => initial[field]);
 
   return (
-    <>
-      <PageHeader title="Antecedentes" description={`${patient.firstName} ${patient.lastName}`} />
-      <HistoryForm
-        action={updateHistory.bind(null, patient.id, initial)}
-        initial={initial}
-        showObstetric={patient.sex !== 'MALE' || hasObstetric}
-        cancelHref={`/pacientes/${patient.id}?vista=datos`}
-      />
-    </>
+    <HistoryForm
+      patientName={`${patient.firstName} ${patient.lastName}`}
+      action={updateHistory.bind(null, patient.id, initial)}
+      initial={initial}
+      showObstetric={patient.sex !== 'MALE' || hasObstetric}
+      cancelHref={`/pacientes/${patient.id}?vista=datos`}
+    />
   );
 }

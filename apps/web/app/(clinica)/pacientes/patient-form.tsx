@@ -4,6 +4,7 @@ import { TriangleAlertIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState, type ReactNode } from 'react';
+import { FormHeader, FormSection } from '@/components/form-section';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -85,30 +86,16 @@ export function PatientForm({ title, notice, action, patient, cancelHref }: Prop
     );
   }
 
-  const section = (title: string, description: string, children: ReactNode) => (
-    <fieldset className="grid min-w-0 gap-x-8 gap-y-4 border-t py-6 md:grid-cols-[15.5rem_minmax(0,42.5rem)]">
-      <div>
-        <legend className="contents"><span className="font-semibold">{title}</span></legend>
-        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
-      </div>
-      <div className="grid min-w-0 content-start gap-x-3.5 gap-y-4 sm:grid-cols-2">{children}</div>
-    </fieldset>
-  );
-
   return (
     // key: remonta los campos con los valores devueltos tras un error del servidor
     <form ref={form} action={formAction} key={JSON.stringify([state.values, state.duplicates?.map(({ id }) => id)])} noValidate className="text-sm">
       {/* Enter usa el primer botón de envío: que no sea el de registrar pese al parecido */}
       {state.duplicates && <button type="submit" hidden tabIndex={-1} aria-hidden />}
 
-      {/* Fijo arriba: en el celular se guarda sin tener que regresar */}
-      <header className="sticky top-0 z-10 -mx-4 -mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-t-2xl bg-panel px-4 py-4 sm:-mx-6 sm:px-6 md:-mx-8 md:-mt-7 md:px-8 md:pt-7 md:pb-5">
-        <h1 className="min-w-0 text-2xl font-semibold tracking-[-0.02em] text-balance wrap-anywhere">{title}</h1>
-        <div className="flex gap-2">
-          <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>
-          <Button type="submit" disabled={pending}>{pending ? 'Guardando…' : isNew ? 'Guardar paciente' : 'Guardar cambios'}</Button>
-        </div>
-      </header>
+      <FormHeader title={title}>
+        <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>
+        <Button type="submit" disabled={pending}>{pending ? 'Guardando…' : isNew ? 'Guardar paciente' : 'Guardar cambios'}</Button>
+      </FormHeader>
 
       {(state.formError || state.duplicates || notice) && (
         <div ref={alerts} className="flex scroll-mt-32 flex-col gap-3 pb-6">
@@ -138,7 +125,7 @@ export function PatientForm({ title, notice, action, patient, cancelHref }: Prop
         </div>
       )}
 
-      {section('Datos personales', 'Como aparecen en su identificación.', <>
+      <FormSection title="Datos personales" description="Como aparecen en su identificación.">
         {isNew && <div className="sm:col-span-2"><PhotoField photo={photo} onChange={setPhoto} disabled={pending} /></div>}
         {field('firstName', 'Nombre', <Input {...controlProps('firstName')} required maxLength={100} autoComplete="off" />)}
         {field('lastName', 'Apellidos', <Input {...controlProps('lastName')} required maxLength={100} autoComplete="off" />)}
@@ -159,23 +146,23 @@ export function PatientForm({ title, notice, action, patient, cancelHref }: Prop
             ))}
           </NativeSelect>
         ))}
-      </>)}
+      </FormSection>
 
-      {section('Contacto', 'El correo se usa para los recordatorios de cita.', <>
+      <FormSection title="Contacto" description="El correo se usa para los recordatorios de cita.">
         {field('phone', 'Teléfono', <Input {...controlProps('phone')} type="tel" required inputMode="tel" placeholder="10 dígitos" autoComplete="off" />)}
         {field('email', 'Correo (opcional)', <Input {...controlProps('email')} type="email" placeholder="nombre@ejemplo.com" autoComplete="off" />)}
         <div className="sm:col-span-2">
           {field('address', 'Domicilio (opcional)', <Input {...controlProps('address')} maxLength={300} placeholder="Calle, número, colonia, municipio y estado" autoComplete="off" />)}
         </div>
-      </>)}
+      </FormSection>
 
-      {section('Contacto de emergencia', 'A quién llamar si hace falta. Opcional.', <>
+      <FormSection title="Contacto de emergencia" description="A quién llamar si hace falta. Opcional.">
         {field('emergencyContactName', 'Nombre completo', <Input {...controlProps('emergencyContactName')} maxLength={200} autoComplete="off" />)}
         {field('emergencyContactRelationship', 'Parentesco', <Input {...controlProps('emergencyContactRelationship')} maxLength={50} placeholder="Madre, esposo…" autoComplete="off" />)}
         {field('emergencyContactPhone', 'Teléfono de emergencia', <Input {...controlProps('emergencyContactPhone')} type="tel" inputMode="tel" placeholder="10 dígitos" autoComplete="off" />)}
-      </>)}
+      </FormSection>
 
-      {section('Privacidad', 'Queda registrado con fecha y hora.', (
+      <FormSection title="Privacidad" description="Queda registrado con fecha y hora.">
         <div className="flex flex-col gap-4 sm:col-span-2">
           {isNew && (
             <Field orientation="horizontal" data-invalid={error('privacyConsent') ? true : undefined}>
@@ -206,7 +193,7 @@ export function PatientForm({ title, notice, action, patient, cancelHref }: Prop
             </div>
           </Field>
         </div>
-      ))}
+      </FormSection>
     </form>
   );
 }
