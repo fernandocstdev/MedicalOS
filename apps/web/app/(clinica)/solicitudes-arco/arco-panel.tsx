@@ -89,7 +89,7 @@ export function ArcoPanel({ requests, today, children }: Props) {
         </div>
       </section>
 
-      <div className={cn('min-h-0 min-w-0 xl:overflow-y-auto xl:border-l', !selected && 'max-xl:hidden')}>
+      <div className={cn('relative min-h-0 min-w-0 xl:overflow-y-auto xl:border-l', !selected && 'max-xl:hidden')}>
         {selected ? children : requests.length > 0 && <p className="flex h-full items-center justify-center p-8 text-center text-muted-foreground">Elige una solicitud para ver qué pide y responderla.</p>}
       </div>
     </div>

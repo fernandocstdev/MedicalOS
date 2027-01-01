@@ -7,7 +7,7 @@ import { PanelLink } from '../panel-link';
 /** Un historial del paciente: ocupa el lugar de la ficha, con la lista a la izquierda, y regresa a ella. */
 export function HistoryPage({ patient, title, children }: { patient: Patient; title: string; children: ReactNode }) {
   return (
-    <article className="h-full overflow-y-auto px-4 pt-3 pb-10 sm:px-6 md:px-8 xl:px-11 xl:pt-6">
+    <article className="relative h-full overflow-y-auto px-4 pt-3 pb-10 sm:px-6 md:px-8 xl:px-11 xl:pt-6">
       <div className="mx-auto flex max-w-170 flex-col gap-6.5">
         <header className="flex flex-col gap-2">
           <Button asChild variant="ghost" size="sm" className="-ml-2.5 max-w-full self-start">

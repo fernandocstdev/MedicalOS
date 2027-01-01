@@ -92,7 +92,7 @@ export function ChargesPanel({ pending, all, limit, description, canCharge, quot
         </div>
       </div>
 
-      <div className={cn('min-h-0 min-w-0 xl:overflow-y-auto xl:border-l', !selected && 'max-xl:hidden')}>
+      <div className={cn('relative min-h-0 min-w-0 xl:overflow-y-auto xl:border-l', !selected && 'max-xl:hidden')}>
         {selected ? children : all.length > 0 && <p className="flex h-full items-center justify-center p-8 text-center text-muted-foreground">Elige un cobro para ver su cuenta.</p>}
       </div>
     </div>
