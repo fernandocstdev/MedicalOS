@@ -55,7 +55,7 @@ export async function createArcoRequest(_prev: ArcoFormState, formData: FormData
     if (state) return state;
     throw error;
   }
-  revalidatePath('/solicitudes-arco');
+  revalidatePath('/solicitudes-arco', 'layout');
   revalidatePath(`/pacientes/${request.patient.id}`);
   revalidatePath('/');
   redirect(`/solicitudes-arco/${request.id}`);

@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.9** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.10** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -189,7 +189,7 @@ panel lateral. Las tarjetas se separan con su borde.
 
 **Encabezado:** en escritorio no hay; el contenido empieza arriba. En móvil es una fila con menú, logo y buscar.
 
-**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta, los cobros (salvo el recibo), los reportes y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
+**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta, los cobros (salvo el recibo), los reportes, las solicitudes ARCO, soporte y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
 y la página actual en `foreground` sobre gris con `rounded-md`. Empieza con el ícono de
 la sección y todo se separa con `ChevronRight`.
 
@@ -401,6 +401,18 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   su orden y completas. Los estados de cita llevan su [color](#25-estados).
 - **Al imprimir** se ocultan los controles y salen todos los renglones.
 
+**Solicitudes ARCO**
+
+- **De borde a borde del panel**, sin ruta ni tarjetas: a la izquierda la lista y a la derecha, desde 1280 px, la solicitud elegida.
+  En pantallas angostas se ve una u otra. Ninguna se abre sola: cada lectura queda en la bitácora.
+- **Lista:** Pendientes, Resueltas o Todas. Cada fila: paciente con el derecho debajo y su [estado](#25-estados); si se pasó el plazo,
+  Vencida. Una solicitud que se acaba de responder sigue en la lista mientras esté abierta.
+- **Solicitud:** el derecho como título y el paciente debajo. Si está por vencer, un aviso en negro con los días hábiles que quedan;
+  vencida, en rojo. Después, las fechas en un recuadro `muted` y lo que pidió.
+- **Responder:** qué hacer según el derecho, el resultado en un control segmentado, la respuesta y el acceso a donde se hace.
+  Se avisa antes que ya no se puede cambiar.
+- **Registrar** es una sola columna centrada de hasta 680 px, con los campos sueltos y los botones al pie.
+
 **Emitir un documento**
 
 - Dos columnas iguales: a la izquierda el tipo, los campos y los botones; a la derecha **la hoja como se imprime**, que cambia al
@@ -420,8 +432,8 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 
 **Soporte**
 
-- Preguntas por tema, sin tarjetas: el tema a la izquierda y sus preguntas a la derecha, separadas por una línea; en móvil, el
-  tema arriba. Cada respuesta se despliega en su lugar.
+- Una columna centrada de hasta 680 px: buscador `muted`, las preguntas por tema, separadas por una línea, y al final un recuadro
+  `muted` con cómo pedir ayuda. Cada respuesta se despliega en su lugar, **una a la vez**.
 - Cada rol ve solo lo que puede hacer. El contenido vive en [`support.ts`](../../apps/web/lib/support.ts): al cambiar una
   pantalla, un botón o un permiso se revisa ahí su respuesta.
 
@@ -542,7 +554,7 @@ agrega nada solo para que una pantalla parezca más completa.
 | Sección sin tarjeta y recuadro de datos | [`section.tsx`](../../apps/web/components/section.tsx) |
 | Etiqueta de alergias | [`allergy-chip.tsx`](../../apps/web/components/allergy-chip.tsx) |
 | Control segmentado (enlaces, botones o radios) | [`segmented.ts`](../../apps/web/components/segmented.ts) |
-| Lista con filtro y detalle al lado | [`patients-panel.tsx`](../../apps/web/app/(clinica)/pacientes/patients-panel.tsx), [`charges-panel.tsx`](../../apps/web/app/(clinica)/cobros/charges-panel.tsx) |
+| Lista con filtro y detalle al lado | [`patients-panel.tsx`](../../apps/web/app/(clinica)/pacientes/patients-panel.tsx), [`charges-panel.tsx`](../../apps/web/app/(clinica)/cobros/charges-panel.tsx), [`arco-panel.tsx`](../../apps/web/app/(clinica)/solicitudes-arco/arco-panel.tsx) |
 | Renglón de una cuenta | [`account-line.tsx`](../../apps/web/app/(clinica)/cobros/account-line.tsx) |
 | Formulario corto que guarda sin salir de la pantalla | [`action-form.tsx`](../../apps/web/components/action-form.tsx) |
 | Trabajo a la izquierda y contexto a la derecha (consulta, cita, nuevo cobro, corte) | [`context-layout.tsx`](../../apps/web/components/context-layout.tsx) |

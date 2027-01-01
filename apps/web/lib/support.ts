@@ -50,7 +50,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       },
       {
         question: '¿Cómo cambio mi contraseña o mis datos de acceso?',
-        answer: ['Elige tu foto o iniciales, arriba a la derecha, y después “Administrar cuenta”.'],
+        answer: ['Elige tu nombre, al pie del menú, y después “Administrar cuenta”.'],
         keywords: 'password clave correo perfil sesión',
       },
       {
