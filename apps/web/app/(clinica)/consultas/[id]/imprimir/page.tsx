@@ -1,11 +1,12 @@
-import { ArrowLeftIcon } from 'lucide-react';
+import { ChevronLeftIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
 import { Paper, PaperSection, PaperSignature } from '@/components/paper';
-import { PrintButton } from '@/components/print-button';
+import { Fact, Facts } from '@/components/section';
+import { SheetLayout } from '@/components/sheet-layout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { doctorName, formatDateTime, localDateOf } from '@/lib/agenda';
@@ -49,17 +50,15 @@ export async function generateMetadata(props: SheetProps): Promise<Metadata> {
 /** Nota de una consulta firmada, para entregarla al paciente o guardarla en papel. */
 export default async function EncounterSheetPage(props: SheetProps) {
   const [{ id, sheet }, me] = await Promise.all([sheetOf(props), getMe()]);
-  const back = (
-    <Button asChild variant="ghost" size="sm" className="-ml-2"><Link href={`/consultas/${id}`}><ArrowLeftIcon /> Consulta</Link></Button>
-  );
-
   if (sheet === 'BRANCH_REQUIRED') {
     const branches = activeBranches(await apiFetch<Branch[]>('/branches'));
     return (
-      <div className="flex max-w-3xl flex-col items-start gap-4">
-        {back}
-        <h1 className="text-xl font-medium">¿Con qué domicilio se imprime?</h1>
-        <p className="text-sm text-muted-foreground">Esta consulta se abrió sin cita y no tiene sucursal.</p>
+      <div className="mx-auto flex max-w-170 flex-col items-start gap-4">
+        <Button asChild variant="ghost" size="sm" className="-ml-2.5"><Link href={`/consultas/${id}`}><ChevronLeftIcon />Consulta</Link></Button>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em]">¿Con qué domicilio se imprime?</h1>
+          <p className="mt-0.5 text-muted-foreground">Esta consulta se abrió sin cita y no tiene sucursal.</p>
+        </div>
         <nav aria-label="Sucursales" className="flex flex-wrap gap-2">
           {branches.map((branch) => (
             <Button key={branch.id} asChild variant="outline"><Link href={`/consultas/${id}/imprimir?${new URLSearchParams({ sucursal: branch.id })}`}>{branch.name}</Link></Button>
@@ -80,41 +79,52 @@ export default async function EncounterSheetPage(props: SheetProps) {
   const { letterhead, note, form, vitalSigns, addenda, dentalChart, specialty, signedAt } = sheet;
   const teeth = (own: boolean) => dentalChart?.entries.filter((entry) => (entry.encounterId === sheet.id) === own).map(dentalEntryLine).join('\n');
 
-  return (
-    <div className="max-w-3xl">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">{back}<PrintButton /></div>
-      <Paper letterhead={letterhead} title="Nota de consulta" reference={specialty.name} date={sheet.date} timeZone={timeZone}
-        footer={<PaperSignature provider={letterhead.provider} note={signedAt ? `Nota cerrada en el sistema el ${formatDateTime(signedAt, timeZone)}.` : undefined} />}>
-        {vitalSigns.length > 0 && (
-          <PaperSection title="Signos vitales">
-            {vitalSigns.map((vitals) => (
-              <p key={vitals.id} className="tabular-nums">
-                {vitalRows(vitals).map((row) => row.join(': ')).join(' · ')} <span className="text-muted-foreground">({formatDateTime(vitals.measuredAt, timeZone)})</span>
-              </p>
+  const paper = (
+    <Paper letterhead={letterhead} title="Nota de consulta" reference={specialty.name} date={sheet.date} timeZone={timeZone}
+      footer={<PaperSignature provider={letterhead.provider} note={signedAt ? `Nota cerrada en el sistema el ${formatDateTime(signedAt, timeZone)}.` : undefined} />}>
+      {vitalSigns.length > 0 && (
+        <PaperSection title="Signos vitales">
+          {vitalSigns.map((vitals) => (
+            <p key={vitals.id} className="tabular-nums">
+              {vitalRows(vitals).map((row) => row.join(': ')).join(' · ')} <span className="text-muted-foreground">({formatDateTime(vitals.measuredAt, timeZone)})</span>
+            </p>
+          ))}
+        </PaperSection>
+      )}
+      {NOTE_FIELDS.slice(0, 3).map(({ name, label }) => <PaperSection key={name} title={label} text={note?.[name]} />)}
+      {form && formSections(form).map(({ title, rows }, index) => (
+        <PaperSection key={index} title={title}>
+          <dl>
+            {rows.map(([label, text], i) => (
+              <div key={i} className="wrap-anywhere whitespace-pre-line"><dt className="inline text-muted-foreground">{label}: </dt><dd className="inline">{text}</dd></div>
             ))}
-          </PaperSection>
-        )}
-        {NOTE_FIELDS.slice(0, 3).map(({ name, label }) => <PaperSection key={name} title={label} text={note?.[name]} />)}
-        {form && formSections(form).map(({ title, rows }, index) => (
-          <PaperSection key={index} title={title}>
-            <dl>
-              {rows.map(([label, text], i) => (
-                <div key={i} className="wrap-anywhere whitespace-pre-line"><dt className="inline text-muted-foreground">{label}: </dt><dd className="inline">{text}</dd></div>
-              ))}
-            </dl>
-          </PaperSection>
-        ))}
-        <PaperSection title="Odontograma: registrado en esta consulta" text={teeth(true)} />
-        <PaperSection title="Odontograma: registrado antes" text={teeth(false)} />
-        <PaperSection title="Odontograma: dejó de aplicar" text={dentalChart?.closed.map(dentalEntryLine).join('\n')} />
-        <PaperSection title="Diagnósticos" text={note?.diagnoses.map((item) => `${diagnosisText(item)}${item.isPrimary && note.diagnoses.length > 1 ? ' (principal)' : ''}`).join('\n')} />
-        {NOTE_FIELDS.slice(3).map(({ name, label }) => <PaperSection key={name} title={label} text={note?.[name]} />)}
-        {addenda.map((addendum) => (
-          <PaperSection key={addendum.id} title={`Adenda: ${addendum.reason}`} text={addendum.content}>
-            <p className="text-muted-foreground">{doctorName(addendum.author)}, {formatDateTime(addendum.createdAt, timeZone)}</p>
-          </PaperSection>
-        ))}
-      </Paper>
-    </div>
+          </dl>
+        </PaperSection>
+      ))}
+      <PaperSection title="Odontograma: registrado en esta consulta" text={teeth(true)} />
+      <PaperSection title="Odontograma: registrado antes" text={teeth(false)} />
+      <PaperSection title="Odontograma: dejó de aplicar" text={dentalChart?.closed.map(dentalEntryLine).join('\n')} />
+      <PaperSection title="Diagnósticos" text={note?.diagnoses.map((item) => `${diagnosisText(item)}${item.isPrimary && note.diagnoses.length > 1 ? ' (principal)' : ''}`).join('\n')} />
+      {NOTE_FIELDS.slice(3).map(({ name, label }) => <PaperSection key={name} title={label} text={note?.[name]} />)}
+      {addenda.map((addendum) => (
+        <PaperSection key={addendum.id} title={`Adenda: ${addendum.reason}`} text={addendum.content}>
+          <p className="text-muted-foreground">{doctorName(addendum.author)}, {formatDateTime(addendum.createdAt, timeZone)}</p>
+        </PaperSection>
+      ))}
+    </Paper>
+  );
+
+  return (
+    <SheetLayout
+      back={{ href: `/consultas/${id}`, label: 'Consulta' }} title="Nota de consulta" reference={specialty.name}
+      facts={
+        <Facts>
+          <Fact label="Paciente"><Link href={`/pacientes/${sheet.patient.id}`} prefetch={false} className="underline-offset-4 hover:underline">{sheet.patient.firstName} {sheet.patient.lastName}</Link></Fact>
+          <Fact label="Médico">{doctorName(letterhead.provider)}</Fact>
+          <Fact label="Fecha">{formatDateTime(sheet.date, timeZone)}</Fact>
+          <Fact label="Sucursal">{letterhead.branch.name}</Fact>
+        </Facts>
+      }
+      paper={paper} />
   );
 }

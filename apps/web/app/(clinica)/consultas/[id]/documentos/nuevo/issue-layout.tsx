@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPES } from '@medicalos/types';
 import { DocumentPaper } from '@/components/document-paper';
+import { PaperStage, SHEET_GRID, SHEET_SIDE, SHEET_VIEW } from '@/components/sheet-layout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { ClinicalDocument, DocumentBody } from '@/lib/documents';
 import { useUnsavedWarning } from '@/lib/use-unsaved-warning';
+import { cn } from '@/lib/utils';
 import type { IssueResult } from '../../../../documentos/actions';
 
 export interface BranchOption { id: string; name: string; address: string | null; phone: string | null }
@@ -59,8 +61,8 @@ export function IssueLayout({ encounterId, branches, hasAppointment, heading, le
   };
 
   return (
-    <div className="-mx-4 -mt-5 -mb-8 grid min-w-0 grid-cols-1 overflow-clip rounded-t-2xl text-sm sm:-mx-6 md:-mx-8 md:-my-7 md:rounded-2xl xl:h-[calc(100svh-1.25rem)] xl:min-h-120 xl:grid-cols-2">
-      <form ref={form} noValidate className="relative flex min-w-0 flex-col gap-5.5 px-4 py-5 sm:px-6 md:px-8 md:py-7 xl:overflow-y-auto"
+    <div className={SHEET_GRID}>
+      <form ref={form} noValidate className={cn(SHEET_SIDE, 'gap-5.5 print:flex')}
         onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
         {heading}
         <Field>
@@ -87,15 +89,13 @@ export function IssueLayout({ encounterId, branches, hasAppointment, heading, le
         </div>
       </form>
 
-      {/* Repite lo del formulario: los lectores de pantalla no la necesitan */}
-      <div aria-hidden className="relative min-w-0 border-t px-4 py-7 sm:px-6 xl:overflow-y-auto xl:border-t-0 xl:border-l">
+      {/* Repite lo del formulario: los lectores de pantalla no la necesitan. Sin emitir no se imprime: parecería un documento válido */}
+      <div aria-hidden className={cn(SHEET_VIEW, 'print:hidden')}>
         <p className="font-semibold">Así se imprime</p>
         <p className="mb-3 text-xs text-muted-foreground">Al emitirlo se agregan el folio, el logotipo y la institución del título.</p>
-        <div className="rounded-xl bg-background p-4 sm:p-6">
-          <div className="mx-auto max-w-[36rem] shadow-panel [zoom:0.8]">
-            <DocumentPaper letterhead={{ ...letterhead, branch }} body={body} reference="Folio al emitir" date={now} timeZone={timeZone} />
-          </div>
-        </div>
+        <PaperStage>
+          <DocumentPaper letterhead={{ ...letterhead, branch }} body={body} reference="Folio al emitir" date={now} timeZone={timeZone} />
+        </PaperStage>
       </div>
     </div>
   );

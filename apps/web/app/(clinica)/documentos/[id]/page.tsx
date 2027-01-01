@@ -1,4 +1,3 @@
-import { ArrowLeftIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -6,10 +5,10 @@ import { cache } from 'react';
 import { DOCUMENT_TYPE_LABELS, ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
 import { CancelIssued } from '@/components/cancel-issued';
 import { DocumentPaper } from '@/components/document-paper';
-import { PrintButton } from '@/components/print-button';
+import { PaperCancelled } from '@/components/paper';
+import { Fact, Facts } from '@/components/section';
+import { SheetLayout } from '@/components/sheet-layout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { doctorName, formatDateTime, formatLongDate, localDateOf } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { formatFolio, type ClinicalDocument } from '@/lib/documents';
@@ -17,7 +16,7 @@ import type { PatientFile } from '@/lib/files';
 import { getMe } from '@/lib/session';
 import { cancelDocument } from '../actions';
 import { StudyResults } from '../study-results';
-import { SignedFileCard } from './signed-file-card';
+import { SignedFile } from './signed-file';
 
 /** `null`: sin permiso. Memoizado: el título y la página hacen una sola consulta (y un registro en la bitácora). */
 const loadDocument = cache(async (id: string): Promise<ClinicalDocument | null> => {
@@ -44,25 +43,40 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
   if (!document) return <Alert variant="destructive"><AlertDescription>No tienes permiso para ver este documento.</AlertDescription></Alert>;
 
   const { letterhead } = document;
+  const { patient, branch } = letterhead;
   const timeZone = me.tenant.timezone;
   const { signedFile, followUp, studies } = document;
   const byline = (iso: string, by: { firstName: string; lastName: string }) => `${formatDateTime(iso, timeZone)} · ${doctorName(by)}`;
   const files = document.canSetSignedFile ? await apiFetch<PatientFile[]>(`/patients/${document.patientId}/files`) : [];
+  const title = DOCUMENT_TYPE_LABELS[document.type];
+  const reference = `Folio ${formatFolio(document.folio)}`;
 
   return (
-    <div className="max-w-3xl">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link href={`/consultas/${document.encounterId}`}><ArrowLeftIcon /> Consulta</Link>
-        </Button>
-        <div className="flex flex-wrap gap-2">
-          {document.canCancel && <CancelIssued noun="documento" action={cancelDocument.bind(null, document.id)} />}
-          <PrintButton />
-        </div>
-      </div>
-
+    <SheetLayout
+      back={{ href: `/consultas/${document.encounterId}`, label: 'Consulta' }} title={title} reference={reference}
+      actions={document.canCancel && <CancelIssued noun="documento" action={cancelDocument.bind(null, document.id)} />}
+      cancelled={document.cancelledAt ? {
+        reason: document.cancelReason,
+        detail: [formatDateTime(document.cancelledAt, timeZone), document.cancelledBy && doctorName(document.cancelledBy)].filter(Boolean).join(' · '),
+      } : null}
+      facts={
+        <Facts>
+          <Fact label="Paciente"><Link href={`/pacientes/${document.patientId}`} prefetch={false} className="underline-offset-4 hover:underline">{patient.firstName} {patient.lastName}</Link></Fact>
+          <Fact label="Emitió">{doctorName(document.provider)}</Fact>
+          <Fact label="Fecha">{formatDateTime(document.issuedAt, timeZone)}</Fact>
+          <Fact label="Sucursal">{branch.name}</Fact>
+        </Facts>
+      }
+      paper={
+        <DocumentPaper letterhead={letterhead} body={document} reference={reference} date={document.issuedAt} timeZone={timeZone}>
+          {document.cancelledAt && (
+            <PaperCancelled reason={document.cancelReason}
+              detail={document.cancelledBy ? `${doctorName(document.cancelledBy)}, ${formatLongDate(localDateOf(document.cancelledAt, timeZone)).toLowerCase()}` : undefined} />
+          )}
+        </DocumentPaper>
+      }>
       {document.type === 'CONSENT' && (signedFile || !document.cancelledAt) && (
-        <SignedFileCard
+        <SignedFile
           document={{ id: document.id, encounterId: document.encounterId, patientId: document.patientId, canEdit: document.canSetSignedFile }}
           fileName={`Consentimiento ${formatFolio(document.folio)} firmado`}
           signed={signedFile && { id: signedFile.id, name: signedFile.name, detail: byline(signedFile.createdAt, signedFile.uploadedBy) }}
@@ -70,21 +84,9 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
             .map(({ id: value, name }) => ({ id: value, name }))}
         />
       )}
-
       {document.type === 'STUDY_ORDER' && followUp && studies && (
-        <Card className="mb-4 print:hidden"><CardContent>
-          <StudyResults order={document} items={document.content.items} studies={studies} followUp={followUp} timeZone={timeZone} />
-        </CardContent></Card>
+        <StudyResults order={document} items={document.content.items} studies={studies} followUp={followUp} timeZone={timeZone} />
       )}
-
-      <DocumentPaper letterhead={letterhead} body={document} reference={`Folio ${formatFolio(document.folio)}`} date={document.issuedAt} timeZone={timeZone}>
-        {document.cancelledAt && (
-          <p className="rounded-lg border-2 border-destructive p-3 text-destructive">
-            <strong>CANCELADO, sin validez.</strong> {document.cancelReason}
-            {document.cancelledBy && ` (${doctorName(document.cancelledBy)}, ${formatLongDate(localDateOf(document.cancelledAt, timeZone)).toLowerCase()})`}
-          </p>
-        )}
-      </DocumentPaper>
-    </div>
+    </SheetLayout>
   );
 }

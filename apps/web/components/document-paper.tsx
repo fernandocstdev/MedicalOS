@@ -50,7 +50,7 @@ function Content({ type, content }: DocumentBody) {
     case 'CONSENT':
       return (
         <>
-          <h2 className="text-lg font-semibold">{content.title}</h2>
+          <h3 className="text-lg font-semibold">{content.title}</h3>
           {CONSENT_FIELDS.map(({ name, label }) => <PaperSection key={name} title={label} text={content[name]} />)}
         </>
       );

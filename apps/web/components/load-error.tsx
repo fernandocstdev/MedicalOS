@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
  */
 export function LoadError({ digest, retry }: { digest?: string; retry: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-8 text-center">
+    <div className="flex flex-col items-center gap-4 pt-1.5 text-center text-sm">
       <p className="max-w-md text-muted-foreground">
         Puede ser un problema momentáneo, o que se hicieron demasiadas solicitudes seguidas.
         Espera un momento e intenta de nuevo.
