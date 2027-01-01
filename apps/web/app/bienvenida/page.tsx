@@ -7,7 +7,7 @@ import { CLINIC_SETTINGS_ROLES, hasRole } from '@medicalos/types';
 import { OnboardingShell, StepActions, StepHeading, StepNav } from '@/components/onboarding-shell';
 import { LinkCard } from '@/components/option-card';
 import { Button } from '@/components/ui/button';
-import { doctorName, type SpecialtyOption, type Provider, type ProviderDetail, type ScheduleInterval } from '@/lib/agenda';
+import { doctorName, suggestedWeek, type SpecialtyOption, type Provider, type ProviderDetail } from '@/lib/agenda';
 import { ApiError, apiFetch, isRootPortal } from '@/lib/api-client';
 import { activeBranches, usesPlaces, type Branch } from '@/lib/branches';
 import { SETUP_STEPS, setupHref, type Onboarding, type SetupSlug } from '@/lib/onboarding';
@@ -15,7 +15,7 @@ import { getPrivacyNotice } from '@/lib/privacy-notice';
 import { formatDuration, formatPrice, type Service } from '@/lib/services';
 import { getMe, type Me } from '@/lib/session';
 import { createOwnProvider } from '../(clinica)/agenda/medicos/actions';
-import { ScheduleEditor } from '../(clinica)/agenda/medicos/[id]/schedule-editor';
+import { ScheduleEditor } from '../(clinica)/agenda/medicos/schedule-editor';
 import { ProviderProfileForm } from '../(clinica)/agenda/medicos/provider-profile-form';
 import { savePrivacyInSetup } from '../(clinica)/configuracion/(clinica-admin)/aviso-de-privacidad/actions';
 import { PrivacyForm } from '../(clinica)/configuracion/(clinica-admin)/aviso-de-privacidad/privacy-form';
@@ -218,12 +218,6 @@ const STEPS: Record<(typeof SETUP_STEPS)[number]['slug'], (me: Me, links: StepLi
     };
   },
 };
-
-/** Lunes a viernes, mañana y tarde. */
-const suggestedWeek = (branchId: string): ScheduleInterval[] => [1, 2, 3, 4, 5].flatMap((dayOfWeek) => [
-  { dayOfWeek, startTime: '09:00', endTime: '14:00', branchId, roomId: null },
-  { dayOfWeek, startTime: '16:00', endTime: '19:00', branchId, roomId: null },
-]);
 
 /** Cierre: qué quedó listo y qué falta. */
 function Finished({ me, onboarding }: { me: Me; onboarding: Onboarding }) {

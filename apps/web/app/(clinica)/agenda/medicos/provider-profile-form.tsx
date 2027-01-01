@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useActionState, useState, type ReactNode } from 'react';
 import { specialtyKey } from '@medicalos/types';
-import { StepActions } from '@/components/onboarding-shell';
+import { FormFrame } from '@/components/form-frame';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
@@ -12,12 +12,17 @@ import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/compon
 import type { SpecialtyOption, StaffUser } from '@/lib/agenda';
 import type { FormState } from './actions';
 
+export type ProfileAction = (prev: FormState, formData: FormData) => Promise<FormState>;
+export interface ProfileValues { specialty: string; licenseNumber: string; degreeInstitution: string; defaultDuration: string }
+
 interface Props {
-  action:      (prev: FormState, formData: FormData) => Promise<FormState>;
-  initial?:    { specialty: string; licenseNumber: string; degreeInstitution: string; defaultDuration: string };
+  action:      ProfileAction;
+  initial?:    ProfileValues;
   /** Solo al dar de alta: usuarios que pueden recibir perfil de médico */
   users?:      StaffUser[];
+  usersHint?:  ReactNode;
   cancelHref?: string;
+  onCancel?:   () => void;
   /** Catálogo de la clínica */
   specialties: SpecialtyOption[];
   /** Texto del botón, si no es el de siempre */
@@ -27,7 +32,7 @@ interface Props {
 }
 
 /** Alta y edición del perfil del médico: especialidad, cédula y duración de la consulta. */
-export function ProviderProfileForm({ action, initial, users, cancelHref, specialties, submitLabel, nav }: Props) {
+export function ProviderProfileForm({ action, initial, users, usersHint, cancelHref, onCancel, specialties, submitLabel, nav }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
   const isNew = Boolean(users);
   const value = (name: string) =>
@@ -38,7 +43,7 @@ export function ProviderProfileForm({ action, initial, users, cancelHref, specia
     'aria-invalid': error(name) ? true : undefined,
     'aria-describedby': error(name) ? `${name}-error` : undefined,
   });
-  const field = (name: string, label: string, input: ReactNode, hint?: string) => (
+  const field = (name: string, label: string, input: ReactNode, hint?: ReactNode) => (
     <Field data-invalid={error(name) ? true : undefined}>
       <FieldLabel htmlFor={name}>{label}</FieldLabel>
       {input}
@@ -48,35 +53,35 @@ export function ProviderProfileForm({ action, initial, users, cancelHref, specia
 
   const actions = (
     <>
+      {onCancel && <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>Cancelar</Button>}
       {cancelHref && <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>}
       <Button type="submit" disabled={pending}>
-        {pending ? 'Guardando…' : submitLabel ?? (isNew ? 'Agregar médico' : 'Guardar perfil')}
+        {pending ? 'Guardando…' : submitLabel ?? (isNew ? 'Agregar médico' : 'Guardar datos')}
       </Button>
     </>
   );
 
   return (
-    <form action={formAction} key={JSON.stringify(state.values ?? {})} noValidate className="flex flex-col gap-5">
-      {state.formError && <Alert variant="destructive"><AlertDescription>{state.formError}</AlertDescription></Alert>}
-      {state.saved && !isNew && <Alert><AlertDescription>Perfil actualizado.</AlertDescription></Alert>}
+    <form action={formAction} key={JSON.stringify(state.values ?? {})} noValidate>
+      <FormFrame nav={nav} actions={actions} errors={pending ? undefined : state.fieldErrors}>
+        {state.formError && <Alert variant="destructive"><AlertDescription>{state.formError}</AlertDescription></Alert>}
 
-      {users && field('userId', 'Usuario', (
-        <NativeSelect {...control('userId')} required className="w-full">
-          <NativeSelectOption value="" disabled>Selecciona…</NativeSelectOption>
-          {users.map((user) => (
-            <NativeSelectOption key={user.id} value={user.id}>{user.firstName} {user.lastName} · {user.email}</NativeSelectOption>
-          ))}
-        </NativeSelect>
-      ), 'La persona que dará consulta. Debe tener cuenta en la clínica.')}
+        {users && field('userId', 'Usuario', (
+          <NativeSelect {...control('userId')} required className="w-full">
+            <NativeSelectOption value="" disabled>Selecciona…</NativeSelectOption>
+            {users.map((user) => (
+              <NativeSelectOption key={user.id} value={user.id}>{user.firstName} {user.lastName} · {user.email}</NativeSelectOption>
+            ))}
+          </NativeSelect>
+        ), usersHint)}
 
-      <div className="grid gap-x-4 gap-y-5 sm:grid-cols-3">
         <SpecialtyField specialties={specialties} initial={value('specialty')} error={error('specialty')} />
-        {field('licenseNumber', 'Cédula profesional', <Input {...control('licenseNumber')} required inputMode="numeric" maxLength={8} />, '6 a 8 dígitos')}
-        {field('defaultDuration', 'Duración de la consulta', <Input {...control('defaultDuration')} type="number" min={5} max={240} step={5} required />, 'Minutos')}
-      </div>
-      {field('degreeInstitution', 'Institución que expidió el título', <Input {...control('degreeInstitution')} maxLength={150} placeholder="Universidad Nacional Autónoma de México" />, 'Se imprime en recetas y constancias')}
-
-      {nav ? <StepActions nav={nav}>{actions}</StepActions> : <div className="flex justify-end gap-2">{actions}</div>}
+        <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
+          {field('licenseNumber', 'Cédula profesional', <Input {...control('licenseNumber')} required inputMode="numeric" maxLength={8} />, '6 a 8 dígitos')}
+          {field('defaultDuration', 'Duración de la consulta', <Input {...control('defaultDuration')} type="number" min={5} max={240} step={5} required />, 'Minutos')}
+        </div>
+        {field('degreeInstitution', 'Institución que expidió el título', <Input {...control('degreeInstitution')} maxLength={150} placeholder="Universidad Nacional Autónoma de México" />, 'Se imprime en recetas y constancias')}
+      </FormFrame>
     </form>
   );
 }

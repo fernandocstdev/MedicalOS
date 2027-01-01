@@ -88,7 +88,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         question: '¿Por qué no aparecen horarios libres?',
         roles: AGENDA_ROLES,
         answer: [
-          'Revisa que el médico tenga horario ese día y que no haya un bloqueo. Lo ves en Agenda → Médicos, al abrir su perfil.',
+          'Revisa que el médico tenga horario ese día y que no haya un bloqueo. Lo ves en Agenda → Médicos, al elegirlo.',
           'Si tiene horario, puede que ya no quede un espacio tan largo como el servicio elegido, o que otro médico ocupe el mismo consultorio a esa hora.',
         ],
         link: { href: '/agenda/medicos', label: 'Ver médicos' },
@@ -122,7 +122,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         question: '¿Cómo cambio el horario de un médico o registro vacaciones?',
         roles: [...SCHEDULE_MANAGE_ROLES, 'DOCTOR'],
         answer: [
-          'Entra a Agenda → Médicos y abre el perfil. En “Horario semanal” defines los turnos de cada día. En “Bloqueos” registras vacaciones, congresos o juntas: en esos periodos no se agendan citas.',
+          'Entra a Agenda → Médicos y elige al médico. Con “Editar horario” defines los turnos de cada día. Con “Bloquear periodo” registras vacaciones, congresos o juntas: en esos periodos no se agendan citas.',
           'Cada médico puede cambiar solo su propio horario. Recepción y los administradores, el de cualquiera.',
         ],
         link: { href: '/agenda/medicos', label: 'Ver médicos' },

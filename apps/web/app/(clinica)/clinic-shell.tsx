@@ -28,7 +28,6 @@ const SIDEBAR_COOKIE = 'sidebar';
 /** Nombres de los segmentos de ruta para la ruta de navegación (breadcrumb). */
 const SEGMENT_LABELS: Record<string, string> = {
   agenda: 'Agenda',
-  medicos: 'Médicos',
   citas: 'Citas',
   consultas: 'Consultas',
   formularios: 'Formularios', documentos: 'Documentos',
@@ -64,14 +63,14 @@ const SEGMENT_LABELS: Record<string, string> = {
 /** Segmentos sin página propia: se muestran pero no enlazan. */
 const UNLINKED_SEGMENTS = new Set(['citas', 'consultas', 'documentos', 'presupuestos']);
 /** Etiqueta de un id dinámico según la colección que lo contiene. */
-const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', medicos: 'Horario', citas: 'Cita', consultas: 'Consulta', documentos: 'Documento', presupuestos: 'Presupuesto', cobros: 'Cobro', caja: 'Turno', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario', formularios: 'Especialidad', consentimientos: 'Consentimiento' };
+const ID_LABELS: Record<string, string> = { pacientes: 'Ficha', citas: 'Cita', consultas: 'Consulta', documentos: 'Documento', presupuestos: 'Presupuesto', cobros: 'Cobro', caja: 'Turno', 'solicitudes-arco': 'Solicitud', sucursales: 'Sucursal', servicios: 'Servicio', usuarios: 'Usuario', formularios: 'Especialidad', consentimientos: 'Consentimiento' };
 /** Ícono de la sección, al inicio de la ruta de navegación. */
 const SECTION_ICONS: Record<string, LucideIcon> = {
   agenda: CalendarIcon, consultas: StethoscopeIcon, estudios: FileTextIcon, documentos: FileTextIcon, presupuestos: FileTextIcon, cobros: WalletIcon, reportes: ChartColumnIcon, pacientes: UsersIcon, configuracion: Settings2Icon, 'solicitudes-arco': ShieldCheckIcon, soporte: LifeBuoyIcon,
 };
 
-/** Vistas que van de borde a borde del panel y ponen su propio encabezado: el calendario, las citas, las listas de pacientes, de cobros y de solicitudes ARCO con su detalle, la consulta y la configuración. */
-const isFullBleed = (pathname: string) => pathname === '/agenda' || pathname.startsWith('/agenda/citas/') || pathname === '/pacientes' || (/^\/cobros(\/|$)/.test(pathname) && !pathname.endsWith('/recibo')) || (/^\/pacientes\/[^/]+$/.test(pathname) && pathname !== '/pacientes/nuevo')
+/** Vistas que van de borde a borde del panel y ponen su propio encabezado: el calendario, las citas, los médicos, las listas de pacientes, de cobros y de solicitudes ARCO con su detalle, la consulta y la configuración. */
+const isFullBleed = (pathname: string) => pathname === '/agenda' || /^\/agenda\/(citas|medicos)(\/|$)/.test(pathname) || pathname === '/pacientes' || (/^\/cobros(\/|$)/.test(pathname) && !pathname.endsWith('/recibo')) || (/^\/pacientes\/[^/]+$/.test(pathname) && pathname !== '/pacientes/nuevo')
   || (/^\/solicitudes-arco(\/[^/]+)?$/.test(pathname) && pathname !== '/solicitudes-arco/nueva') || /^\/consultas\/[^/]+(\/documentos\/nuevo)?$/.test(pathname) || /^\/configuracion(\/|$)/.test(pathname);
 /** Donde la ruta solo repetiría el título. */
 const hidesTrail = (pathname: string) => pathname === '/' || isFullBleed(pathname) || pathname.startsWith('/reportes') || pathname === '/soporte' || pathname === '/solicitudes-arco/nueva' || pathname === '/pacientes/nuevo' || /^\/pacientes\/[^/]+\/editar$/.test(pathname);
