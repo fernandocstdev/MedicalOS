@@ -127,7 +127,7 @@ abajo de la original.
 
 | Elemento | Tamaño | Peso | Clase |
 | --- | --- | --- | --- |
-| Título de página | 20 px | 600 | `text-2xl` (lo pone `PageHeader`; en Configuración, `SettingsHeader`) |
+| Título de página | 20 px | 600 | `text-2xl` (en lo que se imprime lo pone `SheetLayout`; en Configuración, `SettingsHeader`) |
 | Cifra principal | 20–28 px | 500–600 | `text-2xl` a `text-4xl` |
 | Título de tarjeta o sección | 13–14 px | 600 | `text-sm` / `text-base` |
 | Texto, botones, navegación | 13 px (14 px en móvil) | 400 / 500 | `text-sm` |
@@ -136,7 +136,7 @@ abajo de la original.
 - La jerarquía sale del peso y del gris, no del tamaño ni del color.
 - Títulos de 20 px o más con espaciado cerrado (`tracking-[-0.02em]`); el texto, sin ajuste.
 - En móvil los campos usan 16 px: con menos, iOS acerca la pantalla al escribir.
-- Los documentos para imprimir (`.paper`) conservan su propia escala, más grande.
+- Los documentos para imprimir (`.paper`) conservan su propia escala, más grande; en pantalla la hoja se ve al 85 %.
 - Cifras y horas con `tabular-nums`. Sin emojis en la interfaz.
 
 ## 4. Espaciado
@@ -189,7 +189,7 @@ panel lateral. Las tarjetas se separan con su borde.
 
 **Encabezado:** en escritorio no hay; el contenido empieza arriba. En móvil es una fila con menú, logo y buscar.
 
-**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta, los cobros (salvo el recibo), los reportes, las solicitudes ARCO, la configuración, soporte y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
+**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta, los cobros, los reportes, las solicitudes ARCO, la configuración, soporte y todo lo que se imprime, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
 y la página actual en `foreground` sobre gris con `rounded-md`. Empieza con el ícono de
 la sección y todo se separa con `ChevronRight`.
 
@@ -436,6 +436,16 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   escribir. En pantallas angostas, la hoja va debajo.
 - La hoja es el mismo componente del documento emitido (`DocumentPaper`). Lo que se agrega al emitir se avisa.
 - En la receta, las alergias van arriba de los campos. Cambiar de tipo con algo escrito pide confirmar.
+- El borrador no se imprime: sin folio, parecería un documento válido.
+
+**Documento emitido y demás hojas** (`SheetLayout`: documentos, presupuesto, recibo, nota de consulta y datos del paciente)
+
+- **Las mismas dos columnas que al emitir:** a la izquierda qué es, su folio y su estado; Imprimir y Cancelar; lo que sigue según el
+  tipo, y los datos en un recuadro. A la derecha, la hoja sobre gris. En pantallas angostas, la hoja va debajo.
+- **Lo que sigue:** en un consentimiento, subir el documento firmado; en una orden, sus resultados (`StudyResults`); en un
+  presupuesto, la respuesta del paciente y su cobro; en los datos del paciente, los archivos que se entregan aparte.
+- **Cancelado:** pide el motivo. Queda el estado, el motivo en rojo a la izquierda y el aviso en la hoja.
+- **Al imprimir** sale solo la hoja, a su tamaño y siempre clara.
 
 **Médicos**
 
@@ -572,7 +582,6 @@ agrega nada solo para que una pantalla parezca más completa.
 | Opción o enlace en tarjeta | [`option-card.tsx`](../../apps/web/components/option-card.tsx) |
 | Campos y botones de un formulario de Configuración o de la configuración inicial | [`form-frame.tsx`](../../apps/web/components/form-frame.tsx) |
 | Estilo y textos de Clerk | [`clerk-theme.ts`](../../apps/web/lib/clerk-theme.ts) |
-| Encabezado de página | [`page-header.tsx`](../../apps/web/components/page-header.tsx) |
 | Menú de la configuración | [`settings-panel.tsx`](../../apps/web/app/(clinica)/configuracion/settings-panel.tsx) |
 | Encabezado, lista y acciones aparte de una sección de la configuración | [`settings-parts.tsx`](../../apps/web/app/(clinica)/configuracion/settings-parts.tsx) |
 | Nombre que se agrega o cambia en su renglón | [`name-editor.tsx`](../../apps/web/app/(clinica)/configuracion/name-editor.tsx) |
@@ -601,15 +610,16 @@ agrega nada solo para que una pantalla parezca más completa.
 | Formulario corto que guarda sin salir de la pantalla | [`action-form.tsx`](../../apps/web/components/action-form.tsx) |
 | Trabajo a la izquierda y contexto a la derecha (consulta, cita, nuevo cobro, nuevo presupuesto, corte) | [`context-layout.tsx`](../../apps/web/components/context-layout.tsx) |
 | Buscador y recuadro del paciente en un formulario | [`patient-picker.tsx`](../../apps/web/components/patient-picker.tsx) |
-| Hoja de un documento, emitido o en vista previa | [`document-paper.tsx`](../../apps/web/components/document-paper.tsx) |
+| Lo que se imprime: qué se hace con ello a la izquierda y la hoja a la derecha | [`sheet-layout.tsx`](../../apps/web/components/sheet-layout.tsx) |
+| La hoja, sus apartados y su firma; la de un documento, emitido o en vista previa | [`paper.tsx`](../../apps/web/components/paper.tsx), [`document-paper.tsx`](../../apps/web/components/document-paper.tsx) |
 | Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-panel.tsx`](../../apps/web/app/(clinica)/agenda/appointment-panel.tsx) |
 | Calendario por horas, mes, y para elegir un día | [`calendar-grid.tsx`](../../apps/web/app/(clinica)/agenda/calendar-grid.tsx), [`month-grid.tsx`](../../apps/web/app/(clinica)/agenda/month-grid.tsx), [`day-calendar.tsx`](../../apps/web/app/(clinica)/agenda/citas/nueva/day-calendar.tsx) |
 | Error de carga | [`load-error.tsx`](../../apps/web/components/load-error.tsx) |
-| Botones, inputs, tarjetas, tablas, diálogos | [`components/ui`](../../apps/web/components/ui) |
+| Botones, inputs, tablas, diálogos | [`components/ui`](../../apps/web/components/ui) |
 
 ### Lista de verificación
 
-- [ ] Usa el marco de la app y el encabezado de su tipo de vista (`PageHeader` o el de su panel).
+- [ ] Usa el marco de la app y el encabezado de su tipo de vista.
 - [ ] Un solo botón primario por sección.
 - [ ] Solo tokens: ningún hex ni `text-gray-*` / `bg-blue-*`.
 - [ ] Radios, tamaños y espaciado de este documento.

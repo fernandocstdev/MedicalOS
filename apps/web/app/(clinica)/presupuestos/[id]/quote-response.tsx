@@ -14,7 +14,7 @@ export function QuoteResponse({ id, status }: { id: string; status: QuoteStatus 
   const respond = (accepted: boolean) => startTransition(async () => setError(await respondQuote(id, accepted)));
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="mt-3.5 flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         {status !== 'ACCEPTED' && (
           <Button type="button" variant="outline" disabled={pending} onClick={() => respond(true)}><CheckIcon /> {status === 'REJECTED' ? 'Cambiar a aceptado' : 'Lo aceptó'}</Button>
