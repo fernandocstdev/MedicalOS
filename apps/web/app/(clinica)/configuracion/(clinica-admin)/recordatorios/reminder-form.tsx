@@ -8,6 +8,13 @@ import { Switch } from '@/components/ui/switch';
 import type { ReminderSettings } from '@/lib/reminders';
 import { cn } from '@/lib/utils';
 import { saveReminders, type ReminderValues } from './actions';
+import { ReminderTimeline } from './reminder-timeline';
+
+const FACTS = [
+  ['Quién lo recibe', 'Pacientes con correo que no se hayan opuesto a recibirlos'],
+  ['Qué lleva',       'Fecha, hora, médico y lugar. También el teléfono de la sucursal, si tiene'],
+  ['Qué nunca lleva', 'El motivo, el servicio ni la especialidad'],
+];
 
 /** Encender, apagar y con cuánta anticipación salen. Cada cambio se guarda al momento. */
 export function ReminderForm({ settings }: { settings: ReminderSettings }) {
@@ -34,7 +41,7 @@ export function ReminderForm({ settings }: { settings: ReminderSettings }) {
         <div className="flex items-center justify-between gap-4 py-3.5">
           <div className="min-w-0">
             <p id="reminders-label" className="font-medium">Enviar recordatorios por correo</p>
-            <p id="reminders-hint" className="text-muted-foreground">A pacientes con correo que no se hayan opuesto a recibirlos, de 8:00 a 21:00.</p>
+            <p id="reminders-hint" className="text-muted-foreground">Un correo por cita, sin que tu equipo tenga que hacer nada.</p>
           </div>
           {/* Sin servicio de correo se pueden apagar, pero no encender */}
           <Switch checked={values.enabled} disabled={!settings.available && !values.enabled} aria-labelledby="reminders-label" aria-describedby="reminders-hint"
@@ -60,11 +67,25 @@ export function ReminderForm({ settings }: { settings: ReminderSettings }) {
         )}
       </div>
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-      <p role="status" className="text-muted-foreground empty:hidden">{status}</p>
-      <p className="text-muted-foreground">
-        El correo lleva la fecha, la hora, el médico y el lugar. Nunca el motivo, el servicio ni la especialidad. Si la sucursal
-        tiene teléfono, también lo lleva para cambiar o cancelar la cita.
-      </p>
+      <p role="status" className="sr-only">{status}</p>
+
+      {values.enabled ? (
+        <>
+          <ReminderTimeline hoursBefore={values.hoursBefore} />
+          <dl className="divide-y border-y">
+            {FACTS.map(([label, value]) => (
+              <div key={label} className="flex flex-wrap gap-x-5 gap-y-0.5 py-2.75">
+                <dt className="basis-32 text-muted-foreground">{label}</dt>
+                <dd className="min-w-0 flex-1 basis-64">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : (
+        <p className="rounded-2xl border px-5 py-7 text-center text-balance text-muted-foreground">
+          Los recordatorios están apagados. Tus pacientes no reciben ningún correo antes de su cita.
+        </p>
+      )}
     </>
   );
 }

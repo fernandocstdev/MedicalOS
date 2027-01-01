@@ -59,7 +59,7 @@ export function SettingsPanel({ sections, children }: { sections: SettingsSectio
       )}
 
       <div ref={pane} className={cn('relative min-h-0 min-w-0 xl:overflow-y-auto', hasMenu && 'xl:border-l', hasMenu && atRoot && 'max-xl:hidden')}>
-        <div className="mx-auto flex w-full max-w-170 flex-col gap-5.5 px-4 pt-5 pb-10 sm:px-6 md:pt-8 md:pb-12">
+        <div className="mx-auto flex w-full max-w-170 flex-col gap-5.5 has-[[data-wide]]:max-w-220 px-4 pt-5 pb-10 sm:px-6 md:pt-8 md:pb-12">
           {hasMenu && pathname === current.href && (
             <Button asChild variant="ghost" size="sm" className="-mb-2 -ml-2.5 self-start text-foreground xl:hidden">
               <Link href="/configuracion"><ChevronLeftIcon />Configuración</Link>
