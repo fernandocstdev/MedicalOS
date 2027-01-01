@@ -1,13 +1,11 @@
 'use client';
 
-import { CheckIcon } from 'lucide-react';
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type ReactNode } from 'react';
 import { PLAN_LABELS, PLAN_LIMITS, PLAN_PRICES, type BillingInterval, type PlanType } from '@medicalos/types';
+import { SEGMENT, SEGMENTED } from '@/components/segmented';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { formatPrice } from '@/lib/subscription';
-import { cn } from '@/lib/utils';
 import { choosePlan } from './actions';
 
 const PLANS = Object.keys(PLAN_PRICES) as PlanType[];
@@ -22,8 +20,8 @@ function featuresOf(plan: PlanType): string[] {
   const { maxDoctors, maxBranches } = PLAN_LIMITS[plan];
   return [
     maxDoctors === 1 ? '1 médico' : `Hasta ${maxDoctors} médicos`,
-    !Number.isFinite(maxBranches) ? 'Sucursales sin límite' : maxBranches === 1 ? '1 sucursal' : `Hasta ${maxBranches} sucursales`,
-    'Pacientes y demás usuarios sin límite',
+    !Number.isFinite(maxBranches) ? 'sucursales sin límite' : maxBranches === 1 ? '1 sucursal' : `hasta ${maxBranches} sucursales`,
+    'pacientes y demás usuarios sin límite',
   ];
 }
 
@@ -32,69 +30,72 @@ interface Props {
   current: { plan: string; interval: BillingInterval } | null;
   /** Hay cobro en línea; sin él solo se muestran los precios */
   canBuy:  boolean;
+  /** Ya tiene plan: los demás se ven al pedirlos */
+  folded:  boolean;
+  /** Otros botones de la suscripción, junto al de ver los planes */
+  actions: ReactNode;
 }
 
 /** Los tres planes con su precio por mes o por año. El botón lleva a la página de pago de Stripe. */
-export function PlanPicker({ current, canBuy }: Props) {
+export function PlanPicker({ current, canBuy, folded, actions }: Props) {
+  const [open, setOpen]         = useState(!folded);
   const [interval, setInterval] = useState<BillingInterval>(current?.interval ?? 'month');
   const [state, formAction, pending] = useActionState(choosePlan, {});
 
   return (
-    <section aria-labelledby="planes" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="planes" className="text-lg font-medium tracking-tight">Planes</h2>
-          <p className="text-sm text-muted-foreground">Todos incluyen las mismas funciones. Precios en pesos con IVA incluido.</p>
-        </div>
-        <div role="group" aria-label="Cada cuánto pagar" className="flex rounded-lg bg-muted p-1">
-          {INTERVALS.map(({ value, label }) => (
-            <button key={value} type="button" aria-pressed={interval === value} onClick={() => setInterval(value)}
-              className="h-8 rounded-md px-3 text-sm text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-card aria-pressed:font-medium aria-pressed:text-foreground pointer-coarse:h-10">
-              {label}
-            </button>
-          ))}
-        </div>
+    <>
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
+        {folded && <Button type="button" variant="outline" aria-expanded={open} aria-controls="planes" onClick={() => setOpen(!open)}>{canBuy ? 'Cambiar de plan' : 'Ver planes'}</Button>}
+        {actions}
       </div>
 
-      {state.error && <Alert variant="destructive"><AlertDescription>{state.error}</AlertDescription></Alert>}
+      <section id="planes" aria-labelledby="planes-titulo" hidden={!open}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="planes-titulo" className="font-semibold">Planes</h2>
+            <p className="text-muted-foreground">Todos incluyen las mismas funciones. Precios en pesos con IVA incluido.</p>
+          </div>
+          <div role="group" aria-label="Cada cuánto pagar" className={SEGMENTED}>
+            {INTERVALS.map(({ value, label }) => (
+              <button key={value} type="button" aria-pressed={interval === value} onClick={() => setInterval(value)} className={SEGMENT}>{label}</button>
+            ))}
+          </div>
+        </div>
 
-      <ul className="grid gap-4 md:grid-cols-3">
-        {PLANS.map((plan) => {
-          const price     = PLAN_PRICES[plan][interval];
-          const isCurrent = current?.plan === plan && current.interval === interval;
-          return (
-            <li key={plan}>
-              <Card className={cn('h-full', isCurrent && 'border-primary')}>
-                <CardContent className="flex h-full flex-col gap-4">
-                  <div>
-                    <h3 className="font-medium">{PLAN_LABELS[plan]}</h3>
-                    <p className="text-sm text-muted-foreground">{FOR_WHOM[plan]}</p>
+        {state.error && <Alert variant="destructive" className="mb-3"><AlertDescription>{state.error}</AlertDescription></Alert>}
+
+        <ul className="divide-y border-y">
+          {PLANS.map((plan) => {
+            const price     = PLAN_PRICES[plan][interval];
+            const isCurrent = current?.plan === plan && current.interval === interval;
+            return (
+              <li key={plan} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+                <div className="min-w-0 flex-1 basis-56">
+                  <h3 className="font-medium">{PLAN_LABELS[plan]}</h3>
+                  <p className="text-muted-foreground">{FOR_WHOM[plan]}</p>
+                  <p className="mt-1">{featuresOf(plan).join(' · ')}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <div className="sm:text-right">
+                    <p><span className="text-lg font-semibold tabular-nums">{formatPrice(price)}</span> <span className="text-muted-foreground">{interval === 'month' ? 'al mes' : 'al año'}</span></p>
+                    {interval === 'year' && <p className="text-xs text-muted-foreground tabular-nums">{formatPrice(price / 12)} al mes</p>}
                   </div>
-                  <div>
-                    <p><span className="text-3xl font-medium tracking-tight tabular-nums">{formatPrice(price)}</span> <span className="text-sm text-muted-foreground">{interval === 'month' ? 'al mes' : 'al año'}</span></p>
-                    {interval === 'year' && <p className="text-sm text-muted-foreground">Equivale a {formatPrice(price / 12)} al mes</p>}
-                  </div>
-                  <ul className="flex flex-col gap-2 text-sm">
-                    {featuresOf(plan).map((feature) => (
-                      <li key={feature} className="flex gap-2"><CheckIcon aria-hidden strokeWidth={1.75} className="mt-0.5 size-4 shrink-0 text-primary" /> {feature}</li>
-                    ))}
-                  </ul>
                   {canBuy && (
-                    <form action={formAction} className="mt-auto">
+                    <form action={formAction}>
                       <input type="hidden" name="plan" value={plan} />
                       <input type="hidden" name="interval" value={interval} />
-                      <Button type="submit" variant="outline" className="w-full" disabled={pending || isCurrent}
+                      <Button type="submit" variant="outline" className="min-w-24" disabled={pending || isCurrent}
                         aria-label={isCurrent ? undefined : `${current ? 'Cambiar a' : 'Contratar'} ${PLAN_LABELS[plan]} ${interval === 'month' ? 'mensual' : 'anual'}`}>
-                        {isCurrent ? 'Tu plan' : current ? 'Cambiar a este plan' : `Contratar ${PLAN_LABELS[plan]}`}
+                        {isCurrent ? 'Tu plan' : current ? 'Cambiar' : 'Contratar'}
                       </Button>
                     </form>
                   )}
-                </CardContent>
-              </Card>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </>
   );
 }

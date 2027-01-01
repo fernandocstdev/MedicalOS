@@ -1,10 +1,7 @@
-import { ArrowLeftIcon } from 'lucide-react';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PageHeader } from '@/components/page-header';
-import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api-client';
 import type { ConsentTemplate } from '@/lib/documents';
+import { SettingsHeader } from '../../../settings-parts';
 import { ConsentForm } from '../consent-form';
 
 export default async function EditConsentPage(props: PageProps<'/configuracion/consentimientos/[id]'>) {
@@ -13,12 +10,9 @@ export default async function EditConsentPage(props: PageProps<'/configuracion/c
   if (!template) notFound();
   const { title, procedure, risks, benefits, alternatives, authorization } = template;
   return (
-    <div className="max-w-3xl">
-      <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
-        <Link href="/configuracion/consentimientos"><ArrowLeftIcon /> Consentimientos</Link>
-      </Button>
-      <PageHeader title={title} />
+    <>
+      <SettingsHeader back={{ href: '/configuracion/consentimientos', label: 'Consentimientos' }} title={title} />
       <ConsentForm id={id} initial={{ title, procedure, risks, benefits, alternatives: alternatives ?? '', authorization }} />
-    </div>
+    </>
   );
 }

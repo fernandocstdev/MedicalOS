@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { publishFormSchema, type FormDefinition } from '@medicalos/validations';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { newField, newSection, toDefinition, toDraftErrors, toDraftSections, typeLabel, type ClinicForm, type DraftErrors, type DraftField, type DraftSection } from '@/lib/clinic-forms';
@@ -127,72 +126,70 @@ export function FormEditor({ form }: { form: ClinicForm }) {
             const titleError = errors[`${section.id}.title`];
             const name = section.title.trim() || `Sección ${s + 1}`;
             return (
-              <Card key={section.id} role="group" aria-label={name}>
-                <CardContent className="flex flex-col gap-4">
-                  <div className="flex flex-wrap items-end gap-2">
-                    <Field data-invalid={titleError ? true : undefined} className="min-w-48 flex-1">
-                      <FieldLabel htmlFor={`${section.id}-title`}>Nombre de la sección</FieldLabel>
-                      <Input id={`${section.id}-title`} value={section.title} maxLength={120} disabled={pending} autoComplete="off" placeholder="Hábitos, exploración, seguimiento…"
-                        aria-invalid={titleError ? true : undefined} aria-describedby={titleError ? `${section.id}-title-error` : undefined}
-                        onChange={(event) => { clearErrors(section.id); editSection(section.id, { title: event.target.value }); }} />
-                      {titleError && <FieldError id={`${section.id}-title-error`}>{titleError}</FieldError>}
-                    </Field>
-                    <div className="flex self-end">
-                      <Button id={`${section.id}-up`} type="button" variant="ghost" size="icon-lg" aria-label={`Subir ${name}`} disabled={pending || s === 0} onClick={() => moveSection(s, -1)}><ArrowUpIcon /></Button>
-                      <Button id={`${section.id}-down`} type="button" variant="ghost" size="icon-lg" aria-label={`Bajar ${name}`} disabled={pending || s === sections.length - 1} onClick={() => moveSection(s, 1)}><ArrowDownIcon /></Button>
-                      <Button type="button" variant="ghost" size="icon-lg" aria-label={`Quitar ${name}`} disabled={pending || sections.length === 1}
-                        onClick={() => { focus.current = ['undo-remove']; remove(`Se quitó la sección “${name}”.`, sections.filter(({ id }) => id !== section.id)); }}><Trash2Icon /></Button>
-                    </div>
+              <section key={section.id} aria-label={name} className="flex flex-col gap-4 not-first:border-t not-first:pt-6">
+                <div className="flex flex-wrap items-end gap-2">
+                  <Field data-invalid={titleError ? true : undefined} className="min-w-48 flex-1">
+                    <FieldLabel htmlFor={`${section.id}-title`}>Nombre de la sección</FieldLabel>
+                    <Input id={`${section.id}-title`} value={section.title} maxLength={120} disabled={pending} autoComplete="off" placeholder="Hábitos, exploración, seguimiento…"
+                      aria-invalid={titleError ? true : undefined} aria-describedby={titleError ? `${section.id}-title-error` : undefined}
+                      onChange={(event) => { clearErrors(section.id); editSection(section.id, { title: event.target.value }); }} />
+                    {titleError && <FieldError id={`${section.id}-title-error`}>{titleError}</FieldError>}
+                  </Field>
+                  <div className="flex self-end">
+                    <Button id={`${section.id}-up`} type="button" variant="ghost" size="icon-lg" aria-label={`Subir ${name}`} disabled={pending || s === 0} onClick={() => moveSection(s, -1)}><ArrowUpIcon /></Button>
+                    <Button id={`${section.id}-down`} type="button" variant="ghost" size="icon-lg" aria-label={`Bajar ${name}`} disabled={pending || s === sections.length - 1} onClick={() => moveSection(s, 1)}><ArrowDownIcon /></Button>
+                    <Button type="button" variant="ghost" size="icon-lg" aria-label={`Quitar ${name}`} disabled={pending || sections.length === 1}
+                      onClick={() => { focus.current = ['undo-remove']; remove(`Se quitó la sección “${name}”.`, sections.filter(({ id }) => id !== section.id)); }}><Trash2Icon /></Button>
                   </div>
+                </div>
 
-                  <ul className="flex flex-col divide-y border-y empty:hidden">
-                    {section.fields.map((field, f) => {
-                      const label  = field.label.trim() || 'Campo sin nombre';
-                      const isOpen = open.includes(field.id);
-                      return (
-                        <li key={field.id}>
-                          <div className="flex items-center gap-1 py-1">
-                            <button type="button" aria-expanded={isOpen} aria-controls={`${field.id}-editor`}
-                              className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                              onClick={() => setOpen(isOpen ? open.filter((id) => id !== field.id) : [...open, field.id])}>
-                              <ChevronDownIcon aria-hidden="true" className={`size-4 shrink-0 text-muted-foreground ${isOpen ? '' : '-rotate-90'}`} />
-                              <span className="min-w-0 wrap-anywhere">
-                                <span className="font-medium">{label}</span>
-                                <span className="block text-xs text-muted-foreground">{summary(field)}</span>
-                              </span>
-                            </button>
-                            <Button id={`${field.id}-up`} type="button" variant="ghost" size="icon" aria-label={`Subir ${label}`} disabled={pending || f === 0} onClick={() => moveField(section, f, -1)}><ArrowUpIcon /></Button>
-                            <Button id={`${field.id}-down`} type="button" variant="ghost" size="icon" aria-label={`Bajar ${label}`} disabled={pending || f === section.fields.length - 1} onClick={() => moveField(section, f, 1)}><ArrowDownIcon /></Button>
-                            <Button type="button" variant="ghost" size="icon" aria-label={`Quitar ${label}`} disabled={pending}
-                              onClick={() => {
-                                focus.current = ['undo-remove'];
-                                remove(`Se quitó “${label}”.`, sections.map((item) => (item.id === section.id ? { ...item, fields: item.fields.filter(({ id }) => id !== field.id) } : item)));
-                              }}><Trash2Icon /></Button>
-                          </div>
-                          {isOpen && (
-                            <FieldEditor field={field} errors={errors} disabled={pending}
-                              sections={sections.map(({ id, title }, index) => ({ id, name: title.trim() || `Sección ${index + 1}` }))} sectionId={section.id}
-                              onMove={(to) => moveToSection(field, section.id, to)}
-                              onChange={(patch) => {
-                                clearErrors(field.id);
-                                editSection(section.id, { fields: section.fields.map((item) => (item.id === field.id ? { ...item, ...patch } : item)) });
-                              }} />
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {errors[`${section.id}.fields`] && <p role="alert" className="text-sm text-destructive">{errors[`${section.id}.fields`]}</p>}
-                  <Button id={`${section.id}-fields`} type="button" variant="outline" size="sm" className="self-start" disabled={pending} onClick={() => addField(section)}><PlusIcon /> Agregar campo</Button>
-                </CardContent>
-              </Card>
+                <ul className="flex flex-col divide-y divide-border/60 border-y border-border/60 empty:hidden">
+                  {section.fields.map((field, f) => {
+                    const label  = field.label.trim() || 'Campo sin nombre';
+                    const isOpen = open.includes(field.id);
+                    return (
+                      <li key={field.id}>
+                        <div className="flex items-center gap-1 py-1">
+                          <button type="button" aria-expanded={isOpen} aria-controls={`${field.id}-editor`}
+                            className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={() => setOpen(isOpen ? open.filter((id) => id !== field.id) : [...open, field.id])}>
+                            <ChevronDownIcon aria-hidden="true" className={`size-4 shrink-0 text-muted-foreground ${isOpen ? '' : '-rotate-90'}`} />
+                            <span className="min-w-0 wrap-anywhere">
+                              <span className="font-medium">{label}</span>
+                              <span className="block text-xs text-muted-foreground">{summary(field)}</span>
+                            </span>
+                          </button>
+                          <Button id={`${field.id}-up`} type="button" variant="ghost" size="icon" aria-label={`Subir ${label}`} disabled={pending || f === 0} onClick={() => moveField(section, f, -1)}><ArrowUpIcon /></Button>
+                          <Button id={`${field.id}-down`} type="button" variant="ghost" size="icon" aria-label={`Bajar ${label}`} disabled={pending || f === section.fields.length - 1} onClick={() => moveField(section, f, 1)}><ArrowDownIcon /></Button>
+                          <Button type="button" variant="ghost" size="icon" aria-label={`Quitar ${label}`} disabled={pending}
+                            onClick={() => {
+                              focus.current = ['undo-remove'];
+                              remove(`Se quitó “${label}”.`, sections.map((item) => (item.id === section.id ? { ...item, fields: item.fields.filter(({ id }) => id !== field.id) } : item)));
+                            }}><Trash2Icon /></Button>
+                        </div>
+                        {isOpen && (
+                          <FieldEditor field={field} errors={errors} disabled={pending}
+                            sections={sections.map(({ id, title }, index) => ({ id, name: title.trim() || `Sección ${index + 1}` }))} sectionId={section.id}
+                            onMove={(to) => moveToSection(field, section.id, to)}
+                            onChange={(patch) => {
+                              clearErrors(field.id);
+                              editSection(section.id, { fields: section.fields.map((item) => (item.id === field.id ? { ...item, ...patch } : item)) });
+                            }} />
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {errors[`${section.id}.fields`] && <p role="alert" className="text-sm text-destructive">{errors[`${section.id}.fields`]}</p>}
+                <Button id={`${section.id}-fields`} type="button" variant="outline" size="sm" className="self-start" disabled={pending} onClick={() => addField(section)}><PlusIcon /> Agregar campo</Button>
+              </section>
             );
           })}
           <Button type="button" variant="outline" className="self-start" disabled={pending} onClick={addSection}><PlusIcon /> Agregar sección</Button>
         </>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-3 border-t bg-card px-1 py-3">
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-3 border-t bg-panel px-1 py-3">
         {removed && (
           <p role="status" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {removed.text}

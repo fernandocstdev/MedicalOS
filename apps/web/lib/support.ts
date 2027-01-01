@@ -498,14 +498,14 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       {
         question: '¿Cómo agrego una sucursal o un consultorio?',
         roles: CLINIC_SETTINGS_ROLES,
-        answer: ['En Configuración → Sucursales, elige “Nueva sucursal”, o abre una para agregarle consultorios. Después asigna cada turno del horario de los médicos a su sucursal y consultorio. Cuántas sucursales activas puedes tener depende de tu plan; los consultorios no tienen límite.'],
+        answer: ['En Configuración → Sucursales, elige “Agregar sucursal”, o abre una para agregarle consultorios. Después asigna cada turno del horario de los médicos a su sucursal y consultorio. Cuántas sucursales activas puedes tener depende de tu plan; los consultorios no tienen límite.'],
         link: { href: '/configuracion/sucursales', label: 'Ir a Sucursales' },
         keywords: 'sede clínica domicilio',
       },
       {
         question: '¿Cómo activo los recordatorios por correo?',
         roles: CLINIC_SETTINGS_ROLES,
-        answer: ['En Configuración → Recordatorios, marca “Enviar recordatorios por correo” y elige si salen 24 o 48 horas antes. El correo lleva la fecha, la hora, el médico y el lugar; nunca el motivo ni la especialidad.'],
+        answer: ['En Configuración → Recordatorios, enciende “Enviar recordatorios por correo” y elige si salen 24 o 48 horas antes. El correo lleva la fecha, la hora, el médico y el lugar; nunca el motivo ni la especialidad.'],
         link: { href: '/configuracion/recordatorios', label: 'Ir a Recordatorios' },
         keywords: 'aviso notificación email encender',
       },

@@ -1,7 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { ImageIcon } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
 import { PHOTO_CONTENT_TYPES } from '@medicalos/types';
+import { Section } from '@/components/section';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { putFile, UPLOAD_FAILED } from '@/lib/files';
 import { requestLogoUpload, saveLogo } from './actions';
@@ -61,8 +64,16 @@ async function uploadLogo(file: File): Promise<{ error?: string }> {
   return saveLogo(target.uploadId);
 }
 
-/** Elegir, cambiar o quitar el logotipo. Se guarda al elegirlo; el resultado se ve en la vista previa. */
-export function LogoField({ hasLogo, disabled }: { hasLogo: boolean; disabled: boolean }) {
+interface Props {
+  hasLogo:  boolean;
+  /** No hay dónde guardar archivos */
+  disabled: boolean;
+  /** Cómo queda el encabezado */
+  children: ReactNode;
+}
+
+/** Elegir, cambiar o quitar el logotipo. Se guarda al elegirlo; el resultado se ve en el encabezado. */
+export function LogoField({ hasLogo, disabled, children }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [task, setTask]     = useState<'upload' | 'remove' | null>(null);
   const [error, setError]   = useState<string>();
@@ -78,23 +89,34 @@ export function LogoField({ hasLogo, disabled }: { hasLogo: boolean; disabled: b
     setTask(null);
   };
 
+  const choose = (label: string) => (
+    <Button type="button" variant="outline" disabled={disabled || task !== null} onClick={() => input.current?.click()}>{task === 'upload' ? 'Guardando…' : label}</Button>
+  );
+
   return (
-    <div role="group" aria-label="Logotipo" className="flex flex-col gap-2">
+    <>
       <input ref={input} type="file" accept={PHOTO_CONTENT_TYPES.join(',')} hidden
         onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void run('upload', () => uploadLogo(file)); }} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={disabled || task !== null} onClick={() => input.current?.click()}>
-          {task === 'upload' ? 'Guardando…' : hasLogo ? 'Cambiar logotipo' : 'Subir logotipo'}
-        </Button>
-        {hasLogo && (
-          <Button type="button" variant="ghost" disabled={task !== null} onClick={() => void run('remove', () => saveLogo(null))}>
-            {task === 'remove' ? 'Quitando…' : 'Quitar'}
-          </Button>
-        )}
-      </div>
-      <p className="text-sm text-muted-foreground">JPG, PNG o WebP. Se imprime sobre blanco: usa una versión que se distinga bien.</p>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <p role="status" className="text-sm text-muted-foreground empty:hidden">{status}</p>
-    </div>
+      {!hasLogo && (
+        <div className="flex flex-col items-center gap-2.5 rounded-xl bg-muted px-5 py-9 text-center">
+          <ImageIcon aria-hidden className="size-6 text-muted-foreground" strokeWidth={1.5} />
+          <div>
+            <p className="font-medium">Aún no hay logotipo.</p>
+            <p className="text-muted-foreground">Usa una imagen JPG, PNG o WebP con fondo blanco o transparente.</p>
+          </div>
+          {choose('Elegir imagen')}
+        </div>
+      )}
+      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+      <p role="status" className="text-muted-foreground empty:hidden">{status}</p>
+      <Section title="Así se ve el encabezado" action={hasLogo && (
+        <div className="flex gap-2">
+          <Button type="button" variant="ghost" disabled={task !== null} onClick={() => void run('remove', () => saveLogo(null))}>{task === 'remove' ? 'Quitando…' : 'Quitar'}</Button>
+          {choose('Cambiar imagen')}
+        </div>
+      )}>
+        {children}
+      </Section>
+    </>
   );
 }

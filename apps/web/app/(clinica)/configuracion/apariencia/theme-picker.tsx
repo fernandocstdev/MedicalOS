@@ -1,16 +1,10 @@
 'use client';
 
-import { MonitorIcon, MoonIcon, SunIcon, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { THEME_COOKIE, themeClass, THEMES, type Theme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-const OPTIONS: Record<Theme, { label: string; hint: string; icon: LucideIcon }> = {
-  system: { label: 'Sistema', hint: 'Igual que tu computadora o teléfono', icon: MonitorIcon },
-  light:  { label: 'Claro',   hint: 'Fondo claro siempre',                 icon: SunIcon },
-  dark:   { label: 'Oscuro',  hint: 'Fondo oscuro siempre',                icon: MoonIcon },
-};
+const LABELS: Record<Theme, string> = { system: 'Sistema', light: 'Claro', dark: 'Oscuro' };
 
 /** Cambia el tema al momento (clase de <html>) y lo guarda en la cookie para las siguientes cargas. */
 function applyTheme(theme: Theme) {
@@ -32,39 +26,31 @@ export function ThemePicker({ initial }: { initial: Theme }) {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Tema</CardTitle>
-        <CardDescription>Modo claro u oscuro.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div role="radiogroup" aria-label="Tema" className="grid gap-3 sm:grid-cols-3">
-          {THEMES.map((option) => {
-            const { label, hint, icon: Icon } = OPTIONS[option];
-            const selected = option === theme;
-            return (
-              <button
-                key={option}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => choose(option)}
-                className={cn(
-                  'flex items-start gap-3 rounded-lg border p-4 text-left transition-colors outline-none',
-                  'hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
-                  selected ? 'border-primary bg-accent text-accent-foreground hover:bg-accent' : 'border-border',
-                )}
-              >
-                <Icon aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
-                <span className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium">{label}</span>
-                  <span className={cn('text-xs', selected ? 'text-accent-foreground/80' : 'text-muted-foreground')}>{hint}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+    <fieldset className="grid grid-cols-3 gap-3 sm:gap-3.5">
+      <legend className="sr-only">Tema</legend>
+      {THEMES.map((option) => (
+        <label key={option} className="group flex cursor-pointer flex-col gap-2">
+          <input type="radio" name="theme" value={option} checked={option === theme} onChange={() => choose(option)} className="sr-only" />
+          <span aria-hidden className="flex h-24 overflow-hidden rounded-xl border ring-offset-panel group-hover:border-input group-has-checked:ring-2 group-has-checked:ring-primary group-has-focus-visible:ring-2 group-has-focus-visible:ring-ring group-has-focus-visible:ring-offset-2">
+            {option !== 'dark' && <Sample dark={false} />}
+            {option !== 'light' && <Sample dark />}
+          </span>
+          <span className="font-medium">{LABELS[option]}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Miniatura de la app. Sus colores son fijos: muestra un tema aunque se esté usando el otro. */
+function Sample({ dark }: { dark: boolean }) {
+  return (
+    <span className={cn('flex min-w-0 flex-1 p-2', dark ? 'bg-[#0A0A0B]' : 'bg-[#F0F0F2]')}>
+      <span className={cn('flex flex-1 flex-col gap-1.5 rounded-md p-2.5', dark ? 'bg-[#1C1C1F]' : 'bg-white shadow-xs')}>
+        <span className={cn('h-1.5 w-1/2 rounded-full', dark ? 'bg-[#F2F2F3]' : 'bg-[#0A0A0A]')} />
+        <span className={cn('h-1.5 w-full rounded-full', dark ? 'bg-[#3A3A3F]' : 'bg-[#E3E3E6]')} />
+        <span className={cn('h-1.5 w-3/4 rounded-full', dark ? 'bg-[#3A3A3F]' : 'bg-[#E3E3E6]')} />
+      </span>
+    </span>
   );
 }

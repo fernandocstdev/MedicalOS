@@ -1,13 +1,11 @@
-import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ROLE_LABELS } from '@medicalos/types';
-import { PageHeader } from '@/components/page-header';
-import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { getMe } from '@/lib/session';
 import type { StaffMember } from '@/lib/users';
+import { SettingsHeader } from '../../../settings-parts';
 import { updateUser } from '../actions';
 import { StaffStatusChip } from '../staff-status-chip';
 import { UserForm } from '../user-form';
@@ -29,37 +27,31 @@ export default async function UserPage(props: PageProps<'/configuracion/usuarios
   const initial = { firstName: user.firstName, lastName: user.lastName, email: user.email, role: user.role };
 
   return (
-    <div className="max-w-2xl">
-      <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
-        <Link href="/configuracion/usuarios"><ArrowLeftIcon /> Usuarios</Link>
-      </Button>
-      <PageHeader
+    <>
+      <SettingsHeader
+        back={{ href: '/configuracion/usuarios', label: 'Usuarios' }}
         title={`${user.firstName} ${user.lastName}`}
-        description={<span className="inline-flex flex-wrap items-center gap-2">{user.email} <StaffStatusChip status={user.status} /></span>}
+        description={user.email}
+        actions={<StaffStatusChip status={user.status} />}
       />
-
-      <div className="flex flex-col gap-6">
-        <UserForm
-          action={updateUser.bind(null, user.id, initial)}
-          initial={initial}
-          submitLabel="Guardar cambios"
-          withEmail={false}
-          roleLocked={isSelf ? ROLE_LABELS[user.role] : undefined}
-        />
-
-        {user.providerId && (
-          <p className="text-sm text-muted-foreground">
-            Tiene perfil de médico. Su horario y especialidad se editan en{' '}
-            <Link href={`/agenda/medicos/${user.providerId}`} className="link">Agenda → Médicos</Link>.
-          </p>
-        )}
-
-        {user.status === 'INVITED' ? (
-          <InvitationActions id={user.id} email={user.email} sentAt={user.invitedAt ? formatDateTime(user.invitedAt, me.tenant.timezone) : null} />
-        ) : !isSelf && (
-          <UserStatus id={user.id} name={`${user.firstName} ${user.lastName}`} isActive={user.isActive} />
-        )}
-      </div>
-    </div>
+      <UserForm
+        action={updateUser.bind(null, user.id, initial)}
+        initial={initial}
+        submitLabel="Guardar cambios"
+        withEmail={false}
+        roleLocked={isSelf ? ROLE_LABELS[user.role] : undefined}
+      />
+      {user.providerId && (
+        <p className="text-muted-foreground">
+          Tiene perfil de médico. Su horario y especialidad se editan en{' '}
+          <Link href={`/agenda/medicos/${user.providerId}`} className="link">Agenda → Médicos</Link>.
+        </p>
+      )}
+      {user.status === 'INVITED' ? (
+        <InvitationActions id={user.id} sentAt={user.invitedAt ? formatDateTime(user.invitedAt, me.tenant.timezone) : null} />
+      ) : !isSelf && (
+        <UserStatus id={user.id} name={`${user.firstName} ${user.lastName}`} isActive={user.isActive} />
+      )}
+    </>
   );
 }

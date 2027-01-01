@@ -1,17 +1,23 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { StepActions } from '@/components/onboarding-shell';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
 
-/**
- * Campos y botones de un formulario que se usa en Configuración y en la configuración inicial: en tarjeta,
- * o con `nav`, suelto en el panel del paso y con sus botones en la misma fila que regresar y saltar.
- */
-export function FormFrame({ nav, actions, children }: { nav?: ReactNode; actions: ReactNode; children: ReactNode }) {
-  if (nav) return <div className="flex flex-col gap-5 text-sm">{children}<StepActions nav={nav}>{actions}</StepActions></div>;
+interface Props {
+  /** Configuración inicial: regresar y saltar, en la misma fila que los botones */
+  nav?:     ReactNode;
+  actions:  ReactNode;
+  /** Errores por campo de la última respuesta: el foco va al primero */
+  errors?:  Record<string, string>;
+  children: ReactNode;
+}
+
+/** Campos y botones de un formulario, sin tarjeta. Se usa en Configuración y en la configuración inicial. */
+export function FormFrame({ nav, actions, errors, children }: Props) {
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (errors) frame.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus(); }, [errors]);
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-5">{children}</CardContent>
-      <CardFooter className="justify-end gap-2 border-t">{actions}</CardFooter>
-    </Card>
+    <div ref={frame} className="flex flex-col gap-5 text-sm">
+      {children}
+      {nav ? <StepActions nav={nav}>{actions}</StepActions> : <div className="flex flex-wrap justify-end gap-2">{actions}</div>}
+    </div>
   );
 }

@@ -1,11 +1,7 @@
-import { ArrowLeftIcon } from 'lucide-react';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PageHeader } from '@/components/page-header';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { apiFetch } from '@/lib/api-client';
 import type { Branch } from '@/lib/branches';
+import { InactiveChip, SettingsHeader } from '../../../settings-parts';
 import { updateBranch } from '../actions';
 import { BranchForm } from '../branch-form';
 import { BranchStatus } from './branch-status';
@@ -18,37 +14,20 @@ export default async function BranchPage(props: PageProps<'/configuracion/sucurs
   if (!branch) notFound();
 
   return (
-    <div className="max-w-3xl">
-      <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
-        <Link href="/configuracion/sucursales"><ArrowLeftIcon /> Sucursales</Link>
-      </Button>
-      <PageHeader
+    <>
+      <SettingsHeader
+        back={{ href: '/configuracion/sucursales', label: 'Sucursales' }}
         title={branch.name}
-        description={branch.isActive ? 'Sucursal activa' : 'Sucursal inactiva: no se puede usar en horarios nuevos.'}
+        description={!branch.isActive && 'No se puede usar en horarios nuevos.'}
+        actions={!branch.isActive && <InactiveChip>Inactiva</InactiveChip>}
       />
-
-      <div className="flex flex-col gap-6">
-        <BranchForm
-          action={updateBranch.bind(null, branch.id)}
-          initial={{ name: branch.name, address: branch.address ?? '', phone: branch.phone ?? '' }}
-          submitLabel="Guardar cambios"
-        />
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Consultorios</CardTitle>
-            <CardDescription>
-              Al armar el horario de cada médico eliges el consultorio de cada turno; dos médicos no pueden ocupar
-              el mismo consultorio a la misma hora.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Rooms branchId={branch.id} rooms={branch.rooms} />
-          </CardContent>
-        </Card>
-
-        <BranchStatus id={branch.id} name={branch.name} isActive={branch.isActive} />
-      </div>
-    </div>
+      <BranchForm
+        action={updateBranch.bind(null, branch.id)}
+        initial={{ name: branch.name, address: branch.address ?? '', phone: branch.phone ?? '' }}
+        submitLabel="Guardar cambios"
+      />
+      <Rooms branchId={branch.id} rooms={branch.rooms} />
+      <BranchStatus id={branch.id} name={branch.name} isActive={branch.isActive} />
+    </>
   );
 }

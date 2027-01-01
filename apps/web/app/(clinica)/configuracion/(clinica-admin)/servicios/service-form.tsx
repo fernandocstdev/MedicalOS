@@ -39,14 +39,14 @@ export function ServiceForm({ action, initial, providers, submitLabel, cancelHre
 
   return (
     <form action={formAction} key={JSON.stringify(state.values ?? {})} noValidate>
-      <FormFrame nav={nav} actions={(
+      <FormFrame nav={nav} errors={state.fieldErrors} actions={(
         <>
           {cancelHref && <Button asChild variant="outline"><Link href={cancelHref}>Cancelar</Link></Button>}
           <Button type="submit" variant={submitVariant} disabled={pending}>{pending ? 'Guardando…' : submitLabel}</Button>
         </>
       )}>
         {state.formError && <Alert variant="destructive"><AlertDescription>{state.formError}</AlertDescription></Alert>}
-        {state.saved && <Alert><AlertDescription>Servicio actualizado.</AlertDescription></Alert>}
+        {state.saved && <Alert role="status"><AlertDescription>Servicio actualizado.</AlertDescription></Alert>}
 
         <Field data-invalid={error('name') ? true : undefined}>
           <FieldLabel htmlFor="name">Nombre</FieldLabel>

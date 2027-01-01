@@ -18,7 +18,7 @@ export interface NavAccess { isAdmin: boolean; showAgenda: boolean; showBilling:
 
 interface NavGroup { title: string; items: NavItem[] }
 
-/** Solo las secciones: sus subsecciones son las pestañas de cada página (`SectionTabs`). */
+/** Solo las secciones: sus subsecciones van dentro de cada vista. */
 function navGroups({ isAdmin, showAgenda, showBilling, showReports }: NavAccess): NavGroup[] {
   const groups: NavGroup[] = [
     { title: 'Consultorio', items: [
