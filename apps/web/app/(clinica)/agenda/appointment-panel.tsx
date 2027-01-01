@@ -105,7 +105,7 @@ export function DayScroll({ children }: { children: ReactNode }) {
 export function AppointmentAside({ full }: { full: boolean }) {
   const { selected } = useContext(Agenda)!;
   return (
-    <aside aria-label="Cita elegida" aria-live="polite" className={cn('hidden min-w-0 overflow-y-auto border-l xl:block', full ? 'px-7.5 pt-7 pb-10' : 'px-5 py-5.5')}>
+    <aside aria-label="Cita elegida" aria-live="polite" className={cn('relative hidden min-w-0 overflow-y-auto border-l xl:block', full ? 'px-7.5 pt-7 pb-10' : 'px-5 py-5.5')}>
       {!selected
         ? <p className="text-muted-foreground">Elige una cita para ver su detalle.</p>
         : full ? <AppointmentFull key={selected.id} appointment={selected} /> : <AppointmentSummary key={selected.id} appointment={selected} />}

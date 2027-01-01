@@ -243,7 +243,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
 
   return (
     // La lista queda a la izquierda desde 1280 px (patients-panel.tsx)
-    <article className="h-full overflow-y-auto px-4 pt-3 pb-10 sm:px-6 md:px-8 xl:px-11 xl:pt-8">
+    <article className="relative h-full overflow-y-auto px-4 pt-3 pb-10 sm:px-6 md:px-8 xl:px-11 xl:pt-8">
       <div className="mx-auto flex max-w-170 flex-col gap-6.5">
         <div className="flex flex-col gap-3">
           <Button asChild variant="ghost" size="sm" className="-ml-2.5 self-start text-foreground xl:hidden"><Link href="/pacientes"><ChevronLeftIcon />Pacientes</Link></Button>

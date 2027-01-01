@@ -60,7 +60,7 @@ export function IssueLayout({ encounterId, branches, hasAppointment, heading, le
 
   return (
     <div className="-mx-4 -mt-5 -mb-8 grid min-w-0 grid-cols-1 overflow-clip rounded-t-2xl text-sm sm:-mx-6 md:-mx-8 md:-my-7 md:rounded-2xl xl:h-[calc(100svh-1.25rem)] xl:min-h-120 xl:grid-cols-2">
-      <form ref={form} noValidate className="flex min-w-0 flex-col gap-5.5 px-4 py-5 sm:px-6 md:px-8 md:py-7 xl:overflow-y-auto"
+      <form ref={form} noValidate className="relative flex min-w-0 flex-col gap-5.5 px-4 py-5 sm:px-6 md:px-8 md:py-7 xl:overflow-y-auto"
         onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
         {heading}
         <Field>
@@ -88,7 +88,7 @@ export function IssueLayout({ encounterId, branches, hasAppointment, heading, le
       </form>
 
       {/* Repite lo del formulario: los lectores de pantalla no la necesitan */}
-      <div aria-hidden className="min-w-0 border-t px-4 py-7 sm:px-6 xl:overflow-y-auto xl:border-t-0 xl:border-l">
+      <div aria-hidden className="relative min-w-0 border-t px-4 py-7 sm:px-6 xl:overflow-y-auto xl:border-t-0 xl:border-l">
         <p className="font-semibold">Así se imprime</p>
         <p className="mb-3 text-xs text-muted-foreground">Al emitirlo se agregan el folio, el logotipo y la institución del título.</p>
         <div className="rounded-xl bg-background p-4 sm:p-6">
