@@ -247,7 +247,7 @@ misma sección.
 
 - Encabezado sin fondo, de 12 px y en gris. Texto de 13 px. Dentro de una tarjeta, 16 px a cada lado.
 - Separadores horizontales discretos, sin bordes verticales. Filas cómodas, hover en `muted`. Una lista que es toda la
-  pantalla va sin tarjeta ([Médicos](#10-módulos-clínicos)).
+  pantalla va sin tarjeta ([Configuración](#10-módulos-clínicos)).
 - Acciones al final de cada fila y paginación minimalista.
 
 ### 7.5 Etiquetas y estados
@@ -420,15 +420,19 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - La hoja es el mismo componente del documento emitido (`DocumentPaper`). Lo que se agrega al emitir se avisa.
 - En la receta, las alergias van arriba de los campos. Cambiar de tipo con algo escrito pide confirmar.
 
-**Lista de médicos**
+**Médicos**
 
-- **Sin marcos:** la tabla va directo sobre el panel, con una línea muy tenue entre filas. Toda la fila abre al médico y se
-  resalta con esquinas de 8 px; el círculo mide 40 px y la cédula va bajo el nombre.
-- Sin buscador ni filtros: los planes admiten hasta diez médicos y caben en una pantalla.
-- El círculo lleva la inicial del nombre; todavía no se guarda la fotografía del médico.
+- **De borde a borde del panel**, sin ruta ni tarjetas: a la izquierda la lista, con un enlace a la Agenda, y a la derecha, desde
+  1280 px, el médico en una columna de hasta 680 px. En pantallas angostas se ve una u otro. `/agenda/medicos` abre el primero.
+- Sin buscador ni filtros: los planes admiten hasta diez médicos. Cada renglón lleva iniciales, especialidad y estatus; todavía no
+  se guarda la fotografía del médico.
 - **Estatus:** Activo (`success`, `CircleCheck`), Ausente (`neutral`, `CircleMinus`) y Sin horario (`warning`, `CircleAlert`). Se
   calcula, no se captura ([regla](../api/referencia.md#get-providers)).
-- En móvil, la especialidad va bajo el nombre y la duración de la consulta bajo el estatus.
+- **Se lee primero y se edita en el mismo lugar** (`useEditing`): horario, bloqueos y datos profesionales tienen cada uno su botón.
+  Al abrir, el foco va al formulario; al guardar o cancelar, regresa al botón. Sin permiso, se ve lo mismo sin los botones.
+- **Horario:** un recuadro con cada día, sus turnos y su lugar. Al editar, sucursal y consultorio se eligen en un solo campo. Quien
+  no tiene horario ve un aviso con "Definir horario", que propone lunes a viernes, mañana y tarde.
+- **Agregar médico** se abre en la zona derecha, junto a la lista.
 
 **Configuración**
 

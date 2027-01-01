@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Apartado sin tarjeta: título, acción opcional a la derecha y su contenido. */
-export function Section({ title, action, className, children }: { title: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
+/** Apartado sin tarjeta: título, una línea que lo explica, acción a la derecha y su contenido. */
+export function Section({ title, description, action, className, children }: { title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <section className={cn('min-w-0', className)}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 className="min-w-0 font-semibold">{title}</h2>
+        <div className="min-w-0">
+          <h2 className="font-semibold">{title}</h2>
+          {description && <p className="text-xs text-muted-foreground">{description}</p>}
+        </div>
         {action}
       </div>
       {children}

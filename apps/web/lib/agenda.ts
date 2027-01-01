@@ -73,6 +73,12 @@ export const WEEK_DAYS = [
   { dayOfWeek: 0, label: 'Domingo',   short: 'Dom' },
 ] as const;
 
+/** Horario que se propone a quien aún no tiene: lunes a viernes, mañana y tarde. */
+export const suggestedWeek = (branchId: string): ScheduleInterval[] => [1, 2, 3, 4, 5].flatMap((dayOfWeek) => [
+  { dayOfWeek, startTime: '09:00', endTime: '14:00', branchId, roomId: null },
+  { dayOfWeek, startTime: '16:00', endTime: '19:00', branchId, roomId: null },
+]);
+
 /** `Laura Méndez` → `LM` */
 export const initials = ({ firstName, lastName }: { firstName: string; lastName: string }) =>
   `${[...firstName][0] ?? ''}${[...lastName][0] ?? ''}`.toUpperCase();
