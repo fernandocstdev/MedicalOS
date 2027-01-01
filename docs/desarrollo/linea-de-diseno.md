@@ -1,6 +1,6 @@
 # Sistema de diseño
 
-**Versión 2.10** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
+**Versión 2.11** · La norma visual y de experiencia de todas las pantallas de Medical OS: blanco y negro,
 limpia y funcional. Se revisa antes de crear o cambiar cualquier vista.
 
 Si el código y este documento difieren, manda este documento.
@@ -127,7 +127,7 @@ abajo de la original.
 
 | Elemento | Tamaño | Peso | Clase |
 | --- | --- | --- | --- |
-| Título de página | 20 px | 600 | `text-2xl` (lo pone `PageHeader`) |
+| Título de página | 20 px | 600 | `text-2xl` (lo pone `PageHeader`; en Configuración, `SettingsHeader`) |
 | Cifra principal | 20–28 px | 500–600 | `text-2xl` a `text-4xl` |
 | Título de tarjeta o sección | 13–14 px | 600 | `text-sm` / `text-base` |
 | Texto, botones, navegación | 13 px (14 px en móvil) | 400 / 500 | `text-sm` |
@@ -180,7 +180,7 @@ panel lateral. Las tarjetas se separan con su borde.
 - Tres secciones con título en gris: **Consultorio** (Inicio, Agenda, Pacientes), **Administración** (Cobros, Reportes) y
   **Ajustes** (Solicitudes ARCO, Configuración, Soporte). Cada rol ve solo lo suyo; una sección vacía no sale.
 - La página actual va en `card` con sombra `shadow-xs` y texto `foreground`; en oscuro, en `sidebar-accent`.
-- Las subsecciones van en las pestañas de cada página (`SectionTabs`); en Cobros y Reportes, en su encabezado. La Bitácora y el tema claro u oscuro están en Configuración.
+- Las subsecciones van en el encabezado de la vista (Cobros, Reportes) o en su propio menú (Configuración, que incluye la Bitácora y el tema claro u oscuro).
 - Al pie, las iniciales y el nombre. Todo el renglón abre el menú de la cuenta.
 - El botón para contraerla sale al acercar el cursor; contraída o con pantalla táctil, siempre está a la vista. La elección se guarda en la cookie `sidebar`.
 - Escritorio (≥ 1024 px): completa o contraída. Tablet (768–1023 px): solo íconos. Móvil: panel desplegable.
@@ -189,7 +189,7 @@ panel lateral. Las tarjetas se separan con su borde.
 
 **Encabezado:** en escritorio no hay; el contenido empieza arriba. En móvil es una fila con menú, logo y buscar.
 
-**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta, los cobros (salvo el recibo), los reportes, las solicitudes ARCO, soporte y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
+**Ruta de navegación:** primera línea del panel, menos en el inicio, la agenda, las citas, pacientes, la consulta, los cobros (salvo el recibo), los reportes, las solicitudes ARCO, la configuración, soporte y al emitir un documento, donde repetiría el título. Los niveles anteriores van en `subtle-foreground`
 y la página actual en `foreground` sobre gris con `rounded-md`. Empieza con el ícono de
 la sección y todo se separa con `ChevronRight`.
 
@@ -430,6 +430,21 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   calcula, no se captura ([regla](../api/referencia.md#get-providers)).
 - En móvil, la especialidad va bajo el nombre y la duración de la consulta bajo el estatus.
 
+**Configuración**
+
+- **De borde a borde del panel**, sin ruta ni tarjetas: a la izquierda el menú de secciones, con cuántos elementos tiene cada una,
+  y a la derecha, desde 1280 px, la sección en una columna de hasta 680 px. En pantallas angostas `/configuracion` es el menú y
+  cada sección trae un enlace para volver.
+- La Bitácora no lleva cuenta: consultarla también queda registrado. Quien no administra solo ve Apariencia, sin menú.
+- **Encabezado** (`SettingsHeader`): título, una línea que lo explica y a la derecha su acción ("Agregar sucursal", "Invitar").
+- **Listas** (`SettingsTable`): directo sobre el panel; toda la fila abre el elemento. El estado de lo inactivo va junto al nombre.
+- **Formularios:** campos sueltos y los botones al final, a la derecha. Con errores, el foco va al primer campo por corregir.
+- **Desactivar, reenviar y otras acciones aparte** (`SettingsAction`): debajo, tras una línea, con lo que pasa al hacerlas.
+- **Nombres cortos** (etiquetas, consultorios): se agregan y se cambian en su renglón (`NameEditor`). Enter guarda, Esc cancela y
+  el foco regresa al botón que lo abrió.
+- **Interruptor** (`Switch`): solo para lo que se guarda al momento. Si no se pudo guardar, regresa a como estaba y se avisa.
+- **Apariencia:** una miniatura por tema, no una lista.
+
 **Soporte**
 
 - Una columna centrada de hasta 680 px: buscador `muted`, las preguntas por tema, separadas por una línea, y al final un recuadro
@@ -534,10 +549,13 @@ agrega nada solo para que una pantalla parezca más completa.
 | Pantallas de acceso | [`auth-shell.tsx`](../../apps/web/components/auth-shell.tsx) |
 | Marco, título y botones del registro y la configuración inicial | [`onboarding-shell.tsx`](../../apps/web/components/onboarding-shell.tsx) |
 | Opción o enlace en tarjeta | [`option-card.tsx`](../../apps/web/components/option-card.tsx) |
-| Formulario en tarjeta o suelto en un paso | [`form-frame.tsx`](../../apps/web/components/form-frame.tsx) |
+| Campos y botones de un formulario de Configuración o de la configuración inicial | [`form-frame.tsx`](../../apps/web/components/form-frame.tsx) |
 | Estilo y textos de Clerk | [`clerk-theme.ts`](../../apps/web/lib/clerk-theme.ts) |
 | Encabezado de página | [`page-header.tsx`](../../apps/web/components/page-header.tsx) |
-| Pestañas de sección | [`section-tabs.tsx`](../../apps/web/components/section-tabs.tsx) |
+| Menú de la configuración | [`settings-panel.tsx`](../../apps/web/app/(clinica)/configuracion/settings-panel.tsx) |
+| Encabezado, lista y acciones aparte de una sección de la configuración | [`settings-parts.tsx`](../../apps/web/app/(clinica)/configuracion/settings-parts.tsx) |
+| Nombre que se agrega o cambia en su renglón | [`name-editor.tsx`](../../apps/web/app/(clinica)/configuracion/name-editor.tsx) |
+| Interruptor que se guarda al momento | [`ui/switch.tsx`](../../apps/web/components/ui/switch.tsx) |
 | Secciones del inicio | [`home-sections.tsx`](../../apps/web/app/(clinica)/home-sections.tsx), [`day-selection.tsx`](../../apps/web/app/(clinica)/day-selection.tsx) |
 | Cambio entre claro y oscuro | [`theme-picker.tsx`](../../apps/web/app/(clinica)/configuracion/apariencia/theme-picker.tsx) |
 | Cambio contra otro periodo | [`delta.tsx`](../../apps/web/components/delta.tsx) |
@@ -567,7 +585,7 @@ agrega nada solo para que una pantalla parezca más completa.
 
 ### Lista de verificación
 
-- [ ] Usa el marco de la app y `PageHeader`.
+- [ ] Usa el marco de la app y el encabezado de su tipo de vista (`PageHeader` o el de su panel).
 - [ ] Un solo botón primario por sección.
 - [ ] Solo tokens: ningún hex ni `text-gray-*` / `bg-blue-*`.
 - [ ] Radios, tamaños y espaciado de este documento.

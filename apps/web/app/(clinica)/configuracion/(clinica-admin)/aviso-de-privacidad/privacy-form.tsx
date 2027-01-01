@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, type ReactNode } from 'react';
 import { FormFrame } from '@/components/form-frame';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -15,9 +16,11 @@ interface Props {
   action?: typeof savePrivacySettings;
   /** Configuración inicial: regresar y saltar, junto al botón de guardar */
   nav?:    ReactNode;
+  /** Dónde se consulta el aviso ya publicado */
+  noticeHref?: string;
 }
 
-export function PrivacyForm({ initial, action = savePrivacySettings, nav }: Props) {
+export function PrivacyForm({ initial, action = savePrivacySettings, nav, noticeHref }: Props) {
   const [state, formAction, pending] = useActionState<PrivacySettingsState, FormData>(action, {});
   const error = (name: FieldName) => state.fieldErrors?.[name];
 
@@ -38,14 +41,19 @@ export function PrivacyForm({ initial, action = savePrivacySettings, nav }: Prop
 
   return (
     <form action={formAction} key={JSON.stringify(state.values ?? {})} noValidate>
-      <FormFrame nav={nav} actions={<Button type="submit" disabled={pending}>{pending ? 'Guardando…' : 'Guardar y publicar'}</Button>}>
+      <FormFrame nav={nav} errors={state.fieldErrors} actions={(
+        <>
+          {noticeHref && <Button asChild variant="outline"><Link href={noticeHref} target="_blank">Ver aviso</Link></Button>}
+          <Button type="submit" disabled={pending}>{pending ? 'Guardando…' : 'Guardar y publicar'}</Button>
+        </>
+      )}>
         {state.formError && <Alert variant="destructive"><AlertDescription>{state.formError}</AlertDescription></Alert>}
-        {state.saved && <Alert><AlertDescription>Aviso de privacidad actualizado.</AlertDescription></Alert>}
-        {field('legalName', 'Razón social o nombre del responsable', { required: true, maxLength: 200 },
+        {state.saved && <Alert role="status"><AlertDescription>Aviso de privacidad actualizado.</AlertDescription></Alert>}
+        {field('legalName', 'Nombre o razón social', { required: true, maxLength: 200 },
           'Persona física o moral responsable de los datos, p. ej. “Clínica ABC, S.C.”')}
         {field('privacyAddress', 'Domicilio', { required: true, maxLength: 500 },
           'Calle, número, colonia, municipio o alcaldía, estado y código postal')}
-        {field('privacyEmail', 'Correo para solicitudes de privacidad', { type: 'email', required: true },
+        {field('privacyEmail', 'Correo para solicitudes', { type: 'email', required: true },
           'Aquí llegarán las solicitudes ARCO y de revocación del consentimiento')}
         {field('privacyPhone', 'Teléfono', { type: 'tel', inputMode: 'tel' }, 'Opcional, 10 dígitos')}
       </FormFrame>

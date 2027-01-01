@@ -4,13 +4,6 @@ import { revalidatePath } from 'next/cache';
 import { patientTagSchema } from '@medicalos/validations';
 import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 
-export interface TagFormState {
-  name?:    string;
-  error?:   string;
-  /** Marca de cada alta exitosa, para vaciar el formulario aunque se agreguen dos seguidas */
-  savedAt?: number;
-}
-
 /** Ejecuta el cambio y devuelve el motivo si la API lo rechaza. */
 async function send(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<string | undefined> {
   try {
@@ -27,12 +20,10 @@ async function send(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: un
   revalidatePath('/', 'layout');
 }
 
-export async function createTag(_prev: TagFormState, formData: FormData): Promise<TagFormState> {
-  const name = String(formData.get('name') ?? '');
+export async function createTag(name: string): Promise<{ error?: string }> {
   const parsed = patientTagSchema.safeParse({ name });
-  if (!parsed.success) return { name, error: parsed.error.issues[0]?.message };
-  const error = await send('POST', '/patient-tags', parsed.data);
-  return error ? { name, error } : { savedAt: Date.now() };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
+  return { error: await send('POST', '/patient-tags', parsed.data) };
 }
 
 export async function renameTag(id: string, name: string): Promise<{ error?: string }> {

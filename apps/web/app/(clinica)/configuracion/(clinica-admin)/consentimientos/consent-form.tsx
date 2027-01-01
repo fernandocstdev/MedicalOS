@@ -21,7 +21,7 @@ export function ConsentForm({ id, initial }: { id: string | null; initial: Conse
 
   return (
     <form noValidate onSubmit={(event) => { event.preventDefault(); run(() => saveConsent(id, values)); }}>
-      <FormFrame actions={(
+      <FormFrame errors={pending ? undefined : result.fieldErrors} actions={(
         <>
           {id && (
             <AlertDialog>
@@ -43,7 +43,7 @@ export function ConsentForm({ id, initial }: { id: string | null; initial: Conse
         </>
       )}>
         <ConsentFields values={values} onChange={setValues} errors={result.fieldErrors} disabled={pending} />
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground">
           Al imprimirlo se agregan la clínica, el lugar y la fecha, los datos del paciente y los espacios de firma, con los dos testigos que pide la NOM-004.
           Revisa el texto con tu asesor legal.
         </p>

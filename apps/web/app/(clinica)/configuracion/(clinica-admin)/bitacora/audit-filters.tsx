@@ -38,9 +38,9 @@ export function AuditFilters({ filters, applied, staff, patient }: Props) {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <Button type="button" variant="ghost" size="lg" className="bg-muted/60 px-3 dark:bg-muted">
+        <Button type="button" variant="outline">
           <ListFilterIcon strokeWidth={1.75} /> Filtros
-          {applied > 0 && <span className="rounded-md bg-secondary px-1.5 text-xs leading-5 text-accent-foreground tabular-nums">{applied}</span>}
+          {applied > 0 && <span className="rounded-full bg-secondary px-1.5 text-xs leading-5 tabular-nums">{applied}</span>}
         </Button>
       </Popover.Trigger>
       <Popover.Portal>

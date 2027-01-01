@@ -11,8 +11,6 @@ export interface BranchFormState {
   fieldErrors?: Record<string, string>;
   formError?:   string;
   saved?:       boolean;
-  /** Marca de cada alta exitosa, para vaciar el formulario aunque se agreguen dos seguidas */
-  savedAt?:     number;
 }
 
 type Issue = { path: PropertyKey[]; message: string };
@@ -62,8 +60,8 @@ function errorMessage(error: unknown, kind: 'branch' | 'room'): { field?: string
   return null;
 }
 
-function toState(error: unknown, kind: 'branch' | 'room', values?: Record<string, string>): BranchFormState {
-  const known = errorMessage(error, kind);
+function toState(error: unknown, values: Record<string, string>): BranchFormState {
+  const known = errorMessage(error, 'branch');
   if (!known) throw error;
   return known.field ? { values, fieldErrors: { [known.field]: known.message } } : { values, formError: known.message };
 }
@@ -80,7 +78,7 @@ export async function createBranch(_prev: BranchFormState, formData: FormData): 
   try {
     branch = await apiSend<Branch>('POST', '/branches', parsed.data);
   } catch (error) {
-    return toState(error, 'branch', values);
+    return toState(error, values);
   }
   revalidatePath('/', 'layout');
   redirect(`/configuracion/sucursales/${branch.id}`);
@@ -94,7 +92,7 @@ export async function updateBranch(id: string, _prev: BranchFormState, formData:
   try {
     await apiSend('PATCH', `/branches/${id}`, parsed.data);
   } catch (error) {
-    return toState(error, 'branch', values);
+    return toState(error, values);
   }
   revalidatePath('/', 'layout');
   return { values, saved: true };
@@ -113,18 +111,18 @@ export async function setBranchActive(id: string, isActive: boolean): Promise<{ 
   return {};
 }
 
-export async function createRoom(branchId: string, _prev: BranchFormState, formData: FormData): Promise<BranchFormState> {
-  const values = { name: String(formData.get('name') ?? '') };
-  const parsed = createRoomSchema.safeParse(values);
-  if (!parsed.success) return { values, fieldErrors: firstErrorPerField(parsed.error.issues) };
-
+export async function createRoom(branchId: string, name: string): Promise<{ error?: string }> {
+  const parsed = createRoomSchema.safeParse({ name });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Revisa los datos' };
   try {
     await apiSend<Room>('POST', `/branches/${branchId}/rooms`, parsed.data);
   } catch (error) {
-    return toState(error, 'room', values);
+    const known = errorMessage(error, 'room');
+    if (!known) throw error;
+    return { error: known.message };
   }
   revalidatePath('/', 'layout');
-  return { savedAt: Date.now() };
+  return {};
 }
 
 /** Renombrar, desactivar o reactivar un consultorio. */

@@ -8,9 +8,9 @@ import { openPortal } from './actions';
 export function PortalButton({ label, primary }: { label: string; primary: boolean }) {
   const [state, formAction, pending] = useActionState(openPortal, {});
   return (
-    <form action={formAction} className="flex flex-col items-start gap-2">
+    <form action={formAction} className="contents">
       <Button type="submit" variant={primary ? 'default' : 'outline'} disabled={pending}>{label}</Button>
-      {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
+      {state.error && <p role="alert" className="order-last w-full text-destructive">{state.error}</p>}
     </form>
   );
 }

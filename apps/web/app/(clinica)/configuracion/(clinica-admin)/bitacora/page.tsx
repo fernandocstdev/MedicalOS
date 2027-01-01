@@ -4,10 +4,9 @@ import { redirect } from 'next/navigation';
 import { AUDIT_KIND_LABELS, AUDIT_ROLES, hasRole, type AuditKind } from '@medicalos/types';
 import { auditLogQuerySchema } from '@medicalos/validations';
 import { FilterChips } from '@/components/filter-chips';
-import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { formatDateTime } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
 import { auditActionText, auditDetailText, type AuditEntry, type AuditLogPage } from '@/lib/audit';
@@ -15,6 +14,7 @@ import { authorText } from '@/lib/patient-changes';
 import { formatDate } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 import type { StaffMember } from '@/lib/users';
+import { SettingsHeader, SettingsTable } from '../../settings-parts';
 import { AuditFilters, type AuditFilterValues } from './audit-filters';
 
 const KIND_ICONS: Record<AuditKind, LucideIcon> = { READ: EyeIcon, CHANGE: PencilIcon, EXPORT: DownloadIcon };
@@ -55,10 +55,10 @@ export default async function AuditLogPageView(props: PageProps<'/configuracion/
 
   return (
     <>
-      <PageHeader title="Bitácora" description="Quién vio o cambió información. No se puede modificar, y consultarla también queda registrado."
+      <SettingsHeader title="Bitácora" description="Quién vio o cambió información. No se puede modificar, y consultarla también queda registrado."
         actions={patient && !patient.deleted && <Button asChild variant="outline"><Link href={`/pacientes/${patient.id}`}>Abrir ficha</Link></Button>} />
 
-      <div className="mb-5 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {/* key: al cambiar los filtros los campos vuelven a su valor inicial */}
         <AuditFilters key={JSON.stringify(values)} filters={values} applied={applied.length} staff={people}
           patient={patient && { id: patient.id, firstName: patient.firstName, lastName: patient.lastName, phone: '' }} />
@@ -69,58 +69,50 @@ export default async function AuditLogPageView(props: PageProps<'/configuracion/
       </div>
 
       {items.length === 0 ? (
-        <p className="px-4 py-16 text-center text-sm text-muted-foreground">
+        <p className="text-muted-foreground">
           {before ? 'No hay registros anteriores.' : applied.length > 0 ? 'Ningún registro cumple con estos filtros.' : 'Aún no hay registros.'}
         </p>
       ) : (
-        <div className="-mx-3">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-full pl-3 md:w-2/5">Qué hizo</TableHead>
-                <TableHead className="hidden md:table-cell">Quién</TableHead>
-                <TableHead className="hidden md:table-cell">Paciente</TableHead>
-                <TableHead className="hidden pr-3 md:table-cell">Cuándo</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((entry) => {
-                const detail = auditDetailText(entry);
-                const when   = formatDateTime(entry.at, me.tenant.timezone);
-                const Icon   = entry.action ? KIND_ICONS[entry.kind] : LockIcon;
-                return (
-                  <TableRow key={entry.id} className="border-border/60 hover:bg-transparent">
-                    <TableCell className="pl-3 align-top whitespace-normal wrap-anywhere max-md:pr-3">
-                      <div className="flex gap-2.5">
-                        <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
-                        <div className="min-w-0">
-                          <p className="font-medium">{auditActionText(entry)}</p>
-                          {detail && <p className="text-muted-foreground">{detail}</p>}
-                          <div className="text-muted-foreground md:hidden">
-                            <p>{authorText(entry.by)} · {when}</p>
-                            {entry.patient && <p>Paciente: <PatientLink patient={entry.patient} /></p>}
-                          </div>
-                        </div>
+        // Según el ancho de la zona, no de la ventana: en la más angosta, quién y cuándo van bajo la acción
+        <SettingsTable columns={[
+          { label: 'Qué hizo', className: 'w-full @xl:w-1/3' }, { label: 'Quién', className: 'hidden @xl:table-cell' },
+          { label: 'Paciente', className: 'hidden @xl:table-cell' }, { label: 'Cuándo', className: 'hidden @xl:table-cell' },
+        ]}>
+          {items.map((entry) => {
+            const detail = auditDetailText(entry);
+            const when   = formatDateTime(entry.at, me.tenant.timezone);
+            const Icon   = entry.action ? KIND_ICONS[entry.kind] : LockIcon;
+            return (
+              <TableRow key={entry.id}>
+                <TableCell className="align-top">
+                  <div className="flex gap-2.5">
+                    <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                    <div className="min-w-0">
+                      <p className="font-medium">{auditActionText(entry)}</p>
+                      {detail && <p className="text-muted-foreground">{detail}</p>}
+                      <div className="text-muted-foreground @xl:hidden">
+                        <p>{authorText(entry.by)} · {when}</p>
+                        {entry.patient && <p>Paciente: <PatientLink patient={entry.patient} /></p>}
                       </div>
-                    </TableCell>
-                    <TableCell className="hidden min-w-36 align-top whitespace-normal wrap-anywhere md:table-cell">{authorText(entry.by)}</TableCell>
-                    <TableCell className="hidden align-top whitespace-normal wrap-anywhere md:table-cell">
-                      {entry.patient ? <PatientLink patient={entry.patient} /> : <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell className="hidden pr-3 align-top tabular-nums md:table-cell">
-                      {when}
-                      {entry.ip && <span className="block text-xs text-muted-foreground">IP {entry.ip}</span>}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="hidden align-top @xl:table-cell">{authorText(entry.by)}</TableCell>
+                <TableCell className="hidden align-top @xl:table-cell">
+                  {entry.patient ? <PatientLink patient={entry.patient} /> : <span className="text-muted-foreground">—</span>}
+                </TableCell>
+                <TableCell className="hidden align-top tabular-nums @xl:table-cell">
+                  <span className="whitespace-nowrap">{when}</span>
+                  {entry.ip && <span className="block text-xs text-muted-foreground">IP {entry.ip}</span>}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </SettingsTable>
       )}
 
       {(hasMore || before) && (
-        <nav aria-label="Paginación" className="mt-5 flex flex-wrap justify-center gap-2">
+        <nav aria-label="Paginación" className="flex flex-wrap justify-center gap-2">
           {before && <Button asChild variant="ghost"><Link href={urlFor(filters)}>Volver a lo más reciente</Link></Button>}
           {hasMore && <Button asChild variant="outline"><Link href={urlFor({ ...filters, before: items.at(-1)?.id })}>Ver anteriores</Link></Button>}
         </nav>
