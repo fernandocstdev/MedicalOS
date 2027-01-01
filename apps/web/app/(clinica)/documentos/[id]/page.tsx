@@ -9,14 +9,15 @@ import { DocumentPaper } from '@/components/document-paper';
 import { PrintButton } from '@/components/print-button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { doctorName, formatDateTime, formatLongDate, localDateOf } from '@/lib/agenda';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { formatFolio, type ClinicalDocument } from '@/lib/documents';
 import type { PatientFile } from '@/lib/files';
 import { getMe } from '@/lib/session';
 import { cancelDocument } from '../actions';
+import { StudyResults } from '../study-results';
 import { SignedFileCard } from './signed-file-card';
-import { StudyResultsCard } from './study-results-card';
 
 /** `null`: sin permiso. Memoizado: el título y la página hacen una sola consulta (y un registro en la bitácora). */
 const loadDocument = cache(async (id: string): Promise<ClinicalDocument | null> => {
@@ -71,12 +72,9 @@ export default async function DocumentPage(props: PageProps<'/documentos/[id]'>)
       )}
 
       {document.type === 'STUDY_ORDER' && followUp && studies && (
-        <StudyResultsCard
-          document={{ id: document.id, encounterId: document.encounterId, patientId: document.patientId, canEdit: followUp.canEdit }}
-          status={studies} studies={document.content.items.map(({ name }) => name)} candidates={followUp.candidates}
-          results={followUp.results.map(({ id: fileId, name, items, createdAt, uploadedBy }) => ({ id: fileId, name, items, detail: byline(createdAt, uploadedBy) }))}
-          closure={followUp.closure && { reason: followUp.closure.reason, detail: byline(followUp.closure.closedAt, followUp.closure.closedBy) }}
-        />
+        <Card className="mb-4 print:hidden"><CardContent>
+          <StudyResults order={document} items={document.content.items} studies={studies} followUp={followUp} timeZone={timeZone} />
+        </CardContent></Card>
       )}
 
       <DocumentPaper letterhead={letterhead} body={document} reference={`Folio ${formatFolio(document.folio)}`} date={document.issuedAt} timeZone={timeZone}>

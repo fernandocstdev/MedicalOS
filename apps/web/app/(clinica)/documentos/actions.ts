@@ -31,7 +31,7 @@ function refresh(document: ClinicalDocument) {
   revalidatePath(`/consultas/${document.encounterId}`);
   revalidatePath(`/pacientes/${document.patientId}`);
   revalidatePath(`/documentos/${document.id}`);
-  if (document.type === 'STUDY_ORDER') revalidatePath('/estudios');
+  if (document.type === 'STUDY_ORDER') revalidatePath('/estudios', 'layout');
 }
 
 export interface IssueResult {

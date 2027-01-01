@@ -94,7 +94,8 @@ export function Sidebar({ access, tenantName, userName, userInitials, compact = 
             <p className={cn('mb-1 px-2.5 text-xs leading-4.5 text-muted-foreground', railHidden)}>{title}</p>
             <ul aria-label={title} className="flex flex-col gap-0.5">
               {items.map(({ href, label, icon: Icon }) => {
-                const active = pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
+                // A los estudios pendientes se llega desde Inicio
+                const active = pathname === href || (href === '/' ? /^\/estudios(\/|$)/.test(pathname) : pathname.startsWith(`${href}/`));
                 return (
                   <li key={href}>
                     <Link href={href} onClick={onNavigate} title={compact ? label : undefined} aria-current={active ? 'page' : undefined}
