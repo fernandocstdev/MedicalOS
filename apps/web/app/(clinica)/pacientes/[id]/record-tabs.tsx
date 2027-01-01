@@ -7,10 +7,10 @@ import type { ReactNode } from 'react';
 export interface RecordTab { id: string; label: string; content: ReactNode }
 
 /**
- * Apartados de la ficha. Todo llega de una vez: cambiar de apartado no vuelve a leer el expediente (cada lectura queda en la
+ * Apartados de la ficha o de un historial. Todo llega de una vez: cambiar de apartado no vuelve a leer el expediente (cada lectura queda en la
  * bitácora) ni pierde lo que se estaba capturando. El elegido va en la dirección, para volver a él.
  */
-export function RecordTabs({ tabs }: { tabs: RecordTab[] }) {
+export function RecordTabs({ tabs, label = 'Apartados de la ficha' }: { tabs: RecordTab[]; label?: string }) {
   const params = useSearchParams();
   const value  = (tabs.find(({ id }) => id === params.get('vista')) ?? tabs[0]).id;
   const select = (id: string) => {
@@ -20,7 +20,7 @@ export function RecordTabs({ tabs }: { tabs: RecordTab[] }) {
   };
   return (
     <Tabs.Root value={value} onValueChange={select} className="flex min-w-0 flex-col gap-6.5">
-      <Tabs.List aria-label="Apartados de la ficha" className="flex w-fit max-w-full gap-0.5 rounded-lg bg-secondary p-0.5">
+      <Tabs.List aria-label={label} className="flex w-fit max-w-full gap-0.5 rounded-lg bg-secondary p-0.5">
         {tabs.map(({ id, label }) => (
           <Tabs.Trigger key={id} value={id}
             className="h-7 rounded-md px-4 font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:bg-input pointer-coarse:h-9">

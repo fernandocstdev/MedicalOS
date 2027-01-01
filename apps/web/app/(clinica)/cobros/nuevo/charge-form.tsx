@@ -41,8 +41,8 @@ export function ChargeForm({ appointmentId, patient: initialPatient, initialServ
   const [pending, startTransition] = useTransition();
 
   const form = useRef<HTMLFormElement>(null);
-  // Al responder con errores, al primero
-  useEffect(() => { if (result.fieldErrors) form.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus(); }, [result]);
+  // Al responder con errores, al primero; mientras guarda, los campos están desactivados y no lo reciben
+  useEffect(() => { if (!pending && result.fieldErrors) form.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus(); }, [result, pending]);
 
   const priceOf  = (row: Row) => (row.serviceId ? Number(services.find(({ id }) => id === row.serviceId)?.price ?? 0) : parseMoney(row.unitPrice));
   const subtotal = rows.reduce((sum, row) => sum + priceOf(row) * (Number(row.quantity) || 0), 0);

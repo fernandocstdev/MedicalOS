@@ -326,8 +326,16 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - **Sin tarjetas:** cada sección es un título de 13 px con su acción a la derecha (`Section`); los datos van en un recuadro
   `muted` (`Facts`) y las listas, separadas por líneas. Un dato vacío se omite, salvo los que la clínica debe tener.
 - **Editar** alergias y medicamentos abre un panel; lo demás, su página.
+- **Historial de pagos y de cambios:** ocupan el lugar de la ficha, con la lista al lado y un enlace para regresar. Dos pestañas
+  cada uno: Pagos y Cobros, con los totales arriba en un recuadro `muted`; Antecedentes y Toda la ficha. Cada cambio pone la
+  fecha a la izquierda, quién lo hizo a la derecha, y lo de antes y después en dos columnas.
 
-**Registrar o editar un paciente** (modelo para los formularios largos)
+**Nuevo presupuesto**
+
+- A la izquierda, un renglón por tratamiento del odontograma, con casilla, servicio y precio; los que ya están en otro
+  presupuesto salen sin marcar y dicen en cuál. Abajo, las condiciones. A la derecha, el resumen con el total y los botones.
+
+**Registrar o editar un paciente, y sus antecedentes** (modelo para los formularios largos)
 
 - Título y botones en una fila que se queda fija arriba. Abajo, secciones separadas por una línea: a la izquierda su título y
   para qué sirve; a la derecha los campos, en dos columnas. En móvil, una sola.
@@ -577,9 +585,12 @@ agrega nada solo para que una pantalla parezca más completa.
 | Etiqueta de alergias | [`allergy-chip.tsx`](../../apps/web/components/allergy-chip.tsx) |
 | Control segmentado (enlaces, botones o radios) | [`segmented.ts`](../../apps/web/components/segmented.ts) |
 | Lista con filtro y detalle al lado | [`patients-panel.tsx`](../../apps/web/app/(clinica)/pacientes/patients-panel.tsx), [`charges-panel.tsx`](../../apps/web/app/(clinica)/cobros/charges-panel.tsx), [`arco-panel.tsx`](../../apps/web/app/(clinica)/solicitudes-arco/arco-panel.tsx) |
+| Encabezado fijo y secciones de un formulario largo | [`form-section.tsx`](../../apps/web/components/form-section.tsx) |
+| Historial de un paciente, en el lugar de su ficha | [`history-page.tsx`](../../apps/web/app/(clinica)/pacientes/[id]/history-page.tsx) |
+| Antes y después de cada cambio en los antecedentes | [`history-version-list.tsx`](../../apps/web/components/history-version-list.tsx) |
 | Renglón de una cuenta | [`account-line.tsx`](../../apps/web/app/(clinica)/cobros/account-line.tsx) |
 | Formulario corto que guarda sin salir de la pantalla | [`action-form.tsx`](../../apps/web/components/action-form.tsx) |
-| Trabajo a la izquierda y contexto a la derecha (consulta, cita, nuevo cobro, corte) | [`context-layout.tsx`](../../apps/web/components/context-layout.tsx) |
+| Trabajo a la izquierda y contexto a la derecha (consulta, cita, nuevo cobro, nuevo presupuesto, corte) | [`context-layout.tsx`](../../apps/web/components/context-layout.tsx) |
 | Buscador y recuadro del paciente en un formulario | [`patient-picker.tsx`](../../apps/web/components/patient-picker.tsx) |
 | Hoja de un documento, emitido o en vista previa | [`document-paper.tsx`](../../apps/web/components/document-paper.tsx) |
 | Panel lateral (detalle sin salir de la pantalla) | [`ui/sheet.tsx`](../../apps/web/components/ui/sheet.tsx); en la agenda, [`appointment-panel.tsx`](../../apps/web/app/(clinica)/agenda/appointment-panel.tsx) |
