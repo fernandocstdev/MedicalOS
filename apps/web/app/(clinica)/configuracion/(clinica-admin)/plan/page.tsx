@@ -1,6 +1,5 @@
 import { BanIcon, CircleCheckIcon, CircleXIcon, ClockIcon, TriangleAlertIcon, type LucideIcon } from 'lucide-react';
 import { PLAN_LABELS, type PlanType } from '@medicalos/types';
-import { Fact, Facts } from '@/components/section';
 import { StatusChip, type StatusTone } from '@/components/status-chip';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -34,7 +33,7 @@ interface Summary {
   plan:   string;
   state:  keyof typeof STATES;
   /** La fecha que importa: renovación, fin de la prueba, vencimiento */
-  date?:  { label: string; value: string };
+  date?:  string;
   price?: string;
   /** Qué pasa después o qué hay que hacer */
   note?:  string;
@@ -49,29 +48,29 @@ function summaryOf({ status, plan, timezone, trial, paidPeriod, readOnly }: Me['
     const price = subscription.price === null ? 'Con descuento' : `${formatPrice(subscription.price)} al ${interval === 'month' ? 'mes' : 'año'}`;
     const base  = { plan: PLAN_LABELS[subscription.plan], price };
     if (paymentDue) return { ...base, state: 'due', note: 'No pudimos cobrar tu suscripción. Actualiza tu forma de pago para no perder el acceso.' };
-    if (endsAt) return { ...base, state: 'cancelled', date: { label: 'Termina', value: day(endsAt) }, note: 'Puedes seguir trabajando hasta ese día; después, la clínica quedará en solo lectura.' };
-    if (inTrial) return { ...base, state: 'trial', date: { label: 'Primer cobro', value: day(renewsAt) } };
-    return { ...base, state: 'active', date: { label: 'Se renueva', value: day(renewsAt) } };
+    if (endsAt) return { ...base, state: 'cancelled', date: `Termina el ${day(endsAt)}`, note: 'Puedes seguir trabajando hasta ese día; después, la clínica quedará en solo lectura.' };
+    if (inTrial) return { ...base, state: 'trial', date: `Primer cobro el ${day(renewsAt)}` };
+    return { ...base, state: 'active', date: `Se renueva el ${day(renewsAt)}` };
   }
   if (readOnly) {
     return {
       plan: name, state: 'readOnly',
-      date: trial ? { label: 'La prueba terminó', value: formatLongDate(trial.endsOn) } : paidPeriod ? { label: 'El pago venció', value: formatLongDate(paidPeriod.paidUntil) } : undefined,
+      date: trial ? `La prueba terminó el ${formatLongDate(trial.endsOn)}` : paidPeriod ? `El pago venció el ${formatLongDate(paidPeriod.paidUntil)}` : undefined,
       note: `Tus expedientes siguen aquí y puedes consultarlos y descargarlos. Para volver a registrar pacientes, citas y cobros, ${paidPeriod ? 'renueva tu plan' : 'contrata un plan'}.`,
     };
   }
   if (trial) {
     const left = trial.daysLeft === 0 ? 'hoy' : trial.daysLeft === 1 ? 'mañana' : `quedan ${trial.daysLeft} días`;
     return {
-      plan: name, state: 'trial', date: { label: 'La prueba termina', value: `${formatLongDate(trial.endsOn)} (${left})` },
+      plan: name, state: 'trial', date: `La prueba termina el ${formatLongDate(trial.endsOn)} (${left})`,
       note: `${billing?.enabled ? 'Si contratas antes, no se te cobra hasta ese día. ' : ''}Si no contratas, no se borra nada: la clínica queda en solo lectura.`,
     };
   }
   if (paidPeriod) {
     const until = formatLongDate(paidPeriod.paidUntil);
     return paidPeriod.daysLeft < 0
-      ? { plan: name, state: 'due', date: { label: 'El pago venció', value: until }, note: `Renueva a más tardar el ${formatLongDate(paidPeriod.graceEndsOn)}; después, la clínica quedará en solo lectura.` }
-      : { plan: name, state: 'active', date: { label: 'Pagado hasta', value: until } };
+      ? { plan: name, state: 'due', date: `El pago venció el ${until}`, note: `Renueva a más tardar el ${formatLongDate(paidPeriod.graceEndsOn)}; después, la clínica quedará en solo lectura.` }
+      : { plan: name, state: 'active', date: `Pagado hasta el ${until}` };
   }
   return status === 'TRIALING' ? { plan: name, state: 'trial', note: 'Tu prueba no tiene fecha límite.' } : { plan: name, state: 'active' };
 }
@@ -84,6 +83,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const subscription = billing?.subscription ?? null;
   const { plan, state, date, price, note } = summaryOf(tenant, billing);
   const support = process.env.SUPPORT_EMAIL?.trim();
+  const offline = billing !== null && !billing.enabled && !subscription;
   // Sin cobro en línea, contratar, renovar o cambiar de plan se pide a MedicalOS
   const request = tenant.paidPeriod ? 'renovar o cambiar de plan' : tenant.status === 'ACTIVE' ? 'cambiar de plan' : 'contratar';
   const subject = encodeURIComponent(`${tenant.name} (${tenant.slug}): ${request}`);
@@ -98,22 +98,20 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
       )}
       {!billing && <Alert variant="destructive"><AlertDescription>No pudimos consultar tu suscripción. Intenta de nuevo en unos minutos.</AlertDescription></Alert>}
 
-      <div>
-        <Facts>
-          <Fact label="Plan">{plan}</Fact>
-          <Fact label="Estado"><StatusChip icon={STATES[state].icon} tone={STATES[state].tone}>{STATES[state].label}</StatusChip></Fact>
-          {price && <Fact label="Precio">{price}</Fact>}
-          {date && <Fact label={date.label}>{date.value}</Fact>}
-        </Facts>
-        {note && <p className="mt-3 max-w-prose text-muted-foreground">{note}</p>}
-      </div>
-
-      <PlanPicker current={subscription} canBuy={billing?.enabled ?? false} folded={subscription !== null || (tenant.status === 'ACTIVE' && !tenant.readOnly)}
-        actions={subscription
+      {/* `data-wide`: el panel le da más ancho a esta sección (settings-panel.tsx) */}
+      <section data-wide aria-label="Tu plan de hoy" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl bg-muted px-4 py-3.5">
+        <div className="min-w-0 flex-1 basis-72">
+          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-semibold">Plan {plan} <StatusChip icon={STATES[state].icon} tone={STATES[state].tone}>{STATES[state].label}</StatusChip></p>
+          {(price || date) && <p className="mt-0.5 tabular-nums">{[price, date].filter(Boolean).join(' · ')}</p>}
+          {note && <p className="mt-0.5 max-w-prose text-muted-foreground">{note}</p>}
+        </div>
+        {subscription
           ? <PortalButton label={subscription.paymentDue ? 'Actualizar forma de pago' : 'Pagos y facturas'} primary={subscription.paymentDue} />
-          : billing && !billing.enabled && (support
-            ? <Button asChild><a href={`mailto:${support}?subject=${subject}`}>Escríbenos para {request}</a></Button>
-            : <p className="text-muted-foreground">Contacta a tu asesor de MedicalOS para {request}.</p>)} />
+          : offline && support && <Button asChild><a href={`mailto:${support}?subject=${subject}`}>Escríbenos para {request}</a></Button>}
+      </section>
+
+      <PlanPicker plan={subscription?.plan ?? tenant.plan} current={subscription} canBuy={billing?.enabled ?? false}
+        hint={offline && !support ? `Contacta a tu asesor de MedicalOS para ${request}.` : undefined} />
     </>
   );
 }

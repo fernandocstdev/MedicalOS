@@ -462,7 +462,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 **Configuración**
 
 - **De borde a borde del panel**, sin ruta ni tarjetas: a la izquierda el menú de secciones, con cuántos elementos tiene cada una,
-  y a la derecha, desde 1280 px, la sección en una columna de hasta 680 px. En pantallas angostas `/configuracion` es el menú y
+  y a la derecha, desde 1280 px, la sección en una columna de hasta 680 px (880 px con `data-wide`, como Plan). En pantallas angostas `/configuracion` es el menú y
   cada sección trae un enlace para volver.
 - La Bitácora no lleva cuenta: consultarla también queda registrado. Quien no administra solo ve Apariencia, sin menú.
 - **Encabezado** (`SettingsHeader`): título, una línea que lo explica y a la derecha su acción ("Agregar sucursal", "Invitar").
@@ -473,6 +473,11 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   el foco regresa al botón que lo abrió.
 - **Interruptor** (`Switch`): solo para lo que se guarda al momento. Si no se pudo guardar, regresa a como estaba y se avisa.
 - **Apariencia:** una miniatura por tema, no una lista.
+- **Plan:** arriba, en una franja `muted`, el plan de hoy con su estado, la fecha que importa y el botón de pagos. Debajo, los tres
+  planes en tarjetas con la misma altura de precio; una fila de personas enseña cuántos médicos caben. El de la clínica lleva borde
+  `primary` y la etiqueta "Tu plan". Sin cobro en línea no hay botones: se dice cómo contratar.
+- **Recordatorios:** el efecto de la anticipación se ve en una línea de tres días con una cita de ejemplo, y una frase lo dice con
+  palabras. Apagados, solo queda el interruptor y un aviso de que nadie recibe correos.
 
 **Soporte**
 
@@ -583,6 +588,8 @@ agrega nada solo para que una pantalla parezca más completa.
 | Estilo y textos de Clerk | [`clerk-theme.ts`](../../apps/web/lib/clerk-theme.ts) |
 | Menú de la configuración | [`settings-panel.tsx`](../../apps/web/app/(clinica)/configuracion/settings-panel.tsx) |
 | Encabezado, lista y acciones aparte de una sección de la configuración | [`settings-parts.tsx`](../../apps/web/app/(clinica)/configuracion/settings-parts.tsx) |
+| Tarjetas de los planes | [`plan-picker.tsx`](../../apps/web/app/(clinica)/configuracion/(clinica-admin)/plan/plan-picker.tsx) |
+| Línea de días de los recordatorios | [`reminder-timeline.tsx`](../../apps/web/app/(clinica)/configuracion/(clinica-admin)/recordatorios/reminder-timeline.tsx) |
 | Nombre que se agrega o cambia en su renglón | [`name-editor.tsx`](../../apps/web/app/(clinica)/configuracion/name-editor.tsx) |
 | Interruptor que se guarda al momento | [`ui/switch.tsx`](../../apps/web/components/ui/switch.tsx) |
 | Secciones del inicio | [`home-sections.tsx`](../../apps/web/app/(clinica)/home-sections.tsx), [`day-selection.tsx`](../../apps/web/app/(clinica)/day-selection.tsx) |
