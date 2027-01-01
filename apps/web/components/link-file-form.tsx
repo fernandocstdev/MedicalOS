@@ -6,7 +6,6 @@ import { FILE_CONTENT_TYPES, MAX_FILE_BYTES, MAX_FILE_NAME, type PatientFileCate
 import { addFile, requestUpload } from '@/app/(clinica)/pacientes/[id]/file-actions';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { putFile, UPLOAD_FAILED } from '@/lib/files';
 
@@ -29,6 +28,7 @@ interface Props {
 /** Sube un archivo, o usa uno de la ficha, y lo liga a un documento emitido. */
 export function LinkFileForm({ patientId, encounterId, submitLabel, candidates, describe, link, onCancel, children }: Props) {
   const [error, setError]       = useState<string | null>(null);
+  const [fileName, setFileName] = useState('');
   const [progress, setProgress] = useState<number>();
   const [pending, startTransition] = useTransition();
 
@@ -66,27 +66,33 @@ export function LinkFileForm({ patientId, encounterId, submitLabel, candidates, 
 
   return (
     <form onSubmit={submit} noValidate>
-      <fieldset disabled={pending} className="flex flex-col gap-3">
+      <fieldset disabled={pending} className="grid min-w-0 grid-cols-1 items-start gap-3.5 sm:grid-cols-2">
         {children}
         <Field>
-          <FieldLabel htmlFor="link-file">Subir archivo</FieldLabel>
-          <Input id="link-file" name="file" type="file" accept={FILE_CONTENT_TYPES.join(',')} aria-describedby="link-file-hint" onChange={() => setError(null)} />
+          <FieldLabel htmlFor="link-file">Archivo</FieldLabel>
+          {/* El campo cubre el recuadro: se elige con un clic o se arrastra encima */}
+          <div className="relative flex h-9 items-center gap-2 overflow-hidden rounded-lg border border-input bg-card px-3 transition-colors duration-150 hover:bg-accent has-focus-visible:border-ring has-focus-visible:ring-1 has-focus-visible:ring-ring has-disabled:opacity-60 pointer-coarse:h-11">
+            <UploadIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+            <span aria-hidden className="min-w-0 truncate">{fileName || 'Elegir archivo'}</span>
+            <input id="link-file" name="file" type="file" accept={FILE_CONTENT_TYPES.join(',')} aria-describedby="link-file-hint" className="absolute inset-0 cursor-pointer opacity-0"
+              onChange={(event) => { setFileName(event.target.files?.[0]?.name ?? ''); setError(null); }} />
+          </div>
           <FieldDescription id="link-file-hint">PDF, JPG, PNG o WebP de hasta {MAX_FILE_BYTES / 1024 / 1024} MB.</FieldDescription>
         </Field>
         {candidates.length > 0 && (
           <Field>
-            <FieldLabel htmlFor="link-existing">O usar uno que ya está en la ficha</FieldLabel>
+            <FieldLabel htmlFor="link-existing">O uno que ya está en la ficha</FieldLabel>
             <NativeSelect id="link-existing" name="existing" defaultValue="" className="w-full">
               <NativeSelectOption value="">Ninguno</NativeSelectOption>
               {candidates.map(({ id, name }) => <NativeSelectOption key={id} value={id}>{name}</NativeSelectOption>)}
             </NativeSelect>
           </Field>
         )}
-        {error && <p role="alert" className="text-destructive">{error}</p>}
-        <div className="flex justify-end gap-2">
-          {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Volver</Button>}
-          <Button type="submit" variant="outline" className="tabular-nums">
-            <UploadIcon /> {!pending ? submitLabel : progress !== undefined && progress < 100 ? `Subiendo… ${progress} %` : 'Guardando…'}
+        {error && <p role="alert" className="text-destructive sm:col-span-2">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
+          {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>}
+          <Button type="submit" className="tabular-nums">
+            {!pending ? submitLabel : progress !== undefined && progress < 100 ? `Subiendo… ${progress} %` : 'Guardando…'}
           </Button>
         </div>
       </fieldset>

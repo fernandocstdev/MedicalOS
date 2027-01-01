@@ -421,6 +421,15 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   Se avisa antes que ya no se puede cambiar.
 - **Registrar** es una sola columna centrada de hasta 680 px, con los campos sueltos y los botones al pie.
 
+**Estudios pendientes**
+
+- **De borde a borde del panel**, sin ruta ni tarjetas: a la izquierda la lista y a la derecha, desde 1280 px, la orden elegida.
+  En pantallas angostas se ve una u otra. Ninguna se abre sola: cada lectura queda en la bitácora.
+- **Lista:** la más antigua primero, con un filtro por paciente o estudio. Cada fila: paciente, días de espera y lo que falta. Una orden
+  que se acaba de completar sigue en la lista mientras esté abierta.
+- **Orden** (`StudyResults`, la misma pieza en la hoja de la orden): un renglón por estudio con su [estado](#25-estados) y los archivos
+  que lo traen. Agregar resultado y dejar de esperar se abren ahí mismo, en un recuadro `muted`.
+
 **Emitir un documento**
 
 - Dos columnas iguales: a la izquierda el tipo, los campos y los botones; a la derecha **la hoja como se imprime**, que cambia al
