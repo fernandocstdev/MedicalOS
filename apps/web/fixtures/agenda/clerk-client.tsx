@@ -24,8 +24,9 @@ function Toggle() {
 export const ClerkProvider = ({ children }: { children: ReactNode }) => <>{children}<Toggle /></>;
 export const UserButton = () => <span style={{ width: 28, height: 28, borderRadius: 99, background: '#a1a1aa' }} />;
 const Empty = () => null;
-export { Empty as SignIn, Empty as SignUp, Empty as OrganizationList, Empty as SignOutButton };
+export { Empty as SignIn, Empty as SignUp, Empty as OrganizationList };
+export const SignOutButton = ({ children }: { children: ReactNode }) => <>{children}</>;
 export const useAuth = () => ({ isLoaded: true, isSignedIn: true });
-export const useClerk = () => ({});
+export const useClerk = () => ({ setActive: async () => {} });
 export const useUser = () => ({});
 export const useOrganizationList = () => ({});

@@ -15,22 +15,20 @@ export async function NoAccess() {
 
   return (
     <AuthShell>
-      <div className="mx-auto w-full max-w-2xl lg:pt-[max(3.5rem,calc(50vh-22rem))]">
-        <AuthHeading title="Tu cuenta no tiene acceso a esta clínica"
-          description="Entra con la cuenta que usas aquí. Si ya es la correcta, pide a un administrador que revise tu acceso." />
-        {email && (
-          <p className="-mt-4 mb-8 text-sm">
-            <span className="block text-muted-foreground">Entraste como</span>
-            <span className="font-medium wrap-anywhere">{email}</span>
-          </p>
-        )}
-        <SignOutButton redirectUrl="/sign-in"><Button size="lg">Cambiar de cuenta</Button></SignOutButton>
-        {/* Elegirla la activa en la sesión; otra de la lista no serviría, porque la dirección sigue siendo la de esta */}
-        <p className="mt-8 text-sm text-muted-foreground">
-          ¿Usas esta cuenta en varias clínicas?{' '}
-          <Link href="/seleccionar-clinica" className="font-medium text-primary hover:underline">Elige esta en tu lista</Link>
+      <AuthHeading title="Tu cuenta no tiene acceso a esta clínica"
+        description="Entra con la cuenta que usas aquí. Si ya es la correcta, pide a un administrador que revise tu acceso." />
+      {email && (
+        <p className="mb-6 rounded-xl bg-muted px-4 py-3">
+          <span className="block text-xs text-muted-foreground">Entraste como</span>
+          <span className="font-medium wrap-anywhere">{email}</span>
         </p>
-      </div>
+      )}
+      <SignOutButton redirectUrl="/sign-in"><Button size="lg" className="w-full">Cambiar de cuenta</Button></SignOutButton>
+      {/* Elegirla la activa en la sesión; otra de la lista no serviría, porque la dirección sigue siendo la de esta */}
+      <p className="mt-5 text-muted-foreground">
+        ¿Usas esta cuenta en varias clínicas?{' '}
+        <Link href="/seleccionar-clinica" className="font-medium text-foreground hover:underline">Elige esta en tu lista</Link>
+      </p>
     </AuthShell>
   );
 }

@@ -196,25 +196,23 @@ la sección y todo se separa con `ChevronRight`.
 **Contenido:** fondo `background`, panel `panel`, superficies `card`; padding consistente y ancho flexible.
 No todo va en tarjetas: un contenedor se usa solo si ayuda a organizar o separar información.
 
-**Registro y configuración inicial:** tienen su propio marco (`OnboardingShell`), con las mismas superficies que la app.
+**Antes de entrar a la clínica** (acceso, registro y configuración inicial): `AuthShell`. Sobre el fondo, el logo arriba y, al
+centro, la marca o una vista previa; a la derecha, lo que se hace, directo en el panel y sin tarjeta. En tablet y móvil solo
+quedan el logo y el panel. Título, campos y botones son los de la app.
 
-- A la izquierda, sobre el fondo, la guía: qué incluye el registro o los pasos. El actual va en `card` con una barra negra;
-  los que están listos cambian su ícono por una palomita sobre `secondary`. En tablet los pasos van en una fila arriba y en
-  móvil solo se lee el nombre del actual.
-- A la derecha, el panel con un solo paso: ícono, título, descripción y campos sueltos, sin tarjeta.
-- Una sola fila de botones al pie (`StepActions`): Atrás a la izquierda; saltar y el botón principal a la derecha.
-- Una pregunta que cambia lo que sigue se responde con tarjetas (`ChoiceCard`): la elegida lleva borde `primary` y su radio marcado.
-
-**Acceso** (entrar, crear cuenta, invitación, tus clínicas): `AuthShell`, mitad marca y mitad panel.
-
-- A la izquierda, el logo, el símbolo grande sobre sus líneas de construcción y nada más; en tablet y móvil solo queda el
-  logo, arriba. Sigue el modo claro u oscuro.
-- A la derecha, el contenido directo en el panel, sin tarjeta, y arriba el enlace para cambiar entre entrar y crear cuenta.
-- Excepciones de estas pantallas: título de 28 px y campos con solo línea inferior. No se usan en otras.
-- El botón principal es el de la app, a todo el ancho y con el mismo alto y radio que los de Apple y Google.
-- Los formularios son los de Clerk; su aspecto sale de `authAppearance`, igual para todos sus pasos.
-- Con la sesión abierta Clerk no dibuja su formulario: toda pantalla que lo use lleva también `SignedInFallback`, que
-  regresa a la app o, si no puede, ofrece reintentar y cerrar sesión. Nunca queda un panel vacío.
+- **Acceso** (entrar, crear cuenta, invitación, tus clínicas): del lado de la marca, el símbolo sobre sus líneas de
+  construcción y nada más. El enlace para cambiar entre entrar y crear cuenta va debajo del formulario.
+  - Los formularios son los de Clerk; su aspecto sale de `authAppearance`, igual para todos sus pasos.
+  - Con la sesión abierta Clerk no dibuja su formulario: toda pantalla que lo use lleva también `SignedInFallback`, que
+    regresa a la app o, si no puede, ofrece reintentar y cerrar sesión. Nunca queda un panel vacío.
+- **Registro:** la vista previa es el sistema en miniatura, que toma el nombre y la dirección mientras se escriben.
+- **Configuración inicial:** un paso a la vez. La vista previa enseña dónde se va a ver lo que se escribe: el encabezado de la
+  receta, la semana, los servicios al agendar o el aviso de privacidad. Lo que falta se dibuja con una barra gris.
+  - Los pasos van en una línea de avance sobre el título: negro el actual y verde con palomita los listos. Se puede ir a
+    cualquiera. En tablet y móvil se lee solo el nombre del actual.
+  - Una sola fila de botones al pie (`StepActions`): Atrás a la izquierda; saltar y el botón principal a la derecha.
+  - Una pregunta que cambia lo que sigue se responde con tarjetas (`ChoiceCard`): la elegida lleva borde `primary` y su radio marcado.
+- **Una vista previa es decorativa:** va oculta para lectores de pantalla y nunca es el único lugar donde está un dato.
 
 ## 7. Componentes
 
@@ -577,9 +575,10 @@ agrega nada solo para que una pantalla parezca más completa.
 | Marco de la app | [`clinic-shell.tsx`](../../apps/web/app/(clinica)/clinic-shell.tsx) |
 | Barra lateral | [`sidebar.tsx`](../../apps/web/app/(clinica)/sidebar.tsx) |
 | Logo: símbolo, nombre o los dos (único lugar para cambiarlo, junto con [`icon.svg`](../../apps/web/app/icon.svg)) | [`logo.tsx`](../../apps/web/components/logo.tsx) |
-| Pantallas de acceso | [`auth-shell.tsx`](../../apps/web/components/auth-shell.tsx) |
-| Marco, título y botones del registro y la configuración inicial | [`onboarding-shell.tsx`](../../apps/web/components/onboarding-shell.tsx) |
-| Opción o enlace en tarjeta | [`option-card.tsx`](../../apps/web/components/option-card.tsx) |
+| Marco y título del acceso, el registro y la configuración inicial | [`auth-shell.tsx`](../../apps/web/components/auth-shell.tsx) |
+| Botones al pie de un paso | [`step-actions.tsx`](../../apps/web/components/step-actions.tsx) |
+| Vistas previas del registro y de cada paso de la configuración inicial | [`clinic-preview.tsx`](../../apps/web/components/clinic-preview.tsx), [`setup-preview.tsx`](../../apps/web/app/bienvenida/setup-preview.tsx) |
+| Opción en tarjeta y renglón que lleva a otra pantalla | [`option-card.tsx`](../../apps/web/components/option-card.tsx) |
 | Campos y botones de un formulario de Configuración o de la configuración inicial | [`form-frame.tsx`](../../apps/web/components/form-frame.tsx) |
 | Estilo y textos de Clerk | [`clerk-theme.ts`](../../apps/web/lib/clerk-theme.ts) |
 | Menú de la configuración | [`settings-panel.tsx`](../../apps/web/app/(clinica)/configuracion/settings-panel.tsx) |

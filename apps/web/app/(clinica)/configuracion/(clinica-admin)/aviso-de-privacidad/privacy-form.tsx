@@ -44,7 +44,7 @@ export function PrivacyForm({ initial, action = savePrivacySettings, nav, notice
       <FormFrame nav={nav} errors={state.fieldErrors} actions={(
         <>
           {noticeHref && <Button asChild variant="outline"><Link href={noticeHref} target="_blank">Ver aviso</Link></Button>}
-          <Button type="submit" disabled={pending}>{pending ? 'Guardando…' : 'Guardar y publicar'}</Button>
+          <Button type="submit" disabled={pending}>{pending ? 'Guardando…' : nav ? 'Publicar y continuar' : 'Guardar y publicar'}</Button>
         </>
       )}>
         {state.formError && <Alert variant="destructive"><AlertDescription>{state.formError}</AlertDescription></Alert>}
