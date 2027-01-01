@@ -43,7 +43,9 @@ los orígenes de redirección permitidos de Clerk.
   menos de 5 segundos.
 - [`(clinica)/layout.tsx`](<../../apps/web/app/(clinica)/layout.tsx>): sin organización activa,
   redirige a [`/seleccionar-clinica`](../../apps/web/app/seleccionar-clinica/page.tsx) (componente
-  `OrganizationList` de Clerk). Con organización, llama a `GET /me`.
+  `OrganizationList` de Clerk). Con organización, llama a `GET /me`. Si responde 403,
+  [`no-access.tsx`](<../../apps/web/app/(clinica)/no-access.tsx>) dice con qué cuenta entró y deja cambiarla,
+  o activar esta clínica si la cuenta es de varias.
 - La UI oculta acciones según el rol (por ejemplo, "Dar de baja" solo para administradores), pero
   eso es solo presentación: quien decide es la API.
 
