@@ -8,12 +8,8 @@ import { initials } from '@/lib/agenda';
 import { ApiError, isRootPortal } from '@/lib/api-client';
 import { getMe } from '@/lib/session';
 import { ClinicShell } from './clinic-shell';
+import { NoAccess } from './no-access';
 import { SubscriptionNotice } from './subscription-notice';
-
-const ACCESS_ERRORS: Record<number, string> = {
-  403: 'Tu cuenta no tiene acceso a esta clínica.',
-  404: 'No encontramos esta clínica. Revisa la dirección.',
-};
 
 /** Marco de las pantallas de la clínica: exige organización activa y acceso al tenant. */
 export default async function ClinicLayout({ children }: { children: ReactNode }) {
@@ -26,10 +22,11 @@ export default async function ClinicLayout({ children }: { children: ReactNode }
   try {
     me = await getMe();
   } catch (error) {
-    if (error instanceof ApiError && ACCESS_ERRORS[error.status]) {
+    if (error instanceof ApiError && error.status === 403) return <NoAccess />;
+    if (error instanceof ApiError && error.status === 404) {
       return (
         <main className="mx-auto max-w-5xl px-4 py-6">
-          <Alert variant="destructive"><AlertDescription>{ACCESS_ERRORS[error.status]}</AlertDescription></Alert>
+          <Alert variant="destructive"><AlertDescription>No encontramos esta clínica. Revisa la dirección.</AlertDescription></Alert>
         </main>
       );
     }
