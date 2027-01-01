@@ -79,7 +79,7 @@ export function PatientPicker({ id, name, value, onChange, invalid, large }: Pro
           </div>
           {canSearchPatients(query) && (
             <ul id={listId} role="listbox" aria-label="Pacientes encontrados"
-              className="mt-2 flex flex-col divide-y rounded-lg border bg-card">
+              className="mt-2 flex flex-col divide-y rounded-lg border bg-card text-foreground">
               {searching && results.length === 0 ? (
                 <li className="px-3 py-2 text-sm text-muted-foreground">Buscando…</li>
               ) : results.length === 0 ? (

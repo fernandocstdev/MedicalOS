@@ -1,10 +1,6 @@
-import { ArrowLeftIcon } from 'lucide-react';
-import Link from 'next/link';
-import { PageHeader } from '@/components/page-header';
-import { Button } from '@/components/ui/button';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { requireArcoAdmin } from '@/lib/arco-server';
-import type { Patient } from '@/lib/patients';
+import { patientDetail, type Patient } from '@/lib/patients';
 import { ArcoRequestForm } from './arco-request-form';
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
@@ -22,20 +18,15 @@ export default async function NewArcoRequestPage(props: PageProps<'/solicitudes-
     : null;
 
   return (
-    <div className="max-w-2xl">
-      <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
-        <Link href="/solicitudes-arco"><ArrowLeftIcon /> Solicitudes ARCO</Link>
-      </Button>
-      <PageHeader
-        title="Registrar solicitud ARCO"
-        description="Anota cada solicitud que llegue al contacto de privacidad para responderla a tiempo."
-      />
+    <div className="mx-auto flex max-w-170 flex-col gap-6.5 text-sm">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Registrar solicitud ARCO</h1>
+        <p className="text-muted-foreground">Anota cada solicitud que llegue al contacto de privacidad para responderla a tiempo.</p>
+      </header>
       <ArcoRequestForm
         today={today}
-        initialPatient={patient && {
-          id: patient.id, firstName: patient.firstName, lastName: patient.lastName,
-          phone: patient.phone,
-        }}
+        initialPatient={patient && { id: patient.id, firstName: patient.firstName, lastName: patient.lastName, phone: patient.phone, detail: patientDetail(patient) }}
+        cancelHref={patient ? `/pacientes/${patient.id}` : '/solicitudes-arco'}
       />
     </div>
   );

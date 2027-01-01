@@ -68,26 +68,26 @@ export interface PatientExport {
 /** Qué hacer en MedicalOS para atender cada derecho, antes de marcar la solicitud como atendida. */
 export const ARCO_TYPE_GUIDES: Record<ArcoRequestTypeName, string> = {
   ACCESS:
-    'Entrega al titular una copia de sus datos: abre "Datos del paciente", imprímela o guárdala en PDF.',
+    'Entrega al titular una copia de sus datos: abre “Datos del paciente”, imprímela o guárdala en PDF.',
   RECTIFICATION:
-    'Corrige los datos en la ficha del paciente (Editar). La bitácora registra qué campos cambiaron.',
+    'Corrige los datos en su ficha: en “Datos”, elige “Editar”. La bitácora registra qué campos cambiaron.',
   CANCELLATION:
-    'Da de baja al paciente. Sus datos quedan bloqueados y solo se conservan los 5 años que exige la NOM-004.',
+    'Da de baja al paciente en su ficha, al final de “Datos”. Sus datos quedan bloqueados y solo se conservan los 5 años que exige la NOM-004.',
   OPPOSITION:
-    'Si se opone a recibir recordatorios o avisos, márcalo en la ficha del paciente (Editar).',
+    'Si se opone a recibir recordatorios o avisos, márcalo en su ficha: en “Datos”, elige “Editar”.',
   CONSENT_REVOCATION:
-    'Da de baja al paciente para dejar de tratar sus datos. El expediente se conserva bloqueado por la NOM-004.',
+    'Da de baja al paciente en su ficha, al final de “Datos”, para dejar de tratar sus datos. El expediente se conserva bloqueado por la NOM-004.',
 };
 
 export type DeadlineTone = 'overdue' | 'soon' | 'ok';
 
-/** Estado del plazo de una solicitud pendiente respecto a `today` (fecha local de la clínica). */
-export function deadlineOf(dueOn: string, today: string): { tone: DeadlineTone; label: string } {
+/** Estado del plazo de una solicitud pendiente respecto a `today` (fecha local de la clínica). `remaining`: días hábiles que quedan. */
+export function deadlineOf(dueOn: string, today: string): { tone: DeadlineTone; label: string; remaining: number } {
   const remaining = businessDaysBetween(today, dueOn);
-  if (remaining < 0) return { tone: 'overdue', label: 'Vencida' };
-  if (remaining === 0) return { tone: 'soon', label: 'Vence hoy' };
+  if (remaining < 0) return { tone: 'overdue', label: 'Vencida', remaining };
+  if (remaining === 0) return { tone: 'soon', label: 'Vence hoy', remaining };
   const label = `Vence en ${remaining} ${remaining === 1 ? 'día hábil' : 'días hábiles'}`;
-  return { tone: remaining <= ARCO_DUE_SOON_BUSINESS_DAYS ? 'soon' : 'ok', label };
+  return { tone: remaining <= ARCO_DUE_SOON_BUSINESS_DAYS ? 'soon' : 'ok', label, remaining };
 }
 
 export const personName = (person: Pick<Person, 'firstName' | 'lastName'>) => `${person.firstName} ${person.lastName}`;
