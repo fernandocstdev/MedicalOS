@@ -344,7 +344,8 @@ async function readActivity(db: PrismaClient, ids: string[]): Promise<Map<string
     SELECT p.id,
            greatest(
              (SELECT max(a.starts_at) FROM appointments a WHERE a.patient_id = p.id AND a.status = 'COMPLETED'),
-             (SELECT max(e.started_at) FROM encounters e JOIN patient_specialty_records r ON r.id = e.specialty_record_id WHERE r.patient_id = p.id)
+             (SELECT max(e.started_at) FROM encounters e JOIN patient_specialty_records r ON r.id = e.specialty_record_id
+              WHERE r.patient_id = p.id AND e.status <> 'CANCELLED')
            ) AS "lastVisitAt",
            EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = p.id AND a.ends_at >= now()
                    AND a.status IN ('PENDING', 'CONFIRMED', 'WAITING', 'IN_PROGRESS')) AS "hasUpcoming"

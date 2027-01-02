@@ -207,9 +207,10 @@ de stock mínimo, lotes y caducidades, e historial de movimientos.
 
 ### 11. Reportes y estadísticas — Parcial
 
-- Hecho: ingresos (por día o mes, forma de pago, profesional y concepto) y actividad (citas, consultas y
-  pacientes), por periodo, con impresión; descarga de los pagos en CSV para Excel.
-- Falta: gastos y utilidad, tasas comparadas y los reportes clínicos. Alcance completo:
+- Hecho: ingresos (por forma de pago, profesional, servicio y concepto) y actividad (citas, consultas, pacientes y
+  diagnósticos), por periodo y agrupados por día, semana o mes. Se imprimen o guardan en PDF y se descargan en Excel; los pagos,
+  uno por uno, en CSV.
+- Falta: gastos y utilidad, tasas comparadas, tratamientos y seguimiento de pacientes. Alcance completo:
 - Operativos: consultas por periodo, pacientes nuevos y recurrentes, cancelaciones, inasistencias,
   consultas por profesional y servicios más solicitados.
 - Financieros: ingresos por periodo, profesional y servicio; pagos pendientes; gastos y utilidad

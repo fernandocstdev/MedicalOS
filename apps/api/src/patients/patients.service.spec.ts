@@ -121,6 +121,8 @@ describe('PatientsService', () => {
       ['p1', 'https://archivos/foto', 'ACTIVE'], ['p2', null, 'NEW'], ['p3', null, 'INACTIVE'],
     ]);
     expect(items[0]).not.toHaveProperty('photoKey');
+    // Una consulta cancelada no es una visita
+    expect($queryRaw.mock.calls[0][0].join('?')).toContain("e.status <> 'CANCELLED'");
   });
 
   it.each([

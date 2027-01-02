@@ -5,24 +5,24 @@ import { ticksBetween } from '@/lib/chart';
 import { formatPrice, formatShortPrice } from '@/lib/services';
 import { cn } from '@/lib/utils';
 
+const NOUNS = { appointments: ['cita', 'citas'], encounters: ['consulta', 'consultas'] };
+
 interface Props {
   /** Qué muestra, para lectores de pantalla y el encabezado de la tabla */
   label: string;
-  kind:  'money' | 'appointments';
+  kind:  'money' | keyof typeof NOUNS;
   /** `when`: cómo se dice al señalarla, `el 7 dic`; `now`: el día o el mes en curso */
   bars:  { label: string; when: string; value: number; now?: boolean }[];
   /** Junto al total: `, sin canceladas` */
   note?: string;
 }
 
-const count = (value: number) => `${value.toLocaleString('es-MX')} ${value === 1 ? 'cita' : 'citas'}`;
-
 /** Barras de una sola serie. Arriba, el total o lo que se señala; un valor negativo baja de la línea base. */
 export function BarChart({ label, kind, bars, note }: Props) {
   const [hover, setHover] = useState<number | null>(null);
-  const format = kind === 'money' ? formatPrice : count;
+  const format = kind === 'money' ? formatPrice : (value: number) => `${value.toLocaleString('es-MX')} ${NOUNS[kind][value === 1 ? 0 : 1]}`;
   const values = bars.map(({ value }) => value);
-  const ticks  = ticksBetween(Math.min(...values, 0), Math.max(...values, kind === 'money' ? 100 : 2), { parts: 3, whole: kind === 'appointments' });
+  const ticks  = ticksBetween(Math.min(...values, 0), Math.max(...values, kind === 'money' ? 100 : 2), { parts: 3, whole: kind !== 'money' });
   const low    = ticks[0], high = ticks[ticks.length - 1];
   const at     = (value: number) => ((value - low) / (high - low)) * 100;
   const names  = ticks.map((tick) => (kind === 'money' ? formatShortPrice(tick) : String(tick)));

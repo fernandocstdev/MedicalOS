@@ -1,13 +1,16 @@
 import Link from 'next/link';
 import { SEGMENT, SEGMENTED } from '@/components/segmented';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { periodText, type Period } from '@/lib/reports';
+import type { ReportGroup } from '@medicalos/validations';
+import { groupsOf, periodText, type Period } from '@/lib/reports';
 import { DownloadMenu } from './download-menu';
 import { PeriodPicker } from './period-picker';
 
 interface Props {
   report:   'income' | 'activity';
   period:   Period;
+  /** Cómo van las gráficas */
+  group:    ReportGroup;
   error?:   string;
   today:    string;
   /** Contabilidad solo ve Ingresos */
@@ -17,8 +20,9 @@ interface Props {
 const PATHS = { income: '/reportes', activity: '/reportes/actividad' };
 
 /** Título con el periodo, cambio de reporte, descarga y selector de periodo. El periodo va en la URL y se conserva al cambiar de reporte. */
-export function ReportHeader({ report, period, error, today, seesActivity }: Props) {
-  const query = new URLSearchParams({ ...period }).toString();
+export function ReportHeader({ report, period, group, error, today, seesActivity }: Props) {
+  const dates = new URLSearchParams({ ...period }).toString();
+  const query = `${dates}&group=${group}`;
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3.5">
@@ -33,10 +37,10 @@ export function ReportHeader({ report, period, error, today, seesActivity }: Pro
               <Link href={`${PATHS.activity}?${query}`} aria-current={report === 'activity' ? 'page' : undefined} className={SEGMENT}>Actividad</Link>
             </nav>
           )}
-          <DownloadMenu payments={report === 'income' ? `/reportes/descargar?${query}` : undefined} />
+          <DownloadMenu excel={`/reportes/descargar/${report === 'income' ? 'ingresos' : 'actividad'}?${query}`} payments={report === 'income' ? `/reportes/descargar?${dates}` : undefined} />
         </div>
       </header>
-      <PeriodPicker key={query} path={PATHS[report]} period={period} today={today} />
+      <PeriodPicker key={query} path={PATHS[report]} period={period} group={group} groups={groupsOf(period)} today={today} />
       {error && <Alert variant="destructive"><AlertDescription>{error} Se muestra el mes en curso.</AlertDescription></Alert>}
     </>
   );
