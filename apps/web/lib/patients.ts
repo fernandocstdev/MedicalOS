@@ -1,8 +1,12 @@
-import type { PatientStatusName } from '@medicalos/types';
+import type { PatientStatusName, PatientTagColor } from '@medicalos/types';
 
 export type Sex = 'MALE' | 'FEMALE' | 'OTHER';
 
-export interface PatientTagRef { id: string; name: string }
+export interface PatientTagRef { id: string; name: string; color: PatientTagColor }
+
+export const TAG_COLOR_LABELS: Record<PatientTagColor, string> = {
+  GRAY: 'Gris', BLUE: 'Azul', TEAL: 'Turquesa', GREEN: 'Verde', YELLOW: 'Amarillo', ORANGE: 'Naranja', RED: 'Rojo', PINK: 'Rosa', PURPLE: 'Morado',
+};
 
 /** `GET /patient-tags` */
 export interface PatientTag extends PatientTagRef {

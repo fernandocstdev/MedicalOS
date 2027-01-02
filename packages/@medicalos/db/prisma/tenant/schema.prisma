@@ -41,6 +41,21 @@ enum EncounterStatus {
   DRAFT
   /// Firmada: la nota queda congelada (triggers) y solo se corrige con adendas
   SIGNED
+  /// Cancelada antes de firmarse: no cuenta en el expediente, pero se conserva y ya no cambia
+  CANCELLED
+}
+
+/// Color de una etiqueta de paciente. Mismos valores que PATIENT_TAG_COLORS en @medicalos/types
+enum PatientTagColor {
+  GRAY
+  BLUE
+  TEAL
+  GREEN
+  YELLOW
+  ORANGE
+  RED
+  PINK
+  PURPLE
 }
 
 /// Documento emitido desde una consulta
@@ -500,9 +515,10 @@ model PatientHistoryVersion {
 /// Etiqueta de la clínica para organizar pacientes. La ve todo el personal que abre fichas: no es
 /// para diagnósticos. Nombre único sin distinguir mayúsculas (índice sobre `lower(name)`).
 model PatientTag {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String   @db.VarChar(40)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id        String          @id @default(uuid()) @db.Uuid
+  name      String          @db.VarChar(40)
+  color     PatientTagColor @default(GRAY)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 
   patients Patient[]
 
@@ -687,7 +703,7 @@ model PatientSpecialtyRecord {
 model Encounter {
   id                String          @id @default(uuid()) @db.Uuid
   specialtyRecordId String          @map("specialty_record_id") @db.Uuid
-  /// Cita en la que se atiende; vacía si el paciente llegó sin cita
+  /// Cita en la que se atiende; vacía si el paciente llegó sin cita, o si se canceló (la cita se puede volver a atender)
   appointmentId     String?         @unique @map("appointment_id") @db.Uuid
   providerId        String          @map("provider_id") @db.Uuid
   branchId          String?         @map("branch_id") @db.Uuid
@@ -704,6 +720,8 @@ model Encounter {
   plan              String?         @db.VarChar(5000)
   signedAt          DateTime?       @map("signed_at") @db.Timestamptz(3)
   signedById        String?         @map("signed_by_id") @db.Uuid
+  /// Cuándo la canceló quien la atendía
+  cancelledAt       DateTime?       @map("cancelled_at") @db.Timestamptz(3)
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 

@@ -51,8 +51,8 @@ function mockDb(options: { encounter?: object | null; appointment?: object | nul
   };
   const db = {
     encounter,
-    clinicalDocument: { findMany: jest.fn().mockResolvedValue([]) },
-    dentalChartEntry: { findMany: jest.fn().mockResolvedValue([]) },
+    clinicalDocument: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
+    dentalChartEntry: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn(), deleteMany: jest.fn() },
     provider: {
       findUnique:        jest.fn().mockImplementation(({ where }) => Promise.resolve(providers[where.userId] ?? null)),
       findUniqueOrThrow: jest.fn().mockResolvedValue({ id: 'prov-doc', specialtyId: GENERAL.id, specialty: 'Medicina general' }),
@@ -192,7 +192,7 @@ describe('EncountersService: lectura', () => {
       id: 'r1', specialty: GENERAL, primaryProvider: { id: 'prov-doc', ...ana }, openedAt: NOW.toISOString(), encounterCount: 120,
       encounters: [expect.objectContaining({ id: 'e1', access: 'FULL', reason: 'Tos' })],
     }]);
-    expect(db.patientSpecialtyRecord.findMany.mock.calls[0][0].where).toEqual({ patientId: 'p1', encounters: { some: {} } });
+    expect(db.patientSpecialtyRecord.findMany.mock.calls[0][0].where).toEqual({ patientId: 'p1', encounters: { some: { status: { not: 'CANCELLED' } } } });
   });
 
   it('otro médico la lee pero no la edita', async () => {
@@ -350,6 +350,68 @@ describe('formularios por especialidad', () => {
   });
 });
 
+describe('EncountersService.cancel', () => {
+  const CANCELLED = row({ status: 'CANCELLED', cancelledAt: NOW, appointmentId: null, appointment: null });
+
+  it('el borrador se conserva cancelado y la cita queda libre para atenderse otra vez', async () => {
+    const { db, client } = mockDb();
+    await service.cancel(client, DOCTOR, 'e1', NOW);
+    expect(db.encounter.updateMany).toHaveBeenCalledWith({
+      where: { id: 'e1', status: 'DRAFT' }, data: { status: 'CANCELLED', cancelledAt: NOW, appointmentId: null },
+    });
+    expect(db.appointment.updateMany).toHaveBeenCalledWith({ where: { id: 'a1', status: 'IN_PROGRESS' }, data: { status: 'PENDING' } });
+  });
+
+  it('si el paciente ya había llegado, la cita regresa a En espera; sin cita no se toca ninguna', async () => {
+    const arrived = mockDb({ encounter: row({ appointment: { id: 'a1', startsAt: NOW, status: 'IN_PROGRESS', arrivedAt: NOW } }) });
+    await service.cancel(arrived.client, DOCTOR, 'e1', NOW);
+    expect(arrived.db.appointment.updateMany.mock.calls[0][0].data).toEqual({ status: 'WAITING' });
+    const walkIn = mockDb({ encounter: row({ appointmentId: null, appointment: null }) });
+    await service.cancel(walkIn.client, DOCTOR, 'e1', NOW);
+    expect(walkIn.db.appointment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('solo quien atiende, solo en borrador y sin documentos vigentes', async () => {
+    expect(await codeOf(service.cancel(mockDb().client, ADMIN, 'e1'))).toBe('NOT_YOUR_ENCOUNTER');
+    expect(await codeOf(service.cancel(mockDb({ encounter: row({ status: 'SIGNED', signedAt: NOW }) }).client, DOCTOR, 'e1'))).toBe('SIGNED');
+    expect(await codeOf(service.cancel(mockDb({ encounter: CANCELLED }).client, DOCTOR, 'e1'))).toBe('ENCOUNTER_CANCELLED');
+    const issued = mockDb();
+    issued.db.clinicalDocument.count.mockResolvedValue(1);
+    expect(await codeOf(service.cancel(issued.client, DOCTOR, 'e1'))).toBe('HAS_DOCUMENTS');
+    expect(issued.db.clinicalDocument.count).toHaveBeenCalledWith({ where: { encounterId: 'e1', cancelledAt: null } });
+    expect(issued.db.appointment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('si alguien la firmó a la vez, no se cancela', async () => {
+    const { db, client } = mockDb();
+    db.encounter.updateMany.mockResolvedValue({ count: 0 });
+    expect(await codeOf(service.cancel(client, DOCTOR, 'e1'))).toBe('SIGNED');
+    expect(db.appointment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('cancelada se puede leer, pero no cambiar, firmar ni corregir', async () => {
+    await expect(service.get(mockDb({ encounter: CANCELLED }).client, DOCTOR, 'e1')).resolves.toMatchObject({
+      status: 'CANCELLED', cancelledAt: NOW.toISOString(), can: { edit: false, recordVitals: false, amend: false },
+    });
+    const client = () => mockDb({ encounter: CANCELLED }).client;
+    expect(await codeOf(service.update(client(), DOCTOR, 'e1', { plan: 'x' }))).toBe('ENCOUNTER_CANCELLED');
+    expect(await codeOf(service.sign(client(), DOCTOR, 'e1'))).toBe('ENCOUNTER_CANCELLED');
+    expect(await codeOf(service.addVitalSigns(client(), DOCTOR, 'e1', {} as never))).toBe('ENCOUNTER_CANCELLED');
+    expect(await codeOf(service.addAddendum(client(), DOCTOR, 'e1', { reason: 'x', content: 'x' }))).toBe('NOT_SIGNED');
+  });
+
+  it('ya no cuenta en el expediente ni en los pacientes recientes', async () => {
+    const { db, client } = mockDb();
+    await service.listByPatient(client, DOCTOR, 'p1');
+    await service.recentPatients(client, DOCTOR);
+    const active = { status: { not: 'CANCELLED' } };
+    expect(db.patientSpecialtyRecord.findMany.mock.calls[0][0]).toMatchObject({
+      where: { encounters: { some: active } }, include: { encounters: { where: active }, _count: { select: { encounters: { where: active } } } },
+    });
+    expect(db.encounter.findMany.mock.calls[0][0].where).toMatchObject(active);
+  });
+});
+
 describe('recentPatients', () => {
   const seen = (id: string, startedAt: string) => ({
     startedAt: new Date(startedAt), specialtyRecord: { patient: { id, firstName: id, lastName: 'Paz' } },
@@ -406,7 +468,7 @@ const ALL_ROLES: UserRoleName[] = ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'AS
 const ALLOWED = {
   listByPatient: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'], open: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'], get: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'],
   addVitalSigns: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'], removeVitalSigns: ['CLINIC_ADMIN', 'DOCTOR', 'NURSE'],
-  recentPatients: ['CLINIC_ADMIN', 'DOCTOR'], frequentDiagnoses: ['CLINIC_ADMIN', 'DOCTOR'], update: ['CLINIC_ADMIN', 'DOCTOR'], sign: ['CLINIC_ADMIN', 'DOCTOR'], addAddendum: ['CLINIC_ADMIN', 'DOCTOR'],
+  recentPatients: ['CLINIC_ADMIN', 'DOCTOR'], frequentDiagnoses: ['CLINIC_ADMIN', 'DOCTOR'], update: ['CLINIC_ADMIN', 'DOCTOR'], sign: ['CLINIC_ADMIN', 'DOCTOR'], cancel: ['CLINIC_ADMIN', 'DOCTOR'], addAddendum: ['CLINIC_ADMIN', 'DOCTOR'],
 } satisfies Record<string, UserRoleName[]>;
 
 describe('EncountersController: permisos por rol', () => {

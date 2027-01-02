@@ -47,6 +47,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
   const timeZone = me.tenant.timezone;
   const { patient, provider, specialty, note, can } = encounter;
   const issues = provider.id === me.user.providerId;
+  const cancelled = encounter.status === 'CANCELLED';
   const closes = issues && encounter.status === 'SIGNED';
   const [medical, documents, files, frequent, templates, studies, appointments] = await Promise.all([
     apiFetch<MedicalRecord>(`/patients/${patient.id}/medical`),
@@ -82,7 +83,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
       {specialty.confidential && <ConfidentialChip />}
     </div>
   );
-  const issue = note && issues && <Button asChild variant="outline"><Link href={`/consultas/${encounter.id}/documentos/nuevo`}>Emitir<span className="max-sm:sr-only"> documento</span></Link></Button>;
+  const issue = note && issues && !cancelled && <Button asChild variant="outline"><Link href={`/consultas/${encounter.id}/documentos/nuevo`}>Emitir<span className="max-sm:sr-only"> documento</span></Link></Button>;
   const chart = encounter.dentalChart && (
     <OdontogramCard encounterId={encounter.id} chart={encounter.dentalChart} canEdit={can.edit}
       initialView={defaultDentition(patient.dateOfBirth, encounter.date, encounter.dentalChart.entries)} />
@@ -113,7 +114,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
         </Section>
       )}
       {note && <Section title="Documentos emitidos"><DocumentList documents={documents} timeZone={timeZone} /></Section>}
-      <EncounterFilesCard patientId={patient.id} encounter={encounter} dental={isDentalSpecialty(specialty.name)} timeZone={timeZone}
+      <EncounterFilesCard patientId={patient.id} encounter={encounter} dental={isDentalSpecialty(specialty.name)} canAdd={!cancelled} timeZone={timeZone}
         files={files.filter((file) => file.encounter?.id === encounter.id)}
         unplaced={files.filter((file) => !file.encounter && isClinicalFile(file.category))} />
     </>
@@ -121,7 +122,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
 
   if (note && can.edit) {
     return (
-      <NoteForm encounterId={encounter.id} note={note} form={encounter.form} specialty={specialty.name} frequent={frequent} templates={templates}
+      <NoteForm encounterId={encounter.id} patientId={patient.id} appointmentId={encounter.appointment?.id ?? null} note={note} form={encounter.form} specialty={specialty.name} frequent={frequent} templates={templates}
         previous={byline} timeZone={timeZone} identity={identity} actions={issue} about={about} chart={chart} after={after} aside={aside} />
     );
   }
@@ -149,6 +150,7 @@ export default async function EncounterPage(props: PageProps<'/consultas/[id]'>)
       )}
       <div className="flex flex-col gap-4.5">
         {about}
+        {encounter.cancelledAt && <p>Se canceló el {formatDateTime(encounter.cancelledAt, timeZone)}, antes de firmarse. No forma parte del expediente.</p>}
         {note
           ? <ReadOnlyNote note={note} form={encounter.form} specialty={specialty.name} chart={chart} />
           : <p className="text-muted-foreground">La nota de la consulta solo la ven el médico y el administrador.</p>}

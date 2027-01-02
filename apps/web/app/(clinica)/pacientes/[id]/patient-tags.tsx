@@ -4,7 +4,7 @@ import { CheckIcon, TagIcon } from 'lucide-react';
 import Link from 'next/link';
 import { DropdownMenu } from 'radix-ui';
 import { useState, useTransition } from 'react';
-import { TagChip } from '@/components/tag-chip';
+import { TagChip, TagDot } from '@/components/tag-chip';
 import { Button } from '@/components/ui/button';
 import type { PatientTagRef } from '@/lib/patients';
 import { setPatientTags } from '../actions';
@@ -38,7 +38,7 @@ export function PatientTags({ patientId, tags, catalog, canManage }: Props) {
   if (catalog.length === 0 && !canManage) return null;
   return (
     <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
-      {catalog.filter((tag) => selected.includes(tag.id)).map((tag) => <TagChip key={tag.id} name={tag.name} />)}
+      {catalog.filter((tag) => selected.includes(tag.id)).map((tag) => <TagChip key={tag.id} name={tag.name} color={tag.color} />)}
       {catalog.length === 0 ? (
         <Button asChild variant="ghost" size="sm"><Link href="/configuracion/etiquetas"><TagIcon /> Crear etiquetas</Link></Button>
       ) : (
@@ -58,6 +58,7 @@ export function PatientTags({ patientId, tags, catalog, canManage }: Props) {
                   <span className="flex size-4 shrink-0 items-center justify-center rounded-sm border border-muted-foreground/60">
                     <DropdownMenu.ItemIndicator><CheckIcon aria-hidden className="size-3.5 text-primary" /></DropdownMenu.ItemIndicator>
                   </span>
+                  <TagDot color={tag.color} />
                   <span className="min-w-0 truncate">{tag.name}</span>
                 </DropdownMenu.CheckboxItem>
               ))}

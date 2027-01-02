@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState, useTransition } from 'react';
+import { useEffect, useId, useState, useTransition, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -17,10 +17,14 @@ interface Props {
   onClose:      () => void;
   /** `id` del botón que lo abrió: el foco regresa ahí */
   returnTo:     string;
+  /** Algo más que se guarda con el nombre, debajo del campo */
+  children?:    ReactNode;
+  /** Cambió lo de `children`: se guarda aunque el nombre sea el mismo */
+  changed?:     boolean;
 }
 
 /** Un nombre que se agrega o se cambia en su propio renglón. Escape cancela. */
-export function NameEditor({ label, initial = '', maxLength, placeholder, submit, onSave, onClose, returnTo }: Props) {
+export function NameEditor({ label, initial = '', maxLength, placeholder, submit, onSave, onClose, returnTo, children, changed = false }: Props) {
   const id = useId();
   const [name, setName]   = useState(initial);
   const [error, setError] = useState<string>();
@@ -32,7 +36,7 @@ export function NameEditor({ label, initial = '', maxLength, placeholder, submit
     <form noValidate className="flex flex-col gap-1.5" onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}
       onSubmit={(event) => {
         event.preventDefault();
-        if (name.trim() === initial && initial) return onClose();
+        if (name.trim() === initial && initial && !changed) return onClose();
         startTransition(async () => {
           const result = await onSave(name);
           setError(result.error);
@@ -48,6 +52,7 @@ export function NameEditor({ label, initial = '', maxLength, placeholder, submit
         <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>Cancelar</Button>
       </div>
       {error && <FieldError id={id}>{error}</FieldError>}
+      {children}
     </form>
   );
 }

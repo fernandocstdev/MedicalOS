@@ -7,6 +7,7 @@ import { Popover } from 'radix-ui';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PatientStatusChip } from '@/components/patient-status';
 import { PersonAvatar } from '@/components/person-avatar';
+import { TagChip, TagDot } from '@/components/tag-chip';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -131,6 +132,8 @@ export function PatientsPanel({ initial, tags, canOpenRecords, children }: Props
   );
 }
 
+/** Etiquetas que caben en un renglón; las demás se ven en la ficha */
+const ROW_TAGS = 2;
 const ROW = 'flex items-center gap-3 rounded-xl px-2.5 py-2';
 
 function Row({ row }: { row: PatientRow }) {
@@ -139,7 +142,11 @@ function Row({ row }: { row: PatientRow }) {
       <PersonAvatar photoUrl={row.photoUrl} initials={row.initials} className="size-8 bg-secondary text-xs" />
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 font-medium wrap-anywhere">{row.name}</span>
-        <span className="block text-xs text-muted-foreground">{row.about}</span>
+        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+          <span className="mr-1 shrink-0">{row.about}</span>
+          {row.tags.slice(0, ROW_TAGS).map((tag, index) => <TagChip key={tag.id} name={tag.name} color={tag.color} className={cn('px-1.5 py-0', index === 0 ? 'min-w-0' : 'max-w-20 shrink-0')} />)}
+          {row.tags.length > ROW_TAGS && <span className="shrink-0"><span aria-hidden>+{row.tags.length - ROW_TAGS}</span><span className="sr-only">y {row.tags.length - ROW_TAGS} etiquetas más</span></span>}
+        </span>
       </span>
       {row.phone && <span className="shrink-0 text-muted-foreground tabular-nums">{row.phone}</span>}
       {/* Casi todos están activos: solo se marca lo que se sale de lo común */}
@@ -177,6 +184,7 @@ function Filters({ params, tags }: { params: URLSearchParams; tags: PatientTagRe
     registeredTo:   (value) => `Hasta ${formatDate(value)}`,
   };
   const applied = PATIENT_FILTERS.flatMap((name) => { const value = params.get(name); return value ? [{ name, value }] : []; });
+  const appliedTag = tags.find((tag) => tag.id === params.get('tagId'));
   const field   = (name: PatientFilter) => ({
     id: name, value: params.get(name) ?? '',
     onChange: ({ target }: { target: { value: string } }) => updateList({ [name]: target.value }),
@@ -232,6 +240,7 @@ function Filters({ params, tags }: { params: URLSearchParams; tags: PatientTagRe
           {applied.map(({ name, value }) => (
             <button key={name} type="button" aria-label={`Quitar filtro: ${labels[name](value)}`} onClick={() => updateList({ [name]: '' })}
               className="flex h-7 max-w-full items-center gap-1.5 rounded-lg bg-secondary pr-2 pl-2.5 text-xs font-medium text-accent-foreground outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-9">
+              {name === 'tagId' && appliedTag && <TagDot color={appliedTag.color} />}
               <span className="truncate">{labels[name](value)}</span><XIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
             </button>
           ))}

@@ -139,7 +139,7 @@ Validaciones en [`patient.ts`](../../packages/@medicalos/validations/src/patient
 | `maritalStatus` | enum \| null | `SINGLE`, `MARRIED`, `COHABITING`, `DIVORCED`, `WIDOWED` |
 | `emergencyContact` | objeto | `{ name, relationship, phone }`, cada uno string \| null. Para escribir se envían `emergencyContactName` (200), `emergencyContactRelationship` (50) y `emergencyContactPhone` (10 dígitos) |
 | `allergyStatus` | `HAS` \| `NONE` \| `UNKNOWN` | Alerta para todo el personal: tiene alergias, las niega o no se ha preguntado. El detalle está en `/medical` |
-| `tags` | `{ id, name }[]` | Etiquetas. Para escribir se envía `tagIds` (`PATCH`) |
+| `tags` | `{ id, name, color }[]` | Etiquetas. Para escribir se envía `tagIds` (`PATCH`) |
 | `createdAt`, `updatedAt` | ISO 8601 | |
 
 En campos opcionales, `""` equivale a `null`.
@@ -272,11 +272,12 @@ Catálogo de la clínica para organizar pacientes. No son información médica: 
 
 | Ruta | Cuerpo | Roles | Auditoría |
 |---|---|---|---|
-| `GET /patient-tags` | — `{ id, name, patients }[]`, con los pacientes activos que la tienen | Todos salvo Contador | — |
-| `POST /patient-tags` | `name` (40) | Admin | `patient-tag.create` |
-| `PATCH /patient-tags/:id` | `name` (40) | Admin | `patient-tag.update` |
+| `GET /patient-tags` | — `{ id, name, color, patients }[]`, con los pacientes activos que la tienen | Todos salvo Contador | — |
+| `POST /patient-tags` | `name` (40) y `color` (`GRAY` si no se envía) | Admin | `patient-tag.create` |
+| `PATCH /patient-tags/:id` | `name`, `color` o los dos | Admin | `patient-tag.update` |
 | `DELETE /patient-tags/:id` | — La quita de todos los pacientes | Admin | `patient-tag.delete` |
 
+`color` es uno de `GRAY`, `BLUE`, `TEAL`, `GREEN`, `YELLOW`, `ORANGE`, `RED`, `PINK`, `PURPLE`.
 409 `NAME_TAKEN` si el nombre ya existe (sin distinguir mayúsculas); 404 si la etiqueta ya no existe.
 
 ### Archivos: `/patients/:id/files` y `/patients/:id/photo`
@@ -665,6 +666,7 @@ completa, salvo la lista y la evolución.
 | `GET /encounters/:id` | — `note` y `form` son `null` para Enfermería | `encounter.read` |
 | `PATCH /encounters/:id` | `reason` (500), `currentIllness`, `physicalExam`, `plan` (5000), `prognosis` (1000), `diagnoses` (reemplaza la lista: `description`, `cie10Code` opcional, `isPrimary`), `form` (solo las claves que cambiaron; vacío o `null` borra) | `encounter.update` |
 | `POST /encounters/:id/signature` | — Exige motivo, padecimiento, plan y un diagnóstico. Completa la cita si estaba en consulta | `encounter.sign` |
+| `POST /encounters/:id/cancellation` | — Solo un borrador y solo quien lo atiende; no se puede deshacer. Deshace lo que registró en el odontograma y regresa la cita a `WAITING`, o a `PENDING` si no tiene hora de llegada | `encounter.cancel` |
 | `POST /encounters/:id/vital-signs` | `weightKg`, `heightCm`, `systolic` y `diastolic` (juntas), `heartRate`, `respiratoryRate`, `temperatureC`, `spo2`, `glucose`; al menos uno | `encounter.vitals.add` |
 | `DELETE /encounters/:id/vital-signs/:vitalSignsId` | — Antes de firmar | `encounter.vitals.remove` |
 | `POST /encounters/:id/addenda` | `reason` (300), `content` (5000). Solo firmadas | `encounter.addendum.add` |
@@ -687,7 +689,11 @@ secciones y campos de la versión con que se abrió la consulta
 ([`form.ts`](../../packages/@medicalos/validations/src/form.ts)) y `data`, las respuestas por clave. Un valor inválido
 o una clave que no es de esa versión da 400 con `path: "form.<clave>"`. Todos los campos son opcionales.
 
-Errores con `code`: 409 `APPOINTMENT_CLOSED`, `SIGNED`, `NOT_SIGNED`, `INCOMPLETE` (con `missing`); 403
+`status` es `DRAFT`, `SIGNED` o `CANCELLED`, con su fecha en `cancelledAt`. Las canceladas no salen en el historial, la
+evolución, los resúmenes ni los reportes; se leen con `GET /encounters/:id` y van, marcadas, en la copia de datos (ARCO).
+
+Errores con `code`: 409 `APPOINTMENT_CLOSED`, `SIGNED`, `NOT_SIGNED`, `INCOMPLETE` (con `missing`), `ENCOUNTER_CANCELLED`
+(cualquier cambio a una cancelada, también sus archivos y documentos) y `HAS_DOCUMENTS` (cancelar con documentos vigentes); 403
 `NO_PROVIDER_PROFILE`, `NOT_YOUR_ENCOUNTER`, `CONFIDENTIAL`.
 
 ### Plantillas de nota

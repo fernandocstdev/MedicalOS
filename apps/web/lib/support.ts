@@ -155,7 +155,7 @@ const FAQ: FaqTopic<FaqEntry>[] = [
       },
       {
         question: '¿Cómo encuentro a un paciente?',
-        answer: ['Búscalo por nombre, teléfono, correo, CURP o número de expediente, con “Buscar” o en la lista de Pacientes. En el ícono de filtros de la lista también puedes filtrar por sexo y fecha de registro y, si abres fichas, por etiqueta.'],
+        answer: ['Búscalo por nombre, teléfono, correo, CURP o número de expediente, con “Buscar” o en la lista de Pacientes. En el ícono de filtros de la lista también puedes filtrar por sexo y fecha de registro y, si abres fichas, por etiqueta. Cada etiqueta lleva el color que elige un administrador en Configuración > Etiquetas.'],
         link: { href: '/pacientes', label: 'Ir a Pacientes' },
         keywords: 'buscar filtrar lista',
       },
@@ -216,15 +216,24 @@ const FAQ: FaqTopic<FaqEntry>[] = [
         keywords: 'autoguardado perder borrador',
       },
       {
-        question: '¿Qué pasa al firmar una consulta?',
+        question: '¿Cómo completo una consulta?',
         roles: ENCOUNTER_WRITE_ROLES,
-        answer: ['Con “Firmar consulta”, la cita queda como Completada y ya no se pueden cambiar la nota, el formulario, los diagnósticos ni los signos vitales. Sí puedes seguir emitiendo documentos.'],
-        keywords: 'terminar finalizar cerrar firma',
+        answer: ['Con “Completar consulta”, arriba o al final de la nota, donde también se lee qué falta. Se firma con tu nombre, la cita queda como Completada y ya no se pueden cambiar la nota, el formulario, los diagnósticos ni los signos vitales. Sí puedes seguir emitiendo documentos.'],
+        keywords: 'terminar finalizar cerrar firma firmar',
+      },
+      {
+        question: '¿Cómo cancelo una consulta que abrí por error?',
+        roles: ENCOUNTER_WRITE_ROLES,
+        answer: [
+          'Mientras sea borrador, elige “Cancelar consulta”, al final de la nota o en el ícono de arriba. Sale del expediente y la cita se puede volver a atender. Solo puede hacerlo quien la atiende.',
+          'Si ya emitiste documentos, cancélalos primero. Una consulta ya completada no se cancela: se corrige con una adenda.',
+        ],
+        keywords: 'eliminar borrar quitar descartar borrador equivocación',
       },
       {
         question: '¿Cómo agendo la siguiente cita al terminar?',
         roles: ENCOUNTER_WRITE_ROLES,
-        answer: ['Después de firmar, elige “Agendar siguiente cita” en la misma consulta. Ya lleva al paciente, a ti como médico y el servicio de la cita: solo elige fecha y horario. Si ya tiene otra cita contigo, ahí aparece cuándo es.'],
+        answer: ['Después de completarla, elige “Agendar siguiente cita” en la misma consulta. Ya lleva al paciente, a ti como médico y el servicio de la cita: solo elige fecha y horario. Si ya tiene otra cita contigo, ahí aparece cuándo es.'],
         keywords: 'seguimiento próxima control revisión programar',
       },
       {

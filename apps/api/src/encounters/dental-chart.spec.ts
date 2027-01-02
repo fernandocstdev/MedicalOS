@@ -26,7 +26,8 @@ function matches(row: Record<string, unknown>, where: Record<string, unknown>): 
     if (key === 'OR') return (expected as Record<string, unknown>[]).some((item) => matches(row, item));
     const value = row[key];
     if (expected === null || typeof expected !== 'object') return value === expected;
-    const { in: list, lte, gt } = expected as { in?: unknown[]; lte?: Date; gt?: Date };
+    const { in: list, lte, gt, not } = expected as { in?: unknown[]; lte?: Date; gt?: Date; not?: unknown };
+    if (not !== undefined) return value !== not;
     if (list) return list.includes(value);
     return value !== null && (lte ? (value as Date) <= lte : (value as Date) > gt!);
   });
@@ -44,13 +45,14 @@ function setup(seed: Entry[] = [], { specialty = 'Odontología', status = 'DRAFT
     patient:   { findFirst: jest.fn().mockResolvedValue({ id: 'p1' }) },
     provider:  { findUnique: jest.fn().mockResolvedValue({ id: 'prov-doc', specialtyId: 'sp' }) },
     encounter: { findFirst: jest.fn().mockResolvedValue(encounter), findMany: jest.fn().mockResolvedValue([encounter]), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-    clinicalDocument: { findMany: jest.fn().mockResolvedValue([]) },
+    clinicalDocument: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
     dentalChartEntry: {
       findMany:   jest.fn(async ({ where }) => rows.filter((row) => matches(row, where)).map((row) => ({ ...row }))),
       findFirst:  jest.fn(async ({ where }) => rows.find((row) => matches(row, where)) ?? null),
       createMany: jest.fn(async ({ data }) => { rows.push(...data.map((item: Entry) => ({ ...entry(item.id), ...item }))); }),
       updateMany: jest.fn(async ({ where, data }) => { const found = rows.filter((row) => matches(row, where)); found.forEach((row) => Object.assign(row, data)); return { count: found.length }; }),
       delete:     jest.fn(async ({ where }) => { rows = rows.filter((row) => row.id !== where.id); }),
+      deleteMany: jest.fn(async ({ where }) => { rows = rows.filter((row) => !matches(row, where)); }),
     },
     $transaction: jest.fn(),
   };
@@ -196,4 +198,37 @@ it('DentalChartController: solo médicos y administradores', () => {
     for (const role of ['DOCTOR', 'CLINIC_ADMIN']) expect(guard.canActivate(ctx(role))).toBe(true);
     for (const role of ['NURSE', 'RECEPTIONIST', 'ASSISTANT', 'ACCOUNTANT']) expect(() => guard.canActivate(ctx(role))).toThrow(ForbiddenException);
   }
+});
+
+describe('al cancelar la consulta', () => {
+  const cancel = (client: PrismaClient) => new EncountersService().cancel(client, DENTIST, 'e1');
+
+  it('quita lo que registró y devuelve lo que había cerrado, aunque fuera en cadena', async () => {
+    const chart = setup([
+      entry('caries', { condition: 'CARIES', surface: 'OCCLUSAL' }),
+      entry('sana', { tooth: 21, condition: 'FRACTURE' }),
+    ]);
+    const before = chart.open();
+    await chart.add({ condition: 'RESTORATION', status: 'DONE', surfaces: ['OCCLUSAL'] });
+    await chart.add({ condition: 'EXTRACTION', status: 'DONE' });
+    await chart.service.close(chart.client, DENTIST, 'e1', 'sana');
+    expect(chart.open()).not.toEqual(before);
+    await cancel(chart.client);
+    expect(chart.open()).toEqual(before);
+    expect(chart.rows().every((row) => row.encounterId === 'anterior' && !row.closedByEntryId)).toBe(true);
+  });
+
+  it('respeta lo que otra consulta cambió después', async () => {
+    const chart = setup([
+      entry('caries', { condition: 'CARIES', surface: 'OCCLUSAL', closedAt: BEFORE, closedEncounterId: 'e1', closedByEntryId: 'resina' }),
+      entry('resina', { encounterId: 'e1', condition: 'RESTORATION', surface: 'OCCLUSAL', closedAt: BEFORE, closedEncounterId: 'otra', closedByEntryId: 'corona' }),
+      entry('corona', { encounterId: 'otra' }),
+      // La cerró a mano esta consulta y otra la volvió a registrar
+      entry('vieja', { tooth: 21, condition: 'FRACTURE', closedAt: BEFORE, closedEncounterId: 'e1' }),
+      entry('nueva', { tooth: 21, condition: 'FRACTURE', encounterId: 'otra' }),
+    ]);
+    const before = JSON.stringify(chart.rows());
+    await cancel(chart.client);
+    expect(JSON.stringify(chart.rows())).toBe(before);
+  });
 });

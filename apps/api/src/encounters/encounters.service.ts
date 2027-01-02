@@ -3,18 +3,20 @@ import { Prisma, type PrismaClient, type User } from '@medicalos/db';
 import type { CreateAddendumInput, CreateVitalSignsInput, FormAnswers, OpenEncounterInput, UpdateEncounterInput } from '@medicalos/validations';
 import { resolveSpecialtyId } from '../agenda/specialties';
 import { normalizeSearch } from '../patients/patients.service';
-import { encounterDentalChart } from './dental-chart';
+import { discardDentalEntries, encounterDentalChart } from './dental-chart';
 import { encounterAccess, readableConfidentiality, viewerOf, type Viewer } from './encounter-access';
 import {
-  accessTo, canAmend, ENCOUNTER_DETAIL_INCLUDE, ENCOUNTER_INCLUDE, toDetail, toForm, toSummary,
+  accessTo, canAmend, ENCOUNTER_DETAIL_INCLUDE, ENCOUNTER_INCLUDE, NOT_CANCELLED, toDetail, toForm, toSummary,
   type EncounterDetailRow, type EncounterDto, type PreviousEncounterDto, type SpecialtyRecordDto,
 } from './encounter-dto';
-import { applyFormChanges, attachForm, parseFormChanges } from './encounter-forms';
+import { applyFormChanges, attachForm, isDuplicate, parseFormChanges } from './encounter-forms';
 
 /**
  * Por qué no se pudo, para que el web muestre un mensaje claro.
  * - APPOINTMENT_CLOSED: la cita está cancelada o el paciente no asistió
  * - SIGNED: la consulta ya está firmada
+ * - ENCOUNTER_CANCELLED: la consulta se canceló y ya no cambia
+ * - HAS_DOCUMENTS: no se cancela con documentos vigentes; antes hay que cancelarlos
  * - NOT_SIGNED: solo una consulta firmada lleva adendas o se imprime
  * - INCOMPLETE: faltan datos obligatorios para firmar (`missing`)
  * - BRANCH_REQUIRED: hay que elegir con qué domicilio se emite el documento
@@ -29,7 +31,7 @@ import { applyFormChanges, attachForm, parseFormChanges } from './encounter-form
  * - NO_PROVIDER_PROFILE / NOT_YOUR_ENCOUNTER / CONFIDENTIAL: permisos (403)
  */
 export type EncounterErrorCode =
-  | 'APPOINTMENT_CLOSED' | 'SIGNED' | 'NOT_SIGNED' | 'INCOMPLETE'
+  | 'APPOINTMENT_CLOSED' | 'SIGNED' | 'NOT_SIGNED' | 'INCOMPLETE' | 'ENCOUNTER_CANCELLED' | 'HAS_DOCUMENTS'
   | 'BRANCH_REQUIRED' | 'ALREADY_CANCELLED' | 'NOT_CONSENT' | 'FILE_NOT_AVAILABLE'
   | 'NOT_STUDY_ORDER' | 'UNKNOWN_STUDY' | 'NOTHING_PENDING'
   | 'TOOTH_STATE' | 'ALREADY_RECORDED' | 'LATER_CHANGES' | 'OTHER_ENCOUNTER' | 'NOT_DENTAL'
@@ -69,12 +71,12 @@ export class EncountersService {
     const [viewer, records] = await Promise.all([
       viewerOf(db, user),
       db.patientSpecialtyRecord.findMany({
-        where:   { patientId, encounters: { some: {} } },
+        where:   { patientId, encounters: { some: NOT_CANCELLED } },
         include: {
           specialty:       { select: { id: true, name: true, confidential: true } },
           primaryProvider: { select: { id: true, user: { select: { firstName: true, lastName: true } } } },
-          encounters:      { include: ENCOUNTER_INCLUDE, orderBy: { createdAt: 'desc' }, take: RECORD_LIMIT },
-          _count:          { select: { encounters: true } },
+          encounters:      { where: NOT_CANCELLED, include: ENCOUNTER_INCLUDE, orderBy: { createdAt: 'desc' }, take: RECORD_LIMIT },
+          _count:          { select: { encounters: { where: NOT_CANCELLED } } },
         },
         orderBy: { specialty: { name: 'asc' } },
       }),
@@ -105,7 +107,7 @@ export class EncountersService {
     const { provider } = await viewerOf(db, user);
     if (!provider) return [];
     const rows = await db.encounter.findMany({
-      where:   { providerId: provider.id, startedAt: { not: null }, specialtyRecord: { patient: { deletedAt: null } } },
+      where:   { ...NOT_CANCELLED, providerId: provider.id, startedAt: { not: null }, specialtyRecord: { patient: { deletedAt: null } } },
       select:  { startedAt: true, specialtyRecord: { select: { patient: { select: { id: true, firstName: true, lastName: true } } } } },
       orderBy: { startedAt: 'desc' }, take: RECENT_SCAN,
     });
@@ -145,7 +147,7 @@ export class EncountersService {
     const { viewer, row } = await this.load(db, user, id);
     const detail = toDetail(viewer, row);
     const [dentalChart, previous] = await Promise.all([
-      detail.access === 'FULL' ? encounterDentalChart(db, row) : null,
+      detail.access === 'FULL' && row.status !== 'CANCELLED' ? encounterDentalChart(db, row) : null,
       detail.can.edit ? this.previousOf(db, viewer, row) : null,
     ]);
     return { ...detail, dentalChart, previous };
@@ -302,6 +304,36 @@ export class EncountersService {
     return this.get(db, user, id);
   }
 
+  /**
+   * Cancela un borrador, p. ej. el que se abrió por error. Lo capturado se conserva sin contar en el expediente; lo que
+   * hizo en el odontograma se deshace y la cita queda libre para atenderse otra vez.
+   */
+  async cancel(db: PrismaClient, user: Actor, id: string, now = new Date()): Promise<EncounterDto> {
+    const { row } = await this.loadEditable(db, user, id);
+    try {
+      await db.$transaction(async (tx) => {
+        // Primero la consulta: bloquea su renglón y nadie le emite un documento ni la firma a medias
+        const { count } = await tx.encounter.updateMany({
+          where: { id, status: 'DRAFT' }, data: { status: 'CANCELLED', cancelledAt: now, appointmentId: null },
+        });
+        if (count === 0) throw conflict('SIGNED', 'The encounter is no longer a draft');
+        if (await tx.clinicalDocument.count({ where: { encounterId: id, cancelledAt: null } }) > 0) {
+          throw conflict('HAS_DOCUMENTS', 'It has documents in force');
+        }
+        await discardDentalEntries(tx, id);
+        if (row.appointmentId) {
+          await tx.appointment.updateMany({
+            where: { id: row.appointmentId, status: 'IN_PROGRESS' }, data: { status: row.appointment?.arrivedAt ? 'WAITING' : 'PENDING' },
+          });
+        }
+      });
+    } catch (error) {
+      if (isDuplicate(error)) throw conflict('LATER_CHANGES', 'The chart changed');
+      throw error;
+    }
+    return this.get(db, user, id);
+  }
+
   async addVitalSigns(db: PrismaClient, user: Actor, id: string, input: CreateVitalSignsInput): Promise<EncounterDto> {
     await this.loadDraft(db, user, id);
     await db.vitalSigns.create({ data: { ...input, encounterId: id, recordedById: user.id } });
@@ -337,15 +369,15 @@ export class EncountersService {
 
   private async loadDraft(db: PrismaClient, user: Actor, id: string) {
     const loaded = await this.load(db, user, id);
-    if (loaded.row.status !== 'DRAFT') throw conflict('SIGNED', 'The encounter is already signed');
+    requireDraft(loaded.row);
     return loaded;
   }
 
-  /** La consulta, si quien pregunta la atiende y aún no está firmada. */
+  /** La consulta, si quien pregunta la atiende y sigue en borrador. */
   async loadEditable(db: PrismaClient, user: Actor, id: string) {
     const loaded = await this.load(db, user, id);
     if (loaded.viewer.provider?.id !== loaded.row.providerId) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only the treating provider can edit it');
-    if (loaded.row.status !== 'DRAFT') throw conflict('SIGNED', 'The encounter is already signed');
+    requireDraft(loaded.row);
     return loaded;
   }
 
@@ -353,4 +385,9 @@ export class EncountersService {
     const patient = await db.patient.findFirst({ where: { id: patientId, deletedAt: null }, select: { id: true } });
     if (!patient) throw new NotFoundException('Patient not found');
   }
+}
+
+function requireDraft({ status }: Pick<EncounterDetailRow, 'status'>): void {
+  if (status === 'CANCELLED') throw conflict('ENCOUNTER_CANCELLED', 'The encounter was cancelled');
+  if (status !== 'DRAFT') throw conflict('SIGNED', 'The encounter is already signed');
 }

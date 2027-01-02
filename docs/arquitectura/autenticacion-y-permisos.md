@@ -206,6 +206,8 @@ El rol solo abre la puerta; qué se lee o edita se decide por consulta
 | Otro médico, Administrador | Lee | Solo que existe |
 | Enfermería | Signos vitales, antes de firmar | Solo que existe |
 
+Un borrador solo lo cancela quien lo atiende. Cancelado, se lee con las mismas reglas y nadie lo cambia.
+
 El odontograma lo leen Médico y Administrador, y lo cambia quien atiende una consulta dental antes de firmarla.
 
 La evolución sigue la misma tabla: Enfermería ve las gráficas de signos vitales y no las del formulario, y lo medido en

@@ -96,11 +96,15 @@ export const listPatientsQuerySchema = z.object({
 });
 
 /** Etiqueta de la clínica (catálogo). */
-export const patientTagSchema = z.object({
-  name: z.string().trim().min(1, 'Escribe el nombre').max(40, 'Máximo 40 caracteres').transform((value) => value.replace(/\s+/g, ' ')),
-}).strict();
+const tagNameSchema  = z.string().trim().min(1, 'Escribe el nombre').max(40, 'Máximo 40 caracteres').transform((value) => value.replace(/\s+/g, ' '));
+/** Los mismos que `PATIENT_TAG_COLORS` de @medicalos/types */
+const tagColorSchema = z.enum(['GRAY', 'BLUE', 'TEAL', 'GREEN', 'YELLOW', 'ORANGE', 'RED', 'PINK', 'PURPLE'], { message: 'Elige un color' });
+export const patientTagSchema = z.object({ name: tagNameSchema, color: tagColorSchema.default('GRAY') }).strict();
+/** Solo cambia lo que se envía. */
+export const updatePatientTagSchema = z.object({ name: tagNameSchema.optional(), color: tagColorSchema.optional() }).strict();
 
 export type CreatePatientInput = z.infer<typeof createPatientSchema>;
 export type UpdatePatientInput = z.infer<typeof updatePatientSchema>;
 export type PatientTagInput    = z.infer<typeof patientTagSchema>;
+export type UpdatePatientTagInput = z.infer<typeof updatePatientTagSchema>;
 export type ListPatientsQuery  = z.infer<typeof listPatientsQuerySchema>;

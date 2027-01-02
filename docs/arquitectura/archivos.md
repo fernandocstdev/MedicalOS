@@ -73,6 +73,7 @@ la pieza, y el archivo aparece en su historia del odontograma.
 - Los agrega, liga o saca quien puede ver al menos una parte de la consulta. Sacarlo de una confidencial lo deja
   visible como los demás de la ficha; el portal lo advierte.
 - También después de firmarla: los resultados suelen llegar luego y no cambian la nota. Todo queda en la bitácora.
+- Si la consulta se cancela, sus archivos siguen en la ficha con la misma reserva, pero ya no se le agregan más.
 - Los que ya estaban en la ficha antes de esta función siguen igual hasta que alguien los ligue.
 - La **versión firmada de un consentimiento** se liga desde el documento, subiéndola o eligiendo una que ya estaba en la
   ficha. No se puede sacar de la consulta; si se quita, el consentimiento vuelve a quedar pendiente de firma.

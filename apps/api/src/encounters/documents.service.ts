@@ -133,6 +133,7 @@ export class DocumentsService {
   async issue(db: PrismaClient, tenant: Pick<Tenant, 'name' | 'logoKey'>, user: Actor, encounterId: string, input: IssueDocumentInput): Promise<DocumentDto> {
     const { viewer, row } = await this.encounters.load(db, user, encounterId);
     if (viewer.provider?.id !== row.providerId) throw forbidden('NOT_YOUR_ENCOUNTER', 'Only the treating provider can issue documents');
+    if (row.status === 'CANCELLED') throw conflict('ENCOUNTER_CANCELLED', 'The encounter was cancelled');
     const letterhead = await this.letterheadOf(db, tenant, row, input.branchId);
     const { id } = await db.clinicalDocument.create({
       data: { encounterId, type: input.type, issuedById: user.id, content: input.content as Prisma.InputJsonValue, letterhead },

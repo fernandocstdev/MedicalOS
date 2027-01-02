@@ -98,7 +98,7 @@ function build(slug) {
   };
   // Etiquetas y lista de pacientes: en `mil` hay páginas de sobra; en `vacia`, ninguno
   const tags = (worst ? ['Seguimiento posoperatorio prolongado (6 m)', 'VIP', 'Embarazo de alto riesgo', 'Convenio con aseguradora «GNP Seguros»', 'Adulto mayor'] : ['Diabetes', 'Primera vez', 'Seguimiento'])
-    .map((name, i) => ({ id: uid('a', i + 1), name, patients: 0 }));
+    .map((name, i) => ({ id: uid('a', i + 1), name, color: ['BLUE', 'PINK', 'ORANGE', 'GREEN', 'GRAY'][i], patients: 0 }));
   const roster = worst ? people : [...people, ['Mateo', 'Hernández'], ['Valentina', 'Gómez'], ['Emiliano', 'Vargas'], ['Regina', 'Flores'], ['Santiago', 'Morales'], ['Camila', 'Ortega'], ['Leonardo', 'Castillo']];
   const births = ['1990-05-17', '1948-11-02', shift(today, -9), '2019-03-30', shift(today, -200), '1975-08-21', '2001-12-01'];
   // Retratos dibujados, no personas reales; en `peor` uno no carga
@@ -109,7 +109,7 @@ function build(slug) {
     return { id: uid(7, i + 1), recordNumber: worst ? 99990 + i : i + 1, firstName, lastName, dateOfBirth: births[i % births.length], sex: ['FEMALE', 'MALE', 'OTHER'][i % 7 === 6 ? 2 : i % 2],
       phone: `55${String(12345678 + i * 1373)}`, createdAt: at(shift(today, -i * 11), '10:00'),
       photoUrl: photo(i), status: ['ACTIVE', 'ACTIVE', 'NEW', 'ACTIVE', 'INACTIVE'][i % 5],
-      tags: tags.filter((_, t) => (worst ? i % 3 === 0 : (i + t) % 4 === 0)).map(({ id, name }) => ({ id, name })) };
+      tags: tags.filter((_, t) => (worst ? i % 3 === 0 : (i + t) % 4 === 0)).map(({ id, name, color }) => ({ id, name, color })) };
   }).sort((a, b) => a.lastName.localeCompare(b.lastName, 'es') || a.firstName.localeCompare(b.firstName, 'es'));
   return { providers, branches, services, appts, availability, blocks, windows, tags, patients, me: {
     user: { id: uid(9, 1), email: 'recepcion@example.com', firstName: worst ? 'María Guadalupe de los Ángeles' : 'Ana', lastName: worst ? 'Fernández de Lizardi' : 'Soto', role: 'CLINIC_ADMIN', providerId: null, isDentist: false },

@@ -71,7 +71,7 @@ Principios de producto:
   - Información médica general: tipo de sangre, alergias, medicamentos actuales, antecedentes familiares y
     personales, cirugías, hábitos, gineco-obstétricos y observaciones.
   - Búsqueda por nombre, teléfono, correo, CURP o número de expediente; filtros por etiqueta, sexo y fecha de registro.
-  - Etiquetas personalizadas por clínica.
+  - Etiquetas personalizadas por clínica, cada una con su color, a la vista en la lista y en la ficha.
   - Alta, edición y baja lógica.
   - Fotografía del paciente, también en la lista.
   - Estatus en la lista (activo, nuevo o inactivo), calculado con sus visitas y citas.
@@ -117,6 +117,8 @@ finaliza → programa la siguiente cita si corresponde. Cada consulta queda en e
 - Hecho: consulta desde la cita o sin cita, signos vitales (también Enfermería), nota de evolución,
   diagnósticos, firma y adendas; historial en la ficha del paciente. Fotografías, radiografías y estudios dentro de la
   consulta, reservados si es confidencial ([detalle](../arquitectura/archivos.md#de-una-consulta)).
+- Hecho: completar la consulta, que dice qué falta y la firma, o cancelarla mientras es borrador. La cancelada se conserva
+  fuera del expediente y la cita queda lista para atenderse de nuevo.
 - Hecho: gráficas de evolución en la ficha con los signos vitales, el IMC y los números y escalas de cada formulario,
   también los que agrega la clínica. Aparece lo que se midió al menos dos veces; el IMC, si se tomaron peso y talla juntos.
 - Hecho: al escribir un diagnóstico se sugieren los que ese médico más usa, con su código. Firmada la consulta, se agenda la

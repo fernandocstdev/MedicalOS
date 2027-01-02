@@ -17,7 +17,7 @@ export default async function PatientsLayout({ children }: LayoutProps<'/pacient
   ]);
   return (
     <Suspense>
-      <PatientsPanel initial={initial} tags={tags.map(({ id, name }) => ({ id, name }))} canOpenRecords={canOpenRecords}>{children}</PatientsPanel>
+      <PatientsPanel initial={initial} tags={tags.map(({ id, name, color }) => ({ id, name, color }))} canOpenRecords={canOpenRecords}>{children}</PatientsPanel>
     </Suspense>
   );
 }

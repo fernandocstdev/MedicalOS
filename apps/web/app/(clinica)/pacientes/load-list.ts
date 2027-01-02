@@ -3,7 +3,7 @@ import { hasRole, PATIENT_RECORD_ROLES, type PatientStatusName } from '@medicalo
 import { listPatientsQuerySchema } from '@medicalos/validations';
 import { initials } from '@/lib/agenda';
 import { apiFetch } from '@/lib/api-client';
-import { ageSexText, formatPhone, PATIENT_FILTERS, type PatientPage } from '@/lib/patients';
+import { ageSexText, formatPhone, PATIENT_FILTERS, type PatientPage, type PatientTagRef } from '@/lib/patients';
 import { getMe } from '@/lib/session';
 
 const PAGE_SIZE = 50;
@@ -15,6 +15,7 @@ export interface PatientRow {
   initials: string;
   about:    string;
   photoUrl: string | null;
+  tags:     PatientTagRef[];
   /** null para quien no abre fichas */
   status:   PatientStatusName | null;
   /** Solo para quien no abre fichas, que no tiene otro lugar donde verlo */
@@ -55,7 +56,7 @@ export async function loadPatientList(query: string): Promise<PatientList> {
   return {
     rows: data.items.map((patient) => ({
       id: patient.id, name: `${patient.firstName} ${patient.lastName}`, initials: initials(patient), about: ageSexText(patient),
-      photoUrl: patient.photoUrl, status: patient.status, phone: canOpenRecords ? null : formatPhone(patient.phone),
+      photoUrl: patient.photoUrl, tags: patient.tags, status: patient.status, phone: canOpenRecords ? null : formatPhone(patient.phone),
     })),
     total: data.total, page, pages,
     ...(check.success ? {} : { error: check.error.issues[0]?.message }),

@@ -46,6 +46,7 @@ export const AUDIT_ACTION_LABELS = {
   'encounter.open':            'Inició una consulta',
   'encounter.update':          'Cambió la nota de una consulta',
   'encounter.sign':            'Firmó una consulta',
+  'encounter.cancel':          'Canceló una consulta en borrador',
   'encounter.addendum.add':    'Agregó una adenda',
   'encounter.vitals.add':      'Registró signos vitales',
   'encounter.vitals.remove':   'Quitó signos vitales',

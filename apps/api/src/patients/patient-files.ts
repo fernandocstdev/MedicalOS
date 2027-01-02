@@ -111,7 +111,7 @@ export class PatientFilesService {
         : { code: 'STUDY_RESULT', message: 'It is the result of a study order' });
     }
     if (!isClinicalFile(file.category)) throw new ConflictException({ code: 'NOT_CLINICAL', message: 'Administrative files do not belong to an encounter' });
-    if (file.encounterId) await requireEncounter(db, patientId, viewer, file.encounterId, null);
+    if (file.encounterId) await requireEncounter(db, patientId, viewer, file.encounterId, null, true);
     if (encounterId) await requireEncounter(db, patientId, viewer, encounterId, tooth);
     // Si alguien lo movió mientras tanto, lo que se revisó ya no vale
     const { count } = await db.patientFile.updateMany({ where: { id: fileId, encounterId: file.encounterId, documentId: null, removedAt: null }, data: { encounterId, tooth } });
@@ -185,15 +185,19 @@ const notConfidentialTo = (viewer: EncounterViewer) =>
 const visibleTo = (viewer: EncounterViewer) =>
   ({ category: { in: visibleFileCategories(viewer.user.role) }, ...notConfidentialTo(viewer) }) satisfies Prisma.PatientFileWhereInput;
 
-/** La consulta es de ese paciente y quien pregunta ve al menos una parte. Firmada también: los resultados llegan después. */
-async function requireEncounter(db: PrismaClient, patientId: string, viewer: EncounterViewer, id: string, tooth: number | null): Promise<void> {
+/**
+ * La consulta es de ese paciente y quien pregunta ve al menos una parte. Firmada también: los resultados llegan después.
+ * A una cancelada no se le agregan archivos; con `cancelled` se acepta, para sacar los que tenga.
+ */
+async function requireEncounter(db: PrismaClient, patientId: string, viewer: EncounterViewer, id: string, tooth: number | null, cancelled = false): Promise<void> {
   const encounter = await db.encounter.findFirst({
     where:  { id, specialtyRecord: { patientId } },
-    select: { providerId: true, specialtyRecord: { select: { specialty: { select: { id: true, name: true, confidential: true } } } } },
+    select: { providerId: true, status: true, specialtyRecord: { select: { specialty: { select: { id: true, name: true, confidential: true } } } } },
   });
   if (!encounter) throw new NotFoundException('Encounter not found');
   const { specialty } = encounter.specialtyRecord;
   if (encounterAccess(viewer, { providerId: encounter.providerId, specialty }) === 'NONE') throw new ForbiddenException('Encounter not accessible');
+  if (encounter.status === 'CANCELLED' && !cancelled) throw new ConflictException({ code: 'ENCOUNTER_CANCELLED', message: 'The encounter was cancelled' });
   if (tooth !== null && !isDentalSpecialty(specialty.name)) throw new ConflictException({ code: 'NOT_DENTAL', message: 'Only dental encounters have teeth' });
 }
 

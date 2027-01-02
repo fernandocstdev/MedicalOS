@@ -68,7 +68,7 @@ describe('PatientTagsService', () => {
 
   it('un nombre repetido es 409 y una etiqueta inexistente, 404', async () => {
     const db = { patientTag: { create: jest.fn().mockRejectedValue(failure('P2002')), delete: jest.fn().mockRejectedValue(failure('P2025')) } } as unknown as PrismaClient;
-    const error = await service.create(db, { name: 'VIP' }).catch((e: unknown) => e);
+    const error = await service.create(db, { name: 'VIP', color: 'GRAY' }).catch((e: unknown) => e);
     expect((error as ConflictException).getResponse()).toMatchObject({ code: 'NAME_TAKEN' });
     await expect(service.remove(db, 't1')).rejects.toBeInstanceOf(NotFoundException);
   });
@@ -110,7 +110,7 @@ describe('permisos por rol', () => {
     ['historial de pagos', PatientPaymentsController, PatientPaymentsController.prototype.get, ['CLINIC_ADMIN', 'RECEPTIONIST', 'ACCOUNTANT']],
     ['ver etiquetas', PatientTagsController, tags.list, ['CLINIC_ADMIN', 'DOCTOR', 'RECEPTIONIST', 'ASSISTANT', 'NURSE']],
     ['crear etiqueta', PatientTagsController, tags.create, ['CLINIC_ADMIN']],
-    ['renombrar etiqueta', PatientTagsController, tags.rename, ['CLINIC_ADMIN']],
+    ['cambiar etiqueta', PatientTagsController, tags.update, ['CLINIC_ADMIN']],
     ['eliminar etiqueta', PatientTagsController, tags.remove, ['CLINIC_ADMIN']],
   ];
 

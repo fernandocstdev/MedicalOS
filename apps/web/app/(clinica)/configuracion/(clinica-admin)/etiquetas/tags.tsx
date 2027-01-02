@@ -1,23 +1,25 @@
 'use client';
 
-import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { CheckIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
+import { PATIENT_TAG_COLORS, type PatientTagColor } from '@medicalos/types';
+import { TagChip, TagDot } from '@/components/tag-chip';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
-import type { PatientTag } from '@/lib/patients';
+import { TAG_COLOR_LABELS, type PatientTag } from '@/lib/patients';
 import { NameEditor } from '../../name-editor';
 import { SettingsHeader, SettingsTable } from '../../settings-parts';
-import { createTag, deleteTag, renameTag } from './actions';
+import { createTag, deleteTag, updateTag } from './actions';
 
 const MAX_LENGTH = 40;
 const patientsText = (count: number) => `${count} paciente${count === 1 ? '' : 's'}`;
 
-/** Etiquetas de la clínica: agregar, renombrar y eliminar. */
+/** Etiquetas de la clínica: agregar, cambiar nombre o color y eliminar. */
 export function Tags({ tags }: { tags: PatientTag[] }) {
   const [adding, setAdding] = useState(false);
   return (
@@ -27,7 +29,7 @@ export function Tags({ tags }: { tags: PatientTag[] }) {
         description="Para organizar y filtrar pacientes. No las uses para diagnósticos ni otra información médica."
         actions={<Button id="add-tag" type="button" disabled={adding} onClick={() => setAdding(true)}><PlusIcon /> Agregar etiqueta</Button>}
       />
-      {adding && <NameEditor label="Nombre de la etiqueta" maxLength={MAX_LENGTH} placeholder="Convenio empresa" submit="Agregar" onSave={createTag} onClose={() => setAdding(false)} returnTo="add-tag" />}
+      {adding && <TagEditor onSave={createTag} onClose={() => setAdding(false)} returnTo="add-tag" />}
       {tags.length === 0 ? !adding && (
         <p className="text-muted-foreground">Aún no hay etiquetas. Crea la primera, por ejemplo “Seguro de gastos médicos” o “Convenio empresa”.</p>
       ) : (
@@ -36,6 +38,35 @@ export function Tags({ tags }: { tags: PatientTag[] }) {
         </SettingsTable>
       )}
     </>
+  );
+}
+
+interface EditorProps {
+  tag?:     PatientTag;
+  onSave:   (input: { name: string; color: PatientTagColor }) => Promise<{ error?: string }>;
+  onClose:  () => void;
+  returnTo: string;
+}
+
+/** Nombre y color. El color elegido también se lee: no todos los distinguen. */
+function TagEditor({ tag, onSave, onClose, returnTo }: EditorProps) {
+  const group = useId();
+  const [color, setColor] = useState<PatientTagColor>(tag?.color ?? 'GRAY');
+  return (
+    <NameEditor label={tag ? `Nombre de ${tag.name}` : 'Nombre de la etiqueta'} initial={tag?.name} maxLength={MAX_LENGTH} placeholder="Convenio empresa"
+      submit={tag ? 'Guardar' : 'Agregar'} changed={color !== tag?.color} onSave={(name) => onSave({ name, color })} onClose={onClose} returnTo={returnTo}>
+      <fieldset className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
+        <legend className="sr-only">Color de la etiqueta</legend>
+        {PATIENT_TAG_COLORS.map((option) => (
+          <label key={option} title={TAG_COLOR_LABELS[option]} className="relative flex size-7 cursor-pointer items-center justify-center rounded-full has-checked:ring-2 has-checked:ring-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ring pointer-coarse:size-10">
+            <input type="radio" name={group} value={option} checked={color === option} onChange={() => setColor(option)} aria-label={TAG_COLOR_LABELS[option]} className="peer absolute inset-0 cursor-pointer opacity-0" />
+            <TagDot color={option} className="size-5 pointer-coarse:size-7" />
+            <CheckIcon aria-hidden className="pointer-events-none absolute size-3.5 text-white opacity-0 peer-checked:opacity-100" strokeWidth={3} />
+          </label>
+        ))}
+        <span aria-hidden className="ml-1 text-muted-foreground">{TAG_COLOR_LABELS[color]}</span>
+      </fieldset>
+    </NameEditor>
   );
 }
 
@@ -48,7 +79,7 @@ function TagRow({ tag }: { tag: PatientTag }) {
     return (
       <TableRow>
         <TableCell colSpan={3}>
-          <NameEditor label={`Nombre de ${tag.name}`} initial={tag.name} maxLength={MAX_LENGTH} submit="Guardar" onSave={(name) => renameTag(tag.id, name)} onClose={() => setEditing(false)} returnTo={`rename-${tag.id}`} />
+          <TagEditor tag={tag} onSave={(input) => updateTag(tag.id, input)} onClose={() => setEditing(false)} returnTo={`edit-${tag.id}`} />
         </TableCell>
       </TableRow>
     );
@@ -56,7 +87,7 @@ function TagRow({ tag }: { tag: PatientTag }) {
   return (
     <TableRow>
       <TableCell>
-        <span className="font-medium">{tag.name}</span>
+        <TagChip name={tag.name} color={tag.color} className="inline-block align-middle whitespace-normal" />
         {error && <span role="alert" className="block text-destructive">{error}</span>}
       </TableCell>
       <TableCell className="tabular-nums">
@@ -66,7 +97,7 @@ function TagRow({ tag }: { tag: PatientTag }) {
       </TableCell>
       <TableCell>
         <div className="-mr-2 flex justify-end">
-          <Button id={`rename-${tag.id}`} type="button" variant="ghost" size="icon" aria-label={`Cambiar nombre de ${tag.name}`} title="Cambiar nombre" disabled={pending} onClick={() => setEditing(true)}><PencilIcon strokeWidth={1.75} /></Button>
+          <Button id={`edit-${tag.id}`} type="button" variant="ghost" size="icon" aria-label={`Editar ${tag.name}`} title="Editar" disabled={pending} onClick={() => setEditing(true)}><PencilIcon strokeWidth={1.75} /></Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button type="button" variant="ghost" size="icon" aria-label={`Eliminar ${tag.name}`} title="Eliminar" disabled={pending}><Trash2Icon strokeWidth={1.75} /></Button>

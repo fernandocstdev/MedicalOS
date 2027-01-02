@@ -29,3 +29,7 @@ export function patientStatusOf({ createdAt, lastVisitAt, hasUpcoming }: Patient
   if (!hasUpcoming && (lastVisitAt ?? createdAt) < since) return 'INACTIVE';
   return lastVisitAt ? 'ACTIVE' : 'NEW';
 }
+
+/** Colores de las etiquetas de paciente, en el orden en que se ofrecen. Mismos valores que el enum de la base. */
+export const PATIENT_TAG_COLORS = ['GRAY', 'BLUE', 'TEAL', 'GREEN', 'YELLOW', 'ORANGE', 'RED', 'PINK', 'PURPLE'] as const;
+export type PatientTagColor = (typeof PATIENT_TAG_COLORS)[number];

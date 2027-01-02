@@ -128,7 +128,7 @@ describe('ReadOnlyGuard', () => {
       'BranchesController.update',
       'CashController.close',
       'ClinicController.completeOnboarding', 'ClinicController.hideSetupList', 'ClinicController.updatePrivacyNotice',
-      'EncountersController.sign', 'EncountersController.update',
+      'EncountersController.cancel', 'EncountersController.sign', 'EncountersController.update',
       'SubscriptionController.choosePlan', 'SubscriptionController.portal',
       'UsersController.cancelInvitation', 'UsersController.update',
     ]);

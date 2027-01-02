@@ -3,6 +3,9 @@ import type { FormAnswers, FormDefinition } from '@medicalos/validations';
 import type { DentalChartDto } from './dental-chart';
 import { encounterAccess, type EncounterAccess, type Viewer } from './encounter-access';
 
+/** Las que cuentan en el expediente. Una cancelada se conserva, pero solo se abre con su enlace y en la copia ARCO. */
+export const NOT_CANCELLED = { status: { not: 'CANCELLED' } } satisfies Prisma.EncounterWhereInput;
+
 const NAME = { select: { firstName: true, lastName: true } } as const;
 type PersonName = { firstName: string; lastName: string };
 
@@ -14,7 +17,7 @@ export const ENCOUNTER_INCLUDE = {
     },
   },
   provider:    { select: { id: true, specialtyId: true, licenseNumber: true, user: NAME } },
-  appointment: { select: { id: true, startsAt: true, status: true } },
+  appointment: { select: { id: true, startsAt: true, status: true, arrivedAt: true } },
   signedBy:    NAME,
   vitalSigns:  { include: { recordedBy: NAME }, orderBy: { measuredAt: 'desc' } },
   diagnoses:   { orderBy: { position: 'asc' } },
@@ -104,6 +107,7 @@ export interface EncounterDto extends Omit<EncounterSummaryDto, 'reason' | 'diag
   signedAt:    string | null;
   signedBy:    PersonName | null;
   addenda:     AddendumDto[];
+  cancelledAt: string | null;
   /** Qué puede hacer quien la consulta */
   can: { edit: boolean; recordVitals: boolean; amend: boolean };
 }
@@ -155,7 +159,7 @@ export function toDetail(viewer: Viewer, row: EncounterDetailRow): Omit<Encounte
   return {
     ...summary,
     patient:       { ...patient, dateOfBirth: patient.dateOfBirth.toISOString().slice(0, 10) },
-    appointment:   row.appointment && { ...row.appointment, startsAt: row.appointment.startsAt.toISOString() },
+    appointment:   row.appointment && { id: row.appointment.id, status: row.appointment.status, startsAt: row.appointment.startsAt.toISOString() },
     licenseNumber: row.provider.licenseNumber,
     vitalSigns:    row.vitalSigns.map(toVitalSigns),
     note: full
@@ -167,10 +171,11 @@ export function toDetail(viewer: Viewer, row: EncounterDetailRow): Omit<Encounte
     addenda:  full
       ? row.addenda.map(({ id, reason: why, content, createdAt, author }) => ({ id, reason: why, content, createdAt: createdAt.toISOString(), author }))
       : [],
+    cancelledAt: row.cancelledAt?.toISOString() ?? null,
     can: {
       edit:         draft && own,
       recordVitals: draft && summary.access !== 'NONE',
-      amend:        !draft && full && canAmend(viewer, row),
+      amend:        row.status === 'SIGNED' && full && canAmend(viewer, row),
     },
   };
 }
