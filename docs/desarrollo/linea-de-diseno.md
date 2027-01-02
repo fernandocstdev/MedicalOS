@@ -486,6 +486,15 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - Cada rol ve solo lo que puede hacer. El contenido vive en [`support.ts`](../../apps/web/lib/support.ts): al cambiar una
   pantalla, un botón o un permiso se revisa ahí su respuesta.
 
+**Aviso de privacidad público** (`/aviso-de-privacidad`)
+
+- Lo abre el paciente, casi siempre en su celular: **el nombre de la clínica va al frente** y el logo de Medical OS, chico y en
+  gris, al pie.
+- Sobre el fondo, el índice con la sección que se está leyendo y el correo y el teléfono para los derechos ARCO. En el panel, el
+  texto en una columna de hasta 620 px, de 15 px. En tablet y móvil, una sola columna y el índice plegado antes del texto.
+- Sin publicar, el mismo marco con una frase que dice a quién pedirlo. Impreso, solo el texto con el nombre de la clínica.
+- El texto legal es una plantilla: no se resume ni se cambia por diseño.
+
 **Agenda en detalle**
 
 - **De borde a borde del panel**, sin ruta ni pestañas: a la izquierda la vista y a la derecha, desde 1280 px, el detalle de la
@@ -581,6 +590,7 @@ agrega nada solo para que una pantalla parezca más completa.
 | Barra lateral | [`sidebar.tsx`](../../apps/web/app/(clinica)/sidebar.tsx) |
 | Logo: símbolo, nombre o los dos (único lugar para cambiarlo, junto con [`icon.svg`](../../apps/web/app/icon.svg)) | [`logo.tsx`](../../apps/web/components/logo.tsx) |
 | Marco y título del acceso, el registro y la configuración inicial | [`auth-shell.tsx`](../../apps/web/components/auth-shell.tsx) |
+| Índice del aviso de privacidad público | [`notice-index.tsx`](../../apps/web/app/aviso-de-privacidad/notice-index.tsx) |
 | Botones al pie de un paso | [`step-actions.tsx`](../../apps/web/components/step-actions.tsx) |
 | Vistas previas del registro y de cada paso de la configuración inicial | [`clinic-preview.tsx`](../../apps/web/components/clinic-preview.tsx), [`setup-preview.tsx`](../../apps/web/app/bienvenida/setup-preview.tsx) |
 | Opción en tarjeta y renglón que lleva a otra pantalla | [`option-card.tsx`](../../apps/web/components/option-card.tsx) |
