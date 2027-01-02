@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type AppointmentStatus, type PrismaClient } from '@medicalos/db';
+import { Prisma, type AppointmentStatus, type EncounterStatus, type PrismaClient } from '@medicalos/db';
 import { canTransition, EDITABLE_APPOINTMENT_STATUSES, FREEING_APPOINTMENT_STATUSES } from '@medicalos/types';
 import type {
   CreateAppointmentInput,
@@ -29,7 +29,7 @@ export interface AppointmentDto {
   /** Servicio elegido al agendar; `price` es el precio actual del catálogo (`"600.00"`) */
   service:            { id: string; name: string; price: string } | null;
   /** Consulta de la cita, si ya se abrió (sin contenido clínico) */
-  encounter:          { id: string; status: 'DRAFT' | 'SIGNED' } | null;
+  encounter:          { id: string; status: EncounterStatus } | null;
 }
 
 export interface AppointmentDetailDto extends AppointmentDto {

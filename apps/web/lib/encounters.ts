@@ -4,7 +4,7 @@ import type { ClinicalDocument, DocumentBody } from './documents';
 import type { EncounterForm } from './specialty-form';
 import { searchText } from './utils';
 
-export type EncounterStatus = 'DRAFT' | 'SIGNED';
+export type EncounterStatus = 'DRAFT' | 'SIGNED' | 'CANCELLED';
 /** `FULL`: la nota; `VITALS`: solo signos vitales; `NONE`: confidencial, solo se sabe que existe. */
 export type EncounterAccess = 'FULL' | 'VITALS' | 'NONE';
 type PersonName = { firstName: string; lastName: string };
@@ -68,6 +68,7 @@ export interface Encounter extends Omit<EncounterSummary, 'reason' | 'diagnoses'
   signedAt:      string | null;
   signedBy:      PersonName | null;
   addenda:       Addendum[];
+  cancelledAt:   string | null;
   can:           { edit: boolean; recordVitals: boolean; amend: boolean };
 }
 
@@ -115,7 +116,7 @@ export function appendDiagnoses(current: Diagnosis[], added: Diagnosis[]): Diagn
   ].slice(0, MAX_DIAGNOSES);
 }
 
-/** Lo obligatorio para firmar, como lo devuelve la API en `missing`. */
+/** Lo obligatorio para completarla, como lo devuelve la API en `missing`. */
 export const REQUIRED_LABELS: Record<string, string> = {
   ...Object.fromEntries(NOTE_FIELDS.map(({ name, label }) => [name, label])),
   diagnoses: 'Al menos un diagnóstico',

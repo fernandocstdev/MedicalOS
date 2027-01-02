@@ -1,5 +1,6 @@
+import { PATIENT_TAG_COLORS } from '@medicalos/types';
 import { describe, expect, it } from 'vitest';
-import { createPatientSchema, listPatientsQuerySchema, patientTagSchema, updatePatientSchema } from './patient';
+import { createPatientSchema, listPatientsQuerySchema, patientTagSchema, updatePatientSchema, updatePatientTagSchema } from './patient';
 
 const valid = {
   firstName: '  Ana ', lastName: 'Pérez', dateOfBirth: '1990-05-17', sex: 'FEMALE',
@@ -58,9 +59,16 @@ describe('listPatientsQuerySchema', () => {
 
 describe('patientTagSchema', () => {
   it('junta los espacios y rechaza un nombre vacío o largo', () => {
-    expect(patientTagSchema.parse({ name: '  Seguro   empresa ' })).toEqual({ name: 'Seguro empresa' });
+    expect(patientTagSchema.parse({ name: '  Seguro   empresa ' })).toEqual({ name: 'Seguro empresa', color: 'GRAY' });
     expect(patientTagSchema.safeParse({ name: '   ' }).success).toBe(false);
     expect(patientTagSchema.safeParse({ name: 'x'.repeat(41) }).success).toBe(false);
+  });
+
+  it('acepta los colores de @medicalos/types; al cambiarla, solo lo enviado', () => {
+    expect(updatePatientTagSchema.shape.color.unwrap().options).toEqual(PATIENT_TAG_COLORS);
+    expect(patientTagSchema.safeParse({ name: 'VIP', color: 'FUCSIA' }).error?.issues[0].message).toBe('Elige un color');
+    expect(updatePatientTagSchema.parse({ color: 'BLUE' })).toEqual({ color: 'BLUE' });
+    expect(updatePatientTagSchema.parse({ name: ' VIP ' })).toEqual({ name: 'VIP' });
   });
 });
 

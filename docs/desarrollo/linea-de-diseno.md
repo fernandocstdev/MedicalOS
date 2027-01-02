@@ -40,7 +40,7 @@ token (`bg-card`, `text-muted-foreground`), nunca un hex.
 | `muted-foreground` | `#636363` | `#A1A1A6` | Texto secundario, etiquetas, metadatos |
 | `subtle-foreground` | `#6B6B6B` | `#98989E` | Niveles anteriores de la ruta de navegación |
 | `muted` | `#F4F4F5` | `#212124` | Hover, controles sin borde, zonas hundidas |
-| `secondary` / `accent` | `#EEEEF0` | `#2A2A2D` | Etiquetas, pestaña elegida (los dos son el mismo valor) |
+| `secondary` / `accent` | `#EEEEF0` | `#2A2A2D` | Filtros activos, pestaña elegida (los dos son el mismo valor) |
 | `sidebar-accent` | `#E6E6E9` | `#242427` | Buscador y hover de la barra lateral |
 | `border` | `#E8E8EA` | `#28282B` | Tarjetas, divisores, separadores de tablas |
 | `input` | `#D4D4D8` | `#38383C` | Borde de campos y de botones secundarios |
@@ -75,7 +75,7 @@ Si en una pantalla hay más de dos detalles azules, sin contar los estados, sobr
 
 ### 2.4 Uso de `secondary` y `accent`
 
-Grises suaves con texto en `foreground`: etiquetas de paciente, filtros activos, pestaña elegida. No sustituyen a `primary`.
+Grises suaves con texto en `foreground`: filtros activos, pestaña elegida. No sustituyen a `primary`.
 
 ### 2.5 Estados
 
@@ -110,7 +110,26 @@ contrastado de la pantalla a propósito; nada más usa ese recurso, salvo la sev
 
 **`success` y `warning`** (sin `status-`) no son estados: quedan para el odontograma y los avisos de un formulario (guardado, revisar).
 
-### 2.6 Modo oscuro
+### 2.6 Etiquetas de paciente
+
+La clínica elige el color de cada etiqueta entre nueve. Son los tokens `tag-*`, solo para esto:
+
+| Color | Texto y fondo, claro | Texto y fondo, oscuro | Punto |
+| --- | --- | --- | --- |
+| Gris | `#55575E` / `#EEEEF0` | `#C4C4CA` / `#2E2E31` | `#7A7C85` |
+| Azul | `#1D4ED8` / `#E0E9FE` | `#A3BEFF` / `#1A2A52` | `#2F6BFF` |
+| Turquesa | `#0B6570` / `#D6F1F3` | `#7FD6DE` / `#0F3338` | `#0E8E9B` |
+| Verde | `#2B6A34` / `#DFF2E1` | `#93D69C` / `#18351D` | `#2E9647` |
+| Amarillo | `#705400` / `#FAEFB8` | `#E6CC5C` / `#37300D` | `#B38500` |
+| Naranja | `#9A4100` / `#FDE5D0` | `#FFB27D` / `#40230D` | `#DB5F14` |
+| Rojo | `#B3261E` / `#FCE1DE` | `#FFA59C` / `#431C19` | `#E0392E` |
+| Rosa | `#A51C6A` / `#FBE0EE` | `#FF9FCF` / `#411A30` | `#DB3E93` |
+| Morado | `#6A35C2` / `#ECE3FB` | `#CBB0FF` / `#2F2050` | `#8A55EA` |
+
+- **No se confunden con un estado:** la etiqueta ([`TagChip`](../../apps/web/components/tag-chip.tsx)) es rectangular y sin ícono; el estado, una cápsula con ícono.
+- **El color nunca va solo:** la etiqueta lleva su nombre, y el punto (`TagDot`) va junto a él. Al elegirlo también se lee cuál es.
+
+### 2.7 Modo oscuro
 
 Cada persona elige en **Configuración > Apariencia**: Sistema (por omisión), Claro u Oscuro. Se guarda
 en este navegador con la cookie `theme` ([`lib/theme.ts`](../../apps/web/lib/theme.ts)) y el layout
@@ -250,7 +269,7 @@ misma sección.
 
 ### 7.5 Etiquetas y estados
 
-Las etiquetas (paciente, filtros) van en `secondary`, 12 px y radio de 6 px. Los estados van en
+Las etiquetas de paciente van en [su color](#26-etiquetas-de-paciente) y los filtros, en `secondary`; 12 px y radio de 6 px. Los estados van en
 cápsula, con los [tonos de estado](#25-estados).
 
 ### 7.6 Modales y diálogos
@@ -312,6 +331,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   que se quitan uno por uno. Uno inválido se avisa y no se aplica.
 - **Fila:** fotografía de 32 px o iniciales, nombre, y edad con sexo. La elegida, con fondo gris. El estatus solo sale si es
   Nuevo (`info`, `CirclePlus`) o Inactivo (`neutral`, `CircleX`); se calcula, no se captura ([regla](../api/referencia.md#get-patients)).
+- **Etiquetas en la fila:** junto a la edad, hasta dos y cuántas más hay. Si no caben, se recorta la primera.
 - **Páginas** de 50, al pie de la lista; solo si hay más de una.
 - **Quien no abre fichas** ve solo la lista, con el teléfono, y sus filas no se pueden elegir.
 
@@ -345,7 +365,10 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
   340 px con el contexto. Cada zona se desplaza por dentro, para tener las alergias a la vista mientras se escribe.
 - **Encabezado fijo:** quién es el paciente, el estado y los botones. En el celular solo se quedan fijos los botones.
 - **Guardado:** a mano. "Guardar" aparece solo con cambios, junto a "Cambios sin guardar"; después se lee la hora. La acción
-  principal es Firmar consulta. Al fallar, se va al primer campo con error o al aviso.
+  principal es Completar consulta. Al fallar, se va al primer campo con error o al aviso.
+- **Terminar la consulta:** un recuadro `muted` al final de la nota dice qué falta y repite las dos salidas: Completar consulta y
+  Cancelar consulta (arriba, un bote de basura). Cada una confirma diciendo qué pasa. Si falta algo, Completar lo marca en la nota.
+- **Cancelada:** solo lectura, sin acciones, y dice cuándo se canceló y que no forma parte del expediente.
 - **Contexto:** Antes de atender (alergias, medicamentos, enfermedades, estudios sin resultado), Signos vitales y Última consulta.
   De la última consulta salen la fecha y el médico; **su nota se pide con un botón**, porque cada lectura queda en la bitácora.
 - **Diagnósticos:** renglones sin caja hasta que se usan. "Principal" se elige solo si hay más de uno.
@@ -470,7 +493,7 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - **Formularios:** campos sueltos y los botones al final, a la derecha. Con errores, el foco va al primer campo por corregir.
 - **Desactivar, reenviar y otras acciones aparte** (`SettingsAction`): debajo, tras una línea, con lo que pasa al hacerlas.
 - **Nombres cortos** (etiquetas, consultorios): se agregan y se cambian en su renglón (`NameEditor`). Enter guarda, Esc cancela y
-  el foco regresa al botón que lo abrió.
+  el foco regresa al botón que lo abrió. En las etiquetas, el color se elige debajo del nombre.
 - **Interruptor** (`Switch`): solo para lo que se guarda al momento. Si no se pudo guardar, regresa a como estaba y se avisa.
 - **Apariencia:** una miniatura por tema, no una lista.
 - **Plan:** arriba, en una franja `muted`, el plan de hoy con su estado, la fecha que importa y el botón de pagos. Debajo, los tres
@@ -616,6 +639,7 @@ agrega nada solo para que una pantalla parezca más completa.
 | Fila de una lista que se abre completa | [`row-link.tsx`](../../apps/web/components/row-link.tsx) |
 | Estatus de un paciente, de un médico | [`patient-status.tsx`](../../apps/web/components/patient-status.tsx), [`provider-status.tsx`](../../apps/web/components/provider-status.tsx) |
 | Sección sin tarjeta y recuadro de datos | [`section.tsx`](../../apps/web/components/section.tsx) |
+| Etiqueta de un paciente y su punto de color | [`tag-chip.tsx`](../../apps/web/components/tag-chip.tsx) |
 | Etiqueta de alergias | [`allergy-chip.tsx`](../../apps/web/components/allergy-chip.tsx) |
 | Control segmentado (enlaces, botones o radios) | [`segmented.ts`](../../apps/web/components/segmented.ts) |
 | Lista con filtro y detalle al lado | [`patients-panel.tsx`](../../apps/web/app/(clinica)/pacientes/patients-panel.tsx), [`charges-panel.tsx`](../../apps/web/app/(clinica)/cobros/charges-panel.tsx), [`arco-panel.tsx`](../../apps/web/app/(clinica)/solicitudes-arco/arco-panel.tsx) |

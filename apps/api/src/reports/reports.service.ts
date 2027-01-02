@@ -109,7 +109,7 @@ export class ReportsService {
         SELECT extract(isodow FROM starts_at AT TIME ZONE ${timeZone})::int AS weekday, extract(hour FROM starts_at AT TIME ZONE ${timeZone})::int AS hour,
                count(*)::int AS appointments
         FROM appointments WHERE status <> 'CANCELLED' AND starts_at >= ${start} AND starts_at < ${end} GROUP BY 1, 2 ORDER BY 1, 2`,
-      db.encounter.count({ where: { startedAt: during } }),
+      db.encounter.count({ where: { startedAt: during, status: { not: 'CANCELLED' } } }),
       db.patient.count({ where: { createdAt: during, deletedAt: null } }),
       db.$queryRaw<{ seen: number; returning: number }[]>`
         SELECT count(*)::int AS seen, (count(*) FILTER (WHERE first < ${start}))::int AS returning FROM (

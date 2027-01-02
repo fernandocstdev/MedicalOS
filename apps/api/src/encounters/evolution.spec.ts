@@ -83,7 +83,7 @@ describe('EvolutionService', () => {
     for (const [viewer, provider, OR] of [[doctor, { id: 'prov-psi', specialtyId: PSYCHOLOGY.id }, own], [admin, null, [NOT_CONFIDENTIAL]]] as const) {
       const { db, client } = setup({ provider });
       await service.get(client, viewer, 'p1');
-      const where = { encounter: { specialtyRecord: { patientId: 'p1' }, OR } };
+      const where = { encounter: { status: { not: 'CANCELLED' }, specialtyRecord: { patientId: 'p1' }, OR } };
       expect(db.vitalSigns.findMany.mock.calls[0][0].where).toEqual(where);
       expect(db.formResponse.findMany.mock.calls[0][0].where).toEqual(where);
     }

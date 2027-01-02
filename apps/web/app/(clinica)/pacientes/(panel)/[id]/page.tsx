@@ -265,7 +265,7 @@ export default async function PatientPage(props: PageProps<'/pacientes/[id]'>) {
               <div className="flex w-full flex-wrap items-center gap-1.5">
                 {/* Quien ve el detalle lo tiene en Información médica */}
                 {patient.allergyStatus === 'HAS' && !medical && <AllergyChip>Tiene alergias registradas</AllergyChip>}
-                {patient.tags.map((tag) => <TagChip key={tag.id} name={tag.name} />)}
+                {patient.tags.map((tag) => <TagChip key={tag.id} name={tag.name} color={tag.color} />)}
               </div>
             )}
           </header>

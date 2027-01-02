@@ -82,6 +82,15 @@ export class EncountersController {
     return this.encounters.sign(db, user, id);
   }
 
+  /** Solo en borrador; una firmada se corrige con adendas. */
+  @Post('encounters/:id/cancellation')
+  @AllowedInReadOnly()
+  @Roles(...ENCOUNTER_WRITE_ROLES)
+  @Audit({ action: 'encounter.cancel', entityType: 'Encounter' })
+  cancel(@CurrentContext() { db, user }: RequestContext, @Param('id', uuid) id: string) {
+    return this.encounters.cancel(db, user, id);
+  }
+
   @Post('encounters/:id/vital-signs')
   @Audit({ action: 'encounter.vitals.add', entityType: 'Encounter' })
   addVitalSigns(

@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { PATIENT_RECORD_ROLES, TAG_ADMIN_ROLES } from '@medicalos/types';
-import { patientTagSchema, type PatientTagInput } from '@medicalos/validations';
+import { patientTagSchema, updatePatientTagSchema, type PatientTagInput, type UpdatePatientTagInput } from '@medicalos/validations';
 import { Audit } from '../audit/audit.decorator';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
 import { Roles } from '../auth/roles.decorator';
@@ -30,8 +30,8 @@ export class PatientTagsController {
   @Patch(':id')
   @Roles(...TAG_ADMIN_ROLES)
   @Audit({ action: 'patient-tag.update', entityType: 'PatientTag' })
-  rename(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string, @Body(new ZodValidationPipe(patientTagSchema)) input: PatientTagInput) {
-    return this.tags.rename(db, id, input);
+  update(@CurrentContext() { db }: RequestContext, @Param('id', uuid) id: string, @Body(new ZodValidationPipe(updatePatientTagSchema)) input: UpdatePatientTagInput) {
+    return this.tags.update(db, id, input);
   }
 
   @Delete(':id')

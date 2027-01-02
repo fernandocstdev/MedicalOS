@@ -17,20 +17,22 @@ interface Props {
   /** Clínicos de la ficha que aún no son de ninguna consulta */
   unplaced:  PatientFile[];
   dental:    boolean;
+  /** `false` en una consulta cancelada: solo se ven */
+  canAdd:    boolean;
   timeZone:  string;
 }
 
 /** Fotografías, radiografías y estudios de la consulta. También después de firmarla: los resultados suelen llegar luego. */
-export function EncounterFilesCard({ patientId, encounter, files, unplaced, dental, timeZone }: Props) {
+export function EncounterFilesCard({ patientId, encounter, files, unplaced, dental, canAdd, timeZone }: Props) {
   const { id, specialty: { name, confidential } } = encounter;
   return (
     <Section title="Archivos">
       <div className="flex flex-col gap-4">
         {confidential && <p className="-mt-2 text-xs text-muted-foreground">Confidenciales: solo los ven los profesionales de {name}.</p>}
         <FileList patientId={patientId} files={files} timeZone={timeZone} encounter={{ id, confidential }} empty="Sin archivos en esta consulta." />
-        {unplaced.length > 0 && <PlaceForm patientId={patientId} encounterId={id} files={unplaced} dental={dental} confidential={confidential} specialty={name} />}
-        <UploadForm patientId={patientId} encounterId={id} categories={CLINICAL_FILE_CATEGORIES} dental={dental}
-          hint={confidential ? `Solo lo verán los profesionales de ${name}.` : 'Lo verán Administrador, Médico y Enfermería.'} />
+        {canAdd && unplaced.length > 0 && <PlaceForm patientId={patientId} encounterId={id} files={unplaced} dental={dental} confidential={confidential} specialty={name} />}
+        {canAdd && <UploadForm patientId={patientId} encounterId={id} categories={CLINICAL_FILE_CATEGORIES} dental={dental}
+          hint={confidential ? `Solo lo verán los profesionales de ${name}.` : 'Lo verán Administrador, Médico y Enfermería.'} />}
       </div>
     </Section>
   );

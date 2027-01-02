@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from '@medicalos/db';
-import { isDentalSpecialty } from '@medicalos/types';
+import { canRecord, isDentalSpecialty, supersedes } from '@medicalos/types';
 
 const INCLUDE = { recordedBy: { select: { firstName: true, lastName: true } } } satisfies Prisma.DentalChartEntryInclude;
 export type DentalEntryRow = Prisma.DentalChartEntryGetPayload<{ include: typeof INCLUDE }>;
@@ -47,4 +47,30 @@ export async function encounterDentalChart(
   });
   const closedHere = (row: DentalEntryRow) => row.closedEncounterId === id;
   return { entries: rows.filter((row) => !closedHere(row)).map(toDentalEntry), closed: rows.filter(closedHere).map(toDentalEntry) };
+}
+
+export const REOPEN = { closedAt: null, closedEncounterId: null, closedByEntryId: null };
+
+/**
+ * Deshace lo que una consulta hizo en el odontograma: quita lo que registró y devuelve lo que había cerrado. Lo que otra
+ * consulta ya cambió después se queda como está.
+ */
+export async function discardDentalEntries(tx: Prisma.TransactionClient, encounterId: string): Promise<void> {
+  const [recorded, closed] = await Promise.all([
+    tx.dentalChartEntry.findMany({ where: { encounterId }, select: { id: true, closedEncounterId: true } }),
+    tx.dentalChartEntry.findMany({ where: { closedEncounterId: encounterId, encounterId: { not: encounterId } } }),
+  ]);
+  const removed = recorded.filter((entry) => !entry.closedEncounterId || entry.closedEncounterId === encounterId).map(({ id }) => id);
+  if (removed.length > 0) {
+    await tx.dentalChartEntry.updateMany({ where: { closedByEntryId: { in: removed } }, data: { closedByEntryId: null } });
+    await tx.dentalChartEntry.deleteMany({ where: { id: { in: removed } } });
+  }
+  const candidates = closed.filter((entry) => !entry.closedByEntryId || removed.includes(entry.closedByEntryId));
+  if (candidates.length === 0) return;
+  const open = await tx.dentalChartEntry.findMany({ where: { patientId: candidates[0].patientId, closedAt: null } });
+  const reopened = candidates.filter((entry) => {
+    const current = open.filter(({ tooth }) => tooth === entry.tooth);
+    return canRecord(entry, current) && !current.some((other) => supersedes(other, entry));
+  });
+  await tx.dentalChartEntry.updateMany({ where: { id: { in: reopened.map(({ id }) => id) } }, data: REOPEN });
 }

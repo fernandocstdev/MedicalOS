@@ -1,7 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { patientTagSchema } from '@medicalos/validations';
+import type { PatientTagColor } from '@medicalos/types';
+import { patientTagSchema, updatePatientTagSchema } from '@medicalos/validations';
 import { ApiError, apiSend, blockedMessage } from '@/lib/api-client';
 
 /** Ejecuta el cambio y devuelve el motivo si la API lo rechaza. */
@@ -20,14 +21,16 @@ async function send(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: un
   revalidatePath('/', 'layout');
 }
 
-export async function createTag(name: string): Promise<{ error?: string }> {
-  const parsed = patientTagSchema.safeParse({ name });
+interface TagInput { name: string; color: PatientTagColor }
+
+export async function createTag(input: TagInput): Promise<{ error?: string }> {
+  const parsed = patientTagSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   return { error: await send('POST', '/patient-tags', parsed.data) };
 }
 
-export async function renameTag(id: string, name: string): Promise<{ error?: string }> {
-  const parsed = patientTagSchema.safeParse({ name });
+export async function updateTag(id: string, input: TagInput): Promise<{ error?: string }> {
+  const parsed = updatePatientTagSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   return { error: await send('PATCH', `/patient-tags/${encodeURIComponent(id)}`, parsed.data) };
 }

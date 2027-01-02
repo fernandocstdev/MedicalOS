@@ -209,7 +209,7 @@ Copia completa de los antecedentes cada vez que cambian (`data`, JSON con las co
 algo cambió. Append-only: otro trigger rechaza `UPDATE` y `DELETE`. La API compara cada versión con la anterior.
 
 ### `patient_tags`
-Etiquetas de la clínica (nombre único sin distinguir mayúsculas) y su relación con los pacientes
+Etiquetas de la clínica (nombre único sin distinguir mayúsculas y `color`, de una lista fija) y su relación con los pacientes
 (`_PatientToPatientTag`). Son administrativas: no deben usarse para diagnósticos, porque las ve todo el personal que
 abre fichas. Eliminar una etiqueta la quita de los pacientes.
 
@@ -273,13 +273,16 @@ en una especialidad, que se abre con su primera consulta. `providers.specialty` 
 el texto no está en el catálogo, la agrega. Psicología y psiquiatría nacen `confidential`.
 
 ### `encounters`, `vital_signs`, `encounter_diagnoses`, `encounter_addenda`
-La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especialidad.md)). Estados `DRAFT` y
-`SIGNED`.
+La consulta y su nota (NOM-004; [ADR 0007](../adr/0007-formularios-por-especialidad.md)). Estados `DRAFT`,
+`SIGNED` y `CANCELLED`.
 
 - `appointment_id` es único y opcional (paciente sin cita). `started_at` vacío: Enfermería la abrió para
   tomar signos vitales y el médico aún no empieza.
 - **Firmada es inmutable.** Triggers rechazan cualquier cambio a la consulta, sus signos vitales y sus
   diagnósticos (`encounter_signed`). Se corrige con `encounter_addenda`, que es append-only.
+- **Cancelada** (`cancelled_at`): un borrador abierto por error. No se borra, para conservar lo que se escribió, pero sale del
+  expediente, la evolución y los reportes (`NOT_CANCELLED` en la API). Se desliga de la cita, para que se pueda atender de
+  nuevo, y los mismos triggers impiden cambiarla.
 - `vital_signs`: una fila por toma, con rangos en `CHECK` (los mismos de `VITAL_RANGES` en
   `@medicalos/validations`). El IMC se calcula, no se guarda.
 - `encounter_diagnoses`: texto y código CIE-10 opcional, con a lo más un principal. Solo se valida la

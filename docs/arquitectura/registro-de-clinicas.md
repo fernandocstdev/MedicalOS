@@ -80,7 +80,7 @@ llevan `@AllowedInReadOnly()`:
 | Sigue disponible | Por qué |
 |---|---|
 | Registrar y resolver solicitudes ARCO; aviso de privacidad | Obligación legal con plazo |
-| Guardar y firmar una consulta ya abierta | No dejar una nota a medias |
+| Guardar, completar o cancelar una consulta ya abierta | No dejar una nota a medias |
 | Cerrar la caja | Terminar el turno abierto |
 | Editar o desactivar usuarios; cancelar invitaciones | Poder quitar accesos |
 | Editar o desactivar una sucursal | Poder bajar a un plan menor |

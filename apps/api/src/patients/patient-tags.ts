@@ -1,17 +1,19 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type PrismaClient } from '@medicalos/db';
-import type { PatientTagInput } from '@medicalos/validations';
+import type { PatientTagColor } from '@medicalos/types';
+import type { PatientTagInput, UpdatePatientTagInput } from '@medicalos/validations';
 
 export interface PatientTagDto {
   id:       string;
   name:     string;
+  color:    PatientTagColor;
   /** Pacientes activos que la tienen */
   patients: number;
 }
 
 const WITH_COUNT = { _count: { select: { patients: { where: { deletedAt: null } } } } } satisfies Prisma.PatientTagInclude;
-const toDto = ({ id, name, _count }: Prisma.PatientTagGetPayload<{ include: typeof WITH_COUNT }>): PatientTagDto =>
-  ({ id, name, patients: _count.patients });
+const toDto = ({ id, name, color, _count }: Prisma.PatientTagGetPayload<{ include: typeof WITH_COUNT }>): PatientTagDto =>
+  ({ id, name, color, patients: _count.patients });
 
 /** Catálogo de etiquetas de la clínica. Ponerlas a un paciente va en `PATCH /patients/:id` (`tagIds`). */
 @Injectable()
@@ -24,7 +26,7 @@ export class PatientTagsService {
     return toDto(await withConflictCheck(() => db.patientTag.create({ data: input, include: WITH_COUNT })));
   }
 
-  async rename(db: PrismaClient, id: string, input: PatientTagInput): Promise<PatientTagDto> {
+  async update(db: PrismaClient, id: string, input: UpdatePatientTagInput): Promise<PatientTagDto> {
     return toDto(await withConflictCheck(() => db.patientTag.update({ where: { id }, data: input, include: WITH_COUNT })));
   }
 

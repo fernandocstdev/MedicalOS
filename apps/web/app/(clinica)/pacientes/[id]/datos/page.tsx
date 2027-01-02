@@ -125,7 +125,7 @@ export default async function PatientDataPage(props: PageProps<'/pacientes/[id]/
               <li key={index} className="rounded-lg border p-4">
                 <h4 className="font-medium">
                   {dateTime(date)} · {specialty.name} · {doctorName(provider)}
-                  {status === 'DRAFT' && <span className="font-normal text-muted-foreground"> · sin firmar</span>}
+                  {status !== 'SIGNED' && <span className="font-normal text-muted-foreground"> · {status === 'DRAFT' ? 'sin firmar' : 'cancelada, no forma parte del expediente'}</span>}
                 </h4>
                 {!detail ? (
                   <p className="mt-1 text-muted-foreground">

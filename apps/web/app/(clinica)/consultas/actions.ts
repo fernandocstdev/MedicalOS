@@ -10,6 +10,8 @@ import { REQUIRED_LABELS, type Diagnosis, type Encounter, type EncounterNote, ty
 const MESSAGES: Record<string, string> = {
   APPOINTMENT_CLOSED:  'La cita está cancelada o el paciente no asistió.',
   SIGNED:              'La consulta ya está firmada. Recarga la página; las correcciones van en una adenda.',
+  ENCOUNTER_CANCELLED: 'La consulta se canceló. Recarga la página.',
+  HAS_DOCUMENTS:       'Ya emitiste documentos en esta consulta. Cancélalos primero, desde Documentos emitidos.',
   NOT_SIGNED:          'La consulta aún no está firmada: corrige la nota directamente.',
   NO_PROVIDER_PROFILE: 'Solo quien tiene perfil de médico puede iniciar una consulta.',
   NOT_YOUR_ENCOUNTER:  'Solo el profesional que atiende puede hacer esto.',
@@ -27,7 +29,7 @@ function errorMessage(error: unknown): string {
   const blocked = blockedMessage(error);
   if (blocked) return blocked;
   const body = error.body as { code?: string; missing?: string[]; teeth?: number[] } | undefined;
-  if (body?.code === 'INCOMPLETE') return `Falta para firmar: ${(body.missing ?? []).map((field) => REQUIRED_LABELS[field] ?? field).join(', ')}.`;
+  if (body?.code === 'INCOMPLETE') return `Falta para completar la consulta: ${(body.missing ?? []).map((field) => REQUIRED_LABELS[field] ?? field).join(', ')}.`;
   if (body?.code === 'TOOTH_STATE') return `No aplica a ${body.teeth?.length === 1 ? 'la pieza' : 'las piezas'} ${(body.teeth ?? []).join(', ')} como está${body.teeth?.length === 1 ? '' : 'n'} en el odontograma.`;
   if (body?.code && MESSAGES[body.code]) return MESSAGES[body.code];
   if (error.status === 403) return 'Tu rol no puede hacer esto.';
@@ -85,14 +87,24 @@ export async function saveNote(id: string, changes: NoteChanges): Promise<NoteRe
   return { ok: true };
 }
 
-/** Firma la nota ya guardada. */
-export async function signNote(id: string): Promise<NoteResult> {
+/** Completa la consulta: firma la nota ya guardada. */
+export async function completeEncounter(id: string): Promise<NoteResult> {
   try {
     refresh(await apiSend<Encounter>('POST', `${path(id)}/signature`));
   } catch (error) {
     return { ok: false, error: errorMessage(error) };
   }
   return { ok: true };
+}
+
+/** Cancela un borrador y regresa a su cita, o a la ficha si no tenía. Devuelve un mensaje si falla. */
+export async function cancelEncounter(id: string, { appointmentId, patientId }: { appointmentId: string | null; patientId: string }): Promise<string> {
+  try {
+    refresh(await apiSend<Encounter>('POST', `${path(id)}/cancellation`));
+  } catch (error) {
+    return errorMessage(error);
+  }
+  redirect(appointmentId ? `/agenda/citas/${encodeURIComponent(appointmentId)}` : `/pacientes/${encodeURIComponent(patientId)}`);
 }
 
 /** La nota de otra consulta, para partir de ella. Se pide al abrirla: cada lectura queda en la bitácora. */

@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Patient, type PrismaClient, type Tenant, type User } from '@medicalos/db';
-import { patientStatusOf, type PatientActivity, type PatientStatusName } from '@medicalos/types';
+import { patientStatusOf, type PatientActivity, type PatientStatusName, type PatientTagColor } from '@medicalos/types';
 import type { CreatePatientInput, ListPatientsQuery, UpdatePatientInput } from '@medicalos/validations';
 import { exportEncounters, type EncounterExportDto } from '../encounters/encounter-export';
 import { exportCharges, type ChargeExportDto } from '../billing/charge-export';
@@ -11,7 +11,7 @@ import { exportFiles, type FilesExportDto } from './patient-files';
 import { readMedicalRecord, type MedicalRecordDto } from './medical-record';
 import { readHistoryVersions, type HistoryVersionDto } from './patient-changes';
 
-export interface PatientTagRef { id: string; name: string }
+export interface PatientTagRef { id: string; name: string; color: PatientTagColor }
 
 export interface PatientDto {
   id:             string;
@@ -96,7 +96,7 @@ export interface PatientPage {
 
 const ACTIVE = { deletedAt: null } satisfies Prisma.PatientWhereInput;
 
-const TAGS = { select: { id: true, name: true }, orderBy: { name: 'asc' } } satisfies Prisma.Patient$tagsArgs;
+const TAGS = { select: { id: true, name: true, color: true }, orderBy: { name: 'asc' } } satisfies Prisma.Patient$tagsArgs;
 
 const SUMMARY = {
   id: true, recordNumber: true, firstName: true, lastName: true, dateOfBirth: true, sex: true, phone: true, createdAt: true, tags: TAGS,

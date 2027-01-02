@@ -3,6 +3,7 @@ import type { Prisma, PrismaClient, User } from '@medicalos/db';
 import { ENCOUNTER_WRITE_ROLES, hasRole } from '@medicalos/types';
 import { VITAL_NAMES, type FormAnswers, type FormDefinition, type VitalName } from '@medicalos/validations';
 import { readableConfidentiality, viewerOf } from './encounter-access';
+import { NOT_CANCELLED } from './encounter-dto';
 
 /** Tomas y formularios que se leen: los más recientes. */
 const LIMIT = 500;
@@ -46,7 +47,7 @@ export class EvolutionService {
   async get(db: PrismaClient, user: Pick<User, 'id' | 'role'>, patientId: string): Promise<EvolutionDto> {
     const patient = await db.patient.findFirst({ where: { id: patientId, deletedAt: null }, select: { id: true } });
     if (!patient) throw new NotFoundException('Patient not found');
-    const encounter: Prisma.EncounterWhereInput = { specialtyRecord: { patientId }, ...readableConfidentiality(await viewerOf(db, user)) };
+    const encounter: Prisma.EncounterWhereInput = { ...NOT_CANCELLED, specialtyRecord: { patientId }, ...readableConfidentiality(await viewerOf(db, user)) };
 
     const [vitals, responses] = await Promise.all([
       db.vitalSigns.findMany({ where: { encounter }, orderBy: { measuredAt: 'desc' }, take: LIMIT }),

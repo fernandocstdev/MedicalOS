@@ -3,15 +3,13 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, PrismaClient, User } from '@medicalos/db';
 import { canRecord, isDentalSpecialty, supersedes, type ToothMark } from '@medicalos/types';
 import type { CreateDentalEntryInput } from '@medicalos/validations';
-import { findDentalEntries, toDentalEntry, type DentalEntryDto } from './dental-chart';
+import { findDentalEntries, REOPEN, toDentalEntry, type DentalEntryDto } from './dental-chart';
 import type { EncounterDto } from './encounter-dto';
 import { isDuplicate } from './encounter-forms';
 import { conflict, EncountersService } from './encounters.service';
 
 type Actor = Pick<User, 'id' | 'role'>;
 interface Context { encounterId: string; patientId: string; now: Date }
-
-const REOPEN = { closedAt: null, closedEncounterId: null, closedByEntryId: null };
 
 /**
  * Odontograma (ADR 0007). Se cambia desde una consulta dental sin firmar y solo por quien atiende. Lo registrado no se
