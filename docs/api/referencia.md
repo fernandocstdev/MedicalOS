@@ -848,12 +848,14 @@ Solo `CLINIC_ADMIN`. Quién vio o cambió qué, 50 por página, de lo más recie
 
 ## Reportes
 
-Todos piden `from` y `to` (`AAAA-MM-DD`, ambos incluidos, hasta un año), en la zona horaria de la clínica.
+Todos piden `from` y `to` (`AAAA-MM-DD`, ambos incluidos, hasta un año), en la zona horaria de la clínica. Ingresos y actividad
+aceptan `group` (`day`, `week` o `month`) para su serie; sin él va por día y, si pasa de 31 días, por mes. Una semana empieza en
+lunes y se identifica con su primer día dentro del periodo.
 
 | Endpoint | Respuesta |
 |---|---|
-| `GET /reports/income` | Pagos menos reembolsos: total, serie por día (por mes si pasa de 31 días), por forma de pago, por profesional de la cita y por concepto cobrado; y lo que se debe hoy |
-| `GET /reports/activity` | Citas por día (`series`, sin las canceladas; por mes si pasa de 31 días), estado, profesional, servicio y hora (`byHour`: día de la semana, 1 = lunes, y hora local); consultas iniciadas; pacientes nuevos, atendidos y recurrentes |
+| `GET /reports/income` | Pagos menos reembolsos: total, `series`, por forma de pago, por profesional de la cita y por servicio (`byService`: cada pago se reparte entre los conceptos de su cobro según su importe; `null`, los que no son del catálogo); lo cobrado por concepto, pagado o no; y lo que se debe hoy |
+| `GET /reports/activity` | `series` de citas (sin las canceladas) y consultas; citas por estado, servicio y hora (`byHour`: día de la semana, 1 = lunes, y hora local); citas y consultas por profesional; consultas iniciadas, sin las canceladas; pacientes nuevos, atendidos y recurrentes; consultas y pacientes por diagnóstico (`byDiagnosis`), sin las `confidential` de especialidades confidenciales |
 | `GET /reports/payments` | Pagos y reembolsos uno por uno, para descargarlos. Auditado (`report.payments.export`) |
 
 `GET /encounters/drafts` devuelve las consultas propias sin firmar (hasta 20), para el inicio.

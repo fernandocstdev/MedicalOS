@@ -1,25 +1,28 @@
 import type { AppointmentStatusName, PaymentMethodName } from '@medicalos/types';
-import { calendarDateSchema, reportQuerySchema } from '@medicalos/validations';
+import { calendarDateSchema, REPORT_GROUPS, reportQuerySchema, type ReportGroup } from '@medicalos/validations';
 import { shiftDate } from './agenda';
 
 /** `GET /reports/income`. Montos en pesos, como texto. */
 export interface IncomeReport {
   total:      string;
   refunded:   string;
-  /** Por día (`2026-12-08`) o por mes (`2026-12`) */
+  /** Por día (`2026-12-08`), por semana (su primer día en el periodo) o por mes (`2026-12`) */
   series:     { period: string; amount: string }[];
   byMethod:   Record<PaymentMethodName, string>;
   byProvider: { name: string | null; amount: string }[];
+  /** Lo recibido, por servicio; `null`: conceptos fuera del catálogo */
+  byService:  { name: string | null; amount: string }[];
+  /** Lo cobrado, pagado o no */
   byConcept:  { name: string; quantity: number; amount: string }[];
   receivable: string;
 }
 
 /** `GET /reports/activity` */
 export interface ActivityReport {
-  /** Citas no canceladas por día (por mes si pasa de 31 días), con los vacíos */
-  series:       { period: string; appointments: number }[];
+  /** Citas no canceladas y consultas, agrupadas como las de ingresos, con los vacíos */
+  series:       { period: string; appointments: number; encounters: number }[];
   appointments: Record<AppointmentStatusName, number>;
-  byProvider:   { name: string; specialty: string; appointments: number; completed: number; cancelled: number; noShow: number }[];
+  byProvider:   { name: string; specialty: string; appointments: number; completed: number; cancelled: number; noShow: number; encounters: number }[];
   byService:    { name: string | null; appointments: number }[];
   /** 1 = lunes … 7 = domingo, hora local; solo las horas con citas */
   byHour:       { weekday: number; hour: number; appointments: number }[];
@@ -27,7 +30,15 @@ export interface ActivityReport {
   newPatients:  number;
   patientsSeen: number;
   returning:    number;
+  byDiagnosis:  { code: string | null; name: string; encounters: number; patients: number }[];
+  /** Consultas de especialidades confidenciales, que no están en `byDiagnosis` */
+  confidential: number;
 }
+
+/** Cómo se llama lo que no tiene nombre propio en un desglose. */
+export const UNNAMED = { provider: 'Cobros sin cita', chargeItem: 'Otros conceptos', appointment: 'Consulta estándar' };
+
+export const GROUP_LABELS: Record<ReportGroup, string> = { day: 'día', week: 'semana', month: 'mes' };
 
 /** Cada renglón de `GET /reports/payments`. */
 export interface PaymentRow {
@@ -58,7 +69,7 @@ export function presetPeriods(today: string): ({ label: string } & Period)[] {
 export function previousPeriod({ from, to }: Period): Period {
   if (from === to) return { from: shiftDate(from, -7), to: shiftDate(to, -7) }; // Un domingo no se parece a un lunes
   if (!from.endsWith('-01')) {
-    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+    const days = daysIn({ from, to });
     return { from: shiftDate(from, -days), to: shiftDate(from, -1) };
   }
   const months = (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7)) + 1;
@@ -94,8 +105,28 @@ export function periodOf(params: Record<string, string | string[] | undefined>, 
   return { period: fallback, error: badDate ? 'Escribe ambas fechas.' : `${parsed.error.issues[0].message}.` };
 }
 
-/** La serie de un reporte, por día o por mes, para la gráfica de barras. */
-export function toBars(series: { period: string; value: number }[], today: string) {
+const daysIn = ({ from, to }: Period) => (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+
+/** Cómo se puede agrupar un periodo: por día hasta 31, por semana desde dos y por mes si pasa de uno. */
+export function groupsOf(period: Period): ReportGroup[] {
+  const days = daysIn(period);
+  return REPORT_GROUPS.filter((group) => (group === 'day' ? days <= 31 : group === 'week' ? days >= 14 : days > 31));
+}
+
+/** La agrupación pedida en la URL, si sirve para el periodo; si no, por día o, en periodos largos, por mes. */
+export function groupOf(params: Record<string, string | string[] | undefined>, period: Period): ReportGroup {
+  const groups = groupsOf(period);
+  return groups.find((group) => group === params.group) ?? (groups.includes('day') ? 'day' : 'month');
+}
+
+/** Domingo de la semana que empieza en `start` o, si cae después del periodo, su último día. */
+export function weekEnd(start: string, last: string): string {
+  const sunday = shiftDate(start, (7 - new Date(`${start}T12:00:00Z`).getUTCDay()) % 7);
+  return sunday > last ? last : sunday;
+}
+
+/** La serie de un reporte, por día, semana o mes, para la gráfica de barras. */
+export function toBars(series: { period: string; value: number }[], today: string, group: ReportGroup, last: string) {
   const month = (period: string, options: Intl.DateTimeFormatOptions) => new Date(`${period}-01T12:00:00Z`).toLocaleDateString('es-MX', { timeZone: 'UTC', ...options });
   // Trece meses repiten el primero: con el año se distinguen
   const repeats = new Set(series.map(({ period }) => period.slice(5))).size < series.length;
@@ -103,6 +134,11 @@ export function toBars(series: { period: string; value: number }[], today: strin
     if (period.length === 7) {
       const now = period === today.slice(0, 7);
       return { value, now, label: month(period, { month: 'short', ...(repeats && { year: '2-digit' }) }), when: `en ${month(period, { month: 'long', year: 'numeric' })}${now ? ', hasta ahora' : ''}` };
+    }
+    if (group === 'week') {
+      const end = weekEnd(period, last), now = period <= today && today <= end;
+      const day = (date: string) => `${formatPeriod(date)}${repeats ? ` ${date.slice(0, 4)}` : ''}`;
+      return { value, now, label: day(period), when: `${end === period ? `el ${day(period)}` : `del ${day(period)} al ${day(end)}`}${now ? ', hasta ahora' : ''}` };
     }
     const now = period === today;
     return { value, now, label: now ? 'Hoy' : formatPeriod(period), when: now ? 'hoy, hasta ahora' : `el ${formatPeriod(period)}` };

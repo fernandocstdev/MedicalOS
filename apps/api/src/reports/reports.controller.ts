@@ -1,6 +1,6 @@
 import { Controller, Get, Ip, Query } from '@nestjs/common';
 import { ACTIVITY_REPORT_ROLES, INCOME_REPORT_ROLES } from '@medicalos/types';
-import { reportQuerySchema, type ReportQuery } from '@medicalos/validations';
+import { reportQuerySchema, reportSeriesQuerySchema, type ReportQuery, type ReportSeriesQuery } from '@medicalos/validations';
 import { AuditService } from '../audit/audit.service';
 import { CurrentContext, type RequestContext } from '../auth/request-context';
 import { Roles } from '../auth/roles.decorator';
@@ -14,13 +14,13 @@ export class ReportsController {
 
   @Get('income')
   @Roles(...INCOME_REPORT_ROLES)
-  income(@CurrentContext() { db, tenant }: RequestContext, @Query(new ZodValidationPipe(reportQuerySchema)) query: ReportQuery) {
+  income(@CurrentContext() { db, tenant }: RequestContext, @Query(new ZodValidationPipe(reportSeriesQuerySchema)) query: ReportSeriesQuery) {
     return this.reports.income(db, tenant.timezone, query);
   }
 
   @Get('activity')
   @Roles(...ACTIVITY_REPORT_ROLES)
-  activity(@CurrentContext() { db, tenant }: RequestContext, @Query(new ZodValidationPipe(reportQuerySchema)) query: ReportQuery) {
+  activity(@CurrentContext() { db, tenant }: RequestContext, @Query(new ZodValidationPipe(reportSeriesQuerySchema)) query: ReportSeriesQuery) {
     return this.reports.activity(db, tenant.timezone, query);
   }
 

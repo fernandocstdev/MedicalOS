@@ -421,13 +421,14 @@ La prioridad es la facilidad de uso y la rapidez, aun con mucha información en 
 - **Encabezado:** título con el periodo debajo; a la derecha, el control de Ingresos y Actividad y un solo botón, Descargar, con lo
   que se puede llevar. Quien solo ve Ingresos no tiene control.
 - **Periodo** en un control segmentado: Hoy, Este mes, Mes pasado, Este año y Fechas, que muestra los dos campos. Va en la URL y
-  se conserva al cambiar de reporte.
+  se conserva al cambiar de reporte. A la derecha, cómo se agrupan las gráficas: por día (hasta 31), por semana (desde 14 días) o
+  por mes (más de 31). Solo salen las opciones que sirven para el periodo y, si es una, ninguna.
 - **Cuatro cifras** (`Figures`). Lo cobrado dice cuánto cambió y contra qué: los mismos días del mes anterior o el mismo tramo del
   año anterior. Hoy no se compara, porque el día sigue abierto.
-- **Gráfica** (`BarChart`): barras negras de hasta 16 px sobre un recuadro `muted`, el día o mes en curso en azul. Arriba, el total; al
+- **Gráfica** (`BarChart`): barras negras de hasta 16 px sobre un recuadro `muted`, el día, la semana o el mes en curso en azul. Arriba, el total; al
   señalar una barra, su cifra, y las demás se aclaran. Debajo, "Ver en tabla". Sin nada que graficar, no sale.
 - **Desgloses** (`RankBars`): nombre, cifra y una barra de 4 px contra la mayor. Se ven ocho y el resto se despliega. Las horas van en
-  su orden y completas. Los estados de cita llevan su [color](#25-estados).
+  su orden y completas; de conceptos y diagnósticos, los 20 mayores, y todos en el Excel. Los estados de cita llevan su [color](#25-estados).
 - **Al imprimir** se ocultan los controles y salen todos los renglones.
 
 **Solicitudes ARCO**
